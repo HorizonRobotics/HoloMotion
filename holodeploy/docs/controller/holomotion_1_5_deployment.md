@@ -4,6 +4,8 @@ English | [简体中文](holomotion_1_5_deployment.zh-CN.md)
 
 ## Live teleoperation with Pico Operator
 
+[Install Operator on the Pico headset](../teleop/operator_xr.md#install-operator-on-pico) before running the read-only teleoperation check.
+
 Follow the [Orin installation and configuration guide](holomotion_1_5_orin.md). From the installed directory on the robot, run the preflight, model check, and read-only teleoperation check before starting the live session.
 
 ```bash

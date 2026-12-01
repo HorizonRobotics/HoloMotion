@@ -10,6 +10,8 @@
 > 这不是任意动作、负载或真机的稳定性保证。STAND 仍运行策略，Guard HOLD 才停止策略；
 > `last_fault=None` 仍不代表没有倒地。真机必须先在吊架支撑下逐阶段验收。
 
+如果要使用实时遥操，先[在 Pico 上安装 Operator](../teleop/operator_xr.zh-CN.md#在-pico-上安装-operator)。
+
 ## 公共摇杆模式
 
 无背包 real clip/operator profile 已接入公共 `controller.joystick`：动作跟踪仍用

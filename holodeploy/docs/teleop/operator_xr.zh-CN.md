@@ -4,6 +4,19 @@
 
 Rust 运行时提供原生 `operator_xr` 人类输入源。当前 HoloMotion 部署选择 `mode: holomotion`：头显骨架送入 HoloRetarget，返回的 `reference_qpos` 组装为动作窗口。Wire 格式、模式、冻结与恢复见 [HoloMotion VR](holomotion_vr_teleop.zh-CN.md)。Python 提供 MuJoCo HAL 和开发工具；机器人侧输入源原生运行。
 
+## 在 Pico 上安装 Operator
+
+我们使用 Pico 上的 Operator 进行真机遥操测试。
+
+在头显上开启开发者模式和 USB 调试，用 USB 连接工作站并在头显内确认调试授权。从 [Operator Releases](https://github.com/lovemoon-ai/operator/releases)下载 `-pico.apk`，用 Android Platform-Tools 安装。下面的文件名是示例。
+
+```bash
+adb devices
+adb install ./Operator-v0.1.3-pico.apk
+```
+
+需要从源码构建时，按 [Operator 的构建与安装指南](https://github.com/lovemoon-ai/operator/blob/main/claw/develop/build-app.md)操作。正式部署请使用与对应部署包一起验证过的头显版本。
+
 ## SDK 依赖
 
 SDK 包名为 `operator-xr` 1.0.0，导入名 `operator_xr`。固定源码提交为 `7a932917b0b6ffb249c337e4b7f9ff6d7f33ebd2`，包含 Blueprint `menu_select` primitive（合并 `ce90c64`）。记录的头显 APK 为 v1.0.1；上游 VERSION 仍为 1.0.0，且没有 v1.0.1 tag。源码 pin 独立于版本标签确定实际 SDK。

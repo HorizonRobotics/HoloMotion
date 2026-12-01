@@ -4,6 +4,19 @@ English | [简体中文](operator_xr.zh-CN.md)
 
 The Rust runtime provides a native `operator_xr` human-input source. Current HoloMotion deployment selects `mode: holomotion`: headset skeletons go to HoloRetarget, and `reference_qpos` returns as a motion window. See [HoloMotion VR](holomotion_vr_teleop.md) for the wire format, modes, freezing and recovery. Python provides the MuJoCo HAL and developer tools; the robot-side input source runs natively.
 
+## Install Operator on Pico
+
+We use Operator on Pico for real-robot teleoperation testing.
+
+Enable Developer Mode and USB debugging on the headset. Connect it to your workstation by USB and accept the debugging prompt. Download the `-pico.apk` from [Operator Releases](https://github.com/lovemoon-ai/operator/releases), then install it with Android Platform-Tools. The filename below is an example.
+
+```bash
+adb devices
+adb install ./Operator-v0.1.3-pico.apk
+```
+
+If you need to build the app from source, follow the [Operator build and install guide](https://github.com/lovemoon-ai/operator/blob/main/claw/develop/build-app.md). The public APK link is an installation source. For a qualified deployment, use the headset build validated with that deployment.
+
 ## SDK dependency
 
 The SDK package is `operator-xr` 1.0.0, imported as `operator_xr`. The pinned source commit is `7a932917b0b6ffb249c337e4b7f9ff6d7f33ebd2`. It includes the Blueprint `menu_select` primitive (merge `ce90c64`). The recorded headset APK is v1.0.1; the upstream VERSION remains 1.0.0 and has no v1.0.1 tag. The source pin identifies the consumed SDK independently of those version labels.

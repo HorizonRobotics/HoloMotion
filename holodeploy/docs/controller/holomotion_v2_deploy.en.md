@@ -6,6 +6,8 @@ This migration retains G1 29-DoF body control, offline clips, Operator XR → Ho
 
 > **Real-robot ground deployment has not completed acceptance.** The bounded STAND preparation and torque-continuous handover added on 2026-10-27 kept six no-backpack MuJoCo HOLD timings stable through 30 s; see the validation record. This does not guarantee stability for arbitrary motion, payload or hardware. STAND still runs policy; Guard HOLD stops policy. `last_fault=None` does not establish that the robot stayed upright. Real-robot validation must proceed in stages under gantry support.
 
+For live teleoperation, first [install Operator on the Pico headset](../teleop/operator_xr.md#install-operator-on-pico).
+
 ## FK and coordinates
 
 - Controller: `configs/controllers/holomotion_v2.yaml`, `kind: holomotion_link`.

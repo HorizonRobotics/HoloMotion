@@ -4,6 +4,8 @@
 
 ## 使用 Pico Operator 真机遥操
 
+只读遥操检查前，先[在 Pico 上安装 Operator](../teleop/operator_xr.zh-CN.md#在-pico-上安装-operator)。
+
 按 [Orin 安装与配置指南](holomotion_1_5_orin.md)准备部署目录。在机器人上进入该目录后，先运行预检、模型检查和只读遥操，再按指南启动正式会话。
 
 ```bash
