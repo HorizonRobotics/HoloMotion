@@ -10,7 +10,7 @@ English | [简体中文](README.zh-CN.md)
 
 # Latest News
 
-- [2026.12.1] The updated [**HoloMotion-2** technical report](https://arxiv.org/pdf/2611.41643) presents a single policy for single-point, multi-point, and full-body control, with a SuperMimic-based training implementation coming soon.
+- [2026.12.1] The [**HoloMotion-2** technical report](https://arxiv.org/pdf/2611.41643) describes **v2.1**, which unifies single-point, multi-point, and full-body control in one policy, with the SuperMimic-based training code being prepared for release.
 
 - [2026.11.30] **[HoloMotion-1.5](https://arxiv.org/abs/2611.39976)** pairs SuperMimic-inspired updates with a new three-stage recipe to train a 0.4B sparse MoE Transformer for humanoid motion tracking on **10,000+ hours of motion data** in **under 100 GPU-hours**.
 
@@ -55,9 +55,9 @@ HoloMotion-1 uses a reference-conditioned MoE Transformer to track diverse human
 - **Live teleoperation:** Initial 1-point and 5-point PICO VR trials have been completed on G1.
 - **HoloBoxing:** A high-level boxing policy sends five-point targets to a frozen HoloMotion-2 controller for whole-body execution. [Competition and local evaluation guide](holoboxing/README.md)
 
-HoloMotion-2 is in release preparation; real-robot gait and tracking quality are still being refined, especially for pelvis-only control. Validation coverage varies across modes.
+The HoloMotion-2 technical report describes v2.1. We are preparing the v2.1 code for release.
 
-[Pretrained checkpoint](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [Training](docs/train_motion_tracking.md) · [Evaluation](docs/evaluate_motion_tracking.md) · [Deployment](holodeploy/docs/controller/holomotion_v2_deploy.en.md)
+[v2.0 pretrained checkpoint](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [Training](docs/train_motion_tracking.md) · [Evaluation](docs/evaluate_motion_tracking.md) · [Deployment](holodeploy/docs/controller/holomotion_v2_deploy.en.md)
 
 <p align="center">
   <img src="assets/media/holomotion-2-framework.png" alt="HoloMotion-2 framework with dense-to-sparse flow distillation and differentiable world-model policy optimization" width="100%">

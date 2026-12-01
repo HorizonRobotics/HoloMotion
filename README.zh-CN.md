@@ -10,7 +10,7 @@
 
 # 最新动态
 
-- [2026.12.1] 新版 [**HoloMotion-2** 技术报告](https://arxiv.org/pdf/2611.41643) 展示了如何用同一策略统一单点、多点和全身控制，基于 SuperMimic 的训练实现即将发布。
+- [2026.12.1] [**HoloMotion-2** 技术报告](https://arxiv.org/pdf/2611.41643) 对应 **v2.1**，以同一策略统一单点、多点和全身控制，基于 SuperMimic 的训练代码正在整理。
 
 - [2026.11.30] **[HoloMotion-1.5](https://arxiv.org/abs/2611.39976)** 借鉴 SuperMimic 的训练技术，以新的三阶段方法，用 **不到 100 GPU 小时**在 **10,000+ 小时动作数据**上训练 **4 亿参数**的稀疏 MoE Transformer 人形动作跟踪器。
 
@@ -55,9 +55,9 @@ HoloMotion-1 使用以参考动作为条件的 MoE Transformer，在人形机器
 - **实时遥操：**已在 G1 上完成初步单点与五点 PICO VR 试验。
 - **HoloBoxing：**高层拳击策略向冻结的 HoloMotion-2 控制器发送五点指令，由底层完成全身动作。[赛事与本地评测指南](holoboxing/README.zh-CN.md)
 
-HoloMotion-2 正在准备发布；真机步态与跟踪质量仍在改进，尤其是仅骨盆控制。不同模式的验证覆盖范围不同。
+HoloMotion-2 技术报告对应 v2.1，相关代码正在整理。
 
-[预训练权重](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [训练](docs/train_motion_tracking.zh-CN.md) · [评测](docs/evaluate_motion_tracking.zh-CN.md) · [部署](holodeploy/docs/controller/holomotion_v2_deploy.md)
+[v2.0 预训练权重](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [训练](docs/train_motion_tracking.zh-CN.md) · [评测](docs/evaluate_motion_tracking.zh-CN.md) · [部署](holodeploy/docs/controller/holomotion_v2_deploy.md)
 
 <p align="center">
   <img src="assets/media/holomotion-2-framework.png" alt="HoloMotion-2 框架，包含从稠密到稀疏的流蒸馏与可微世界模型策略优化" width="100%">
