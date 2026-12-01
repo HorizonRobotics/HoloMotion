@@ -61,6 +61,8 @@ Set `ORT_DYLIB_PATH` to the intended runtime library.
 
 ## HoloMotion-1.5 final policy
 
+Download the [HoloMotion-1.5 release files](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v1.5.0). For deployment, use `exported/policy.onnx` and `exported/manifest.json` together. Verify both files against `SHA256SUMS`. The commands below are for exporting the original PyTorch policy yourself.
+
 The gated 1,024-expert model uses the `holomotion_1_5` controller.
 Export the evaluated `checkpoint_final.policy.pt` and verify the result.
 

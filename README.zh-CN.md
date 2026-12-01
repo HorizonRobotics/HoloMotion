@@ -4,15 +4,7 @@
 
 <img src="assets/media/holomotion_logo_text.jpg" alt="HoloMotion Logo" width="600"/>
 
-[![HoloMotion-1 主页](https://img.shields.io/badge/HoloMotion--1-%E4%B8%BB%E9%A1%B5-006CFF?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik04IDEgMSA3aDJ2N2g0VjloMnY1aDRWN2gyeiIvPjwvc3ZnPg%3D%3D)](https://horizonrobotics.github.io/robot_lab/holomotion/)
-[![HuggingFace](https://img.shields.io/badge/-HuggingFace-3B4252?style=flat&logo=huggingface&logoColor=)](https://huggingface.co/collections/HorizonRobotics/holomotion)
-[![Docker Hub](https://img.shields.io/badge/Docker_Hub-2496ED?style=flat&logo=docker&logoColor=white)](https://hub.docker.com/r/horizonrobotics/holomotion/tags)
-[![Bilibili](https://img.shields.io/badge/Bilibili-FB7299?logo=bilibili&logoColor=white)](https://space.bilibili.com/650643249)
-
-[![HoloMotion-1 arXiv](https://img.shields.io/badge/HoloMotion--1-arXiv-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2605.15336)
-[![HoloMotion-1.5 arXiv](https://img.shields.io/badge/HoloMotion--1.5-arXiv-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.39976)
-[![HoloMotion-2 技术报告（PDF）](https://img.shields.io/badge/HoloMotion--2-PDF-B31B1B?logo=adobeacrobatreader&logoColor=white)](https://horizonrobotics.github.io/robot_lab/holomotion_2/assets/technical-report.pdf)
-[![HoloBoxing arXiv](https://img.shields.io/badge/HoloBoxing-arXiv-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2610.32909)
+[![HoloMotion-2 主页](https://img.shields.io/badge/HoloMotion--2-%E4%B8%BB%E9%A1%B5-006CFF?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik04IDEgMSA3aDJ2N2g0VjloMnY1aDRWN2gyeiIvPjwvc3ZnPg%3D%3D)](https://horizonrobotics.github.io/robot_lab/holomotion_2/) [![HoloMotion-2 技术报告（PDF）](https://img.shields.io/badge/HoloMotion--2-PDF-B31B1B?logo=adobeacrobatreader&logoColor=white)](https://horizonrobotics.github.io/robot_lab/holomotion_2/assets/technical-report.pdf) [![HuggingFace](https://img.shields.io/badge/-HuggingFace-3B4252?style=flat&logo=huggingface&logoColor=)](https://huggingface.co/collections/HorizonRobotics/holomotion) [![Docker Hub](https://img.shields.io/badge/Docker_Hub-2496ED?style=flat&logo=docker&logoColor=white)](https://hub.docker.com/r/horizonrobotics/holomotion/tags) [![Bilibili](https://img.shields.io/badge/Bilibili-FB7299?logo=bilibili&logoColor=white)](https://space.bilibili.com/650643249)
 
 </div>
 

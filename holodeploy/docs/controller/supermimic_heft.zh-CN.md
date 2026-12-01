@@ -40,6 +40,8 @@ Linux MuJoCo Python binding 已在 ONNX Runtime 1.23.2 上验证。测试环境�
 
 ## HoloMotion-1.5 最终策略
 
+从 [HoloMotion-1.5 模型目录](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v1.5.0)下载发布文件。部署时配套使用 `exported/policy.onnx` 和 `exported/manifest.json`，并用 `SHA256SUMS` 校验。如果需要从原始 PyTorch 权重自行导出，使用下方命令。
+
 论文的 1,024 专家模型使用 `holomotion_1_5` 控制器。使用报告评测所用的
 `checkpoint_final.policy.pt`，运行以下命令生成 ONNX 和部署清单。
 
