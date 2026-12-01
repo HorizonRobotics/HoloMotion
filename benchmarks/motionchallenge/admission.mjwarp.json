@@ -1,0 +1,25 @@
+{
+  "status": "inference_verified",
+  "state_access": "proprioceptive-no-position-no-linear-velocity-v1",
+  "checkpoint_sha256": "52fdfe5676e06565ea6da842191ea43cdaabe5fb29fafa0dff2cb722e5c88b15",
+  "actual_global_position": false,
+  "actual_linear_velocity": false,
+  "observation_sources": [
+    "joint_position",
+    "joint_velocity",
+    "root_orientation",
+    "root_angular_velocity",
+    "previous_actions",
+    "root_joint_motion_reference"
+  ],
+  "evidence": [
+    {
+      "path": "validate_inference.py",
+      "sha256": "e91c4dc0627180b7113c84703ce83092dabe30e63624e093c0c989755378b61a"
+    },
+    {
+      "path": "validation/full-batch-4096.json",
+      "sha256": "a423c2e6fbcf8666974beb3ad6e0050bd24e3ebf46c30687936f361cb3a10029"
+    }
+  ]
+}

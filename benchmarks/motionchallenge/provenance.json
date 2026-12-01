@@ -1,0 +1,13 @@
+{
+  "model": "HoloMotion-1.5",
+  "submitter": "Yucheng Wang",
+  "upstream": "https://github.com/HorizonRobotics/HoloMotion",
+  "source_commit": "2b95e407f0809ba7541b8a4eb3ed50739aa17b99",
+  "checkpoint_sha256": "52fdfe5676e06565ea6da842191ea43cdaabe5fb29fafa0dff2cb722e5c88b15",
+  "checkpoint_origin": "validation/checkpoint-origin.json",
+  "benchmark_core_commit": "e4b5c723dcc96be7ede18eb1277ef6ec447e2df0",
+  "training_data_overlap": [
+    "LAFAN1",
+    "BONES-SEED"
+  ]
+}

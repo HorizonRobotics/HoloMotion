@@ -1,0 +1,21 @@
+{
+  "history": 8,
+  "actor": "shared_transformer",
+  "representation": "heft_style",
+  "goal_frames": 4,
+  "goal_stride": 5,
+  "kv_reuse": true,
+  "num_fine_experts": 1024,
+  "top_k": 2,
+  "router_input": "reference_motion",
+  "learned_residual_gate": true,
+  "routed_expert_output_scale": 1.0,
+  "routing_progress": 1.0,
+  "reference_offsets_s": [
+    0.0,
+    0.02,
+    0.12,
+    0.22,
+    0.32
+  ]
+}

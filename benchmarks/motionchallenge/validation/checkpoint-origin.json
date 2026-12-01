@@ -1,0 +1,7 @@
+{
+  "source_url": "https://huggingface.co/HorizonRobotics/HoloMotion_models/resolve/90ac7beed2977b37ad1068b2bb7174da89bbff58/HoloMotion_motion_tracking_model_v1.5.0/checkpoint_final.policy.pt",
+  "source_sha256": "52fdfe5676e06565ea6da842191ea43cdaabe5fb29fafa0dff2cb722e5c88b15",
+  "source_repository": "https://github.com/HorizonRobotics/HoloMotion",
+  "source_commit": "2b95e407f0809ba7541b8a4eb3ed50739aa17b99",
+  "format": "HoloMotion inference policy export"
+}

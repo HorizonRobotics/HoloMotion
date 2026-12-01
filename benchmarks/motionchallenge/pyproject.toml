@@ -1,0 +1,12 @@
+[project]
+name = "holomotion-motionchallenge"
+version = "1.5.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["holomotion", "MotionChallenge-Core"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+holomotion = {path = "../..", editable = true}
+motionchallenge-core = {path = "MotionChallenge-Core", editable = true}

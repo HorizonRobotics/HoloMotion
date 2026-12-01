@@ -1,0 +1,27 @@
+{
+  "id": "holomotion-1.5",
+  "history": 8,
+  "state_access": "proprioceptive-no-position-no-linear-velocity-v1",
+  "control_period_s": 0.02,
+  "reference_offsets_s": [
+    0.0,
+    0.02,
+    0.12,
+    0.22,
+    0.32
+  ],
+  "tensor_entrypoint": "tensor_adapter:HoloMotionPolicy",
+  "tensor_conversion": "convert_weights:convert",
+  "weights": "checkpoint_final.policy.pt",
+  "weights_sha256": "52fdfe5676e06565ea6da842191ea43cdaabe5fb29fafa0dff2cb722e5c88b15",
+  "weights_url": "https://huggingface.co/HorizonRobotics/HoloMotion_models/resolve/90ac7beed2977b37ad1068b2bb7174da89bbff58/HoloMotion_motion_tracking_model_v1.5.0/checkpoint_final.policy.pt",
+  "inference_config": "policy.json",
+  "inference_config_sha256": "3157ffc72406cb55c157cd3ef1756a5aa4bc527ea1f587e38f723d04f4043307",
+  "observation_contract": {
+    "admission_sha256": "a0a71c976581a9daa3b406e662b5dd2cded64e1e6660144bc4a7336b8d54f52b"
+  },
+  "tensor_assets_sha256": {
+    "tensor_adapter.py": "499dc9715cdb1972e0a3d72e4c958d29c78004b9893d6cfaeed147a9d920b33e",
+    "convert_weights.py": "b63fda73b78cf92d9b6b3a8f1a2ae275e776b7bac5c2fe185d115914a5ac5e6c"
+  }
+}

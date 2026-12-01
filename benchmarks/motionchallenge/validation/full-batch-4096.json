@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "checkpoint_sha256": "52fdfe5676e06565ea6da842191ea43cdaabe5fb29fafa0dff2cb722e5c88b15",
+  "environments": 4096,
+  "consecutive_steps": 5,
+  "reset_slots": 586,
+  "observation_max_abs_error": 0.0,
+  "command_max_abs_error": 0.0,
+  "device": "NVIDIA GeForce RTX 4090",
+  "torch": "2.14.1+cu130"
+}
