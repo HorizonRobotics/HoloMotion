@@ -1,0 +1,63 @@
+# REAL ROBOT, SHADOW MODE (non-actuating): SuperMimic Transformer policy (checkpoint_final)
+# tracking an offline clip on the live robot state. Mirrors real_g1_supermimic_mlp_shadow.yaml.
+# Not run yet (no real-robot result exists for this controller).
+#
+#   UNITREE_NIC=enP2p1s0 holodeploy-rs preflight configs/profiles/real_g1_supermimic_transformer_shadow.yaml
+#   holodeploy-guard run configs/profiles/real_g1_supermimic_transformer_shadow.yaml   # terminal A
+#   UNITREE_NIC=enP2p1s0 holodeploy-rs run configs/profiles/real_g1_supermimic_transformer_shadow.yaml --duration 60
+#   curl -XPOST localhost:18081/events -d '{"event":"standup"}'   # ... then "activate"
+defaults:
+  robot: robots/unitree_g1.yaml
+  controller: controllers/supermimic_transformer.yaml
+  sources.clip: sources/supermimic_clip.yaml
+  sources.remote: sources/unitree_remote.yaml
+hal:
+  kind: unitree_hg
+  network_interface: ${UNITREE_NIC:-enP2p1s0}
+  shadow: true
+  release_motion_mode: false
+  command_timeout_s: 0.06
+  remote_estop: true
+  estop_buttons: [[select], [L2, R2]]
+guard:
+  mode: process
+  socket: ${HOLODEPLOY_GUARD_SOCKET:-}
+  heartbeat_timeout_s: 0.1
+  hold_gains: stand
+  command_timeout_s: 0.06
+  event_log: ${HOLODEPLOY_DATA:-~/holodeploy_data}/guard/events.jsonl
+  # pico_estop: (OFF until verified; SuperMimic has no VR source yet)
+controller:
+  providers: ${HOLOMOTION_PROVIDERS:-tensorrt}
+  require_pinned_sha256: true
+  allow_cpu_fallback: false
+runtime:
+  auto_record_on_activate: true
+  episode_postroll_s: 3.0
+  control_hz: 50
+  activate_max_error_rad: ${HOLODEPLOY_SHADOW_ACTIVATE_ERR:-3.0}
+  rt_priority: ${HOLODEPLOY_RT_PRIORITY:-0}
+  cpu_affinity: ${HOLODEPLOY_CPU_AFFINITY:-}
+sources:
+  clip:
+    clip: ${SUPERMIMIC_CLIP:-~/holodeploy_data/supermimic_final/transformer/clips/arm_wave.npz}
+    sha256: ${SUPERMIMIC_CLIP_SHA256:-}
+  remote:
+    locomotion: false
+arbiter:
+  mode: teleop
+  human_priority: [clip, remote]
+recording:
+  enabled: true
+  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes_shadow
+  task: ${HOLODEPLOY_TASK:-supermimic_transformer_shadow}
+  operator: ${USER:-operator}
+robot_stream:
+  enabled: false
+  endpoint: "tcp://*:6012"
+episode_server:
+  enabled: true
+  port: 18081
+  allow_motion_events: true
+announce:
+  enabled: true

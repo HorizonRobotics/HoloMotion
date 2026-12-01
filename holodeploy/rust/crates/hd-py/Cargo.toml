@@ -1,0 +1,40 @@
+[package]
+name = "hd-py"
+description = "PyO3 bindings (`holodeploy_rs`): Rust controllers / runtime driven from Python"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+build = "build.rs"
+
+[lib]
+name = "holodeploy_rs"
+crate-type = ["cdylib"]
+
+[features]
+# `extension-module` leaves libpython symbols unresolved (resolved by the interpreter
+# that imports the module). On by default so `cargo build -p hd-py` yields an
+# importable .so; maturin sets it as well (pyproject.toml).
+default = ["extension-module"]
+extension-module = ["pyo3/extension-module"]
+
+[dependencies]
+hd-core.workspace = true
+hd-infer.workspace = true
+hd-controllers = { workspace = true, default-features = true }
+hd-runtime.workspace = true
+hd-io = { workspace = true, default-features = true }
+hd-app = { workspace = true }
+# hd-app (default feature `unitree`) links the Unitree SDK2; the direct dependency is
+# only for its `links` metadata: DEP_UNITREE_SDK2_DDS_LIB_DIR -> rpath (build.rs)
+hd-hal-unitree.workspace = true
+anyhow.workspace = true
+serde_yaml.workspace = true
+serde_json.workspace = true
+parking_lot.workspace = true
+log.workspace = true
+pyo3 = { version = "0.23", features = ["anyhow"] }
+numpy = "0.23"
+
+[build-dependencies]
+sha2.workspace = true

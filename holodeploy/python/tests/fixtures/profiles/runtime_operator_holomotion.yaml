@@ -1,0 +1,16 @@
+# TEST ONLY (python/tests/test_runtime_orchestration.py): an operator_xr source in
+# `mode: holomotion` (VR teleop V1) makes the runtime start the retarget sidecar
+# without a `retarget:` section. Only classified (ensure), never run.
+defaults:
+  robot: robots/unitree_g1_backpack.yaml
+controller: {kind: hold, name: hold_test, control_hz: 50}
+hal:
+  kind: "null"
+guard:
+  mode: process
+sources:
+  operator:
+    kind: operator_xr
+    role: human
+    mode: holomotion
+    events_only: true  # hold controller cannot take HoloMotion commands; classification only

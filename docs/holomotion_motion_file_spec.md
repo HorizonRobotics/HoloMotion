@@ -1,5 +1,7 @@
 # HoloMotion Motion File Formats
 
+English | [简体中文](holomotion_motion_file_spec.zh-CN.md)
+
 This document describes retargeted NPZ files and the compact root/DOF HDF5
 format shared by training and evaluation. For dataset configuration and
 sampling, see [training](train_motion_tracking.md). For clip selection,

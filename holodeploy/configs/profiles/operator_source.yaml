@@ -1,0 +1,11 @@
+# Composition fragment: replace the inherited PICO manager source.
+defaults:
+  sources.operator: sources/operator_xr.yaml
+  robot_stream: streams/robot.yaml
+sources:
+  pico: null
+arbiter:
+  human_priority: [operator, remote]
+
+episode_server:
+  port: 18081  # collector owns 18080 for either policy

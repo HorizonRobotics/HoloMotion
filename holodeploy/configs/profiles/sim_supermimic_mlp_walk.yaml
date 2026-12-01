@@ -1,0 +1,11 @@
+defaults:
+  - profiles/sim_supermimic_mlp.yaml
+  - profiles/supermimic_walk.yaml
+sources:
+  script:
+    steps:
+      - {t: 0.2, events: [standup]}
+      - {t: 3.5, events: [stand]}
+      - {t: 5.0, velocity: [0.2, 0.0, 0.0]}
+      - {t: 9.0, velocity: [0.0, 0.0, 0.0]}
+      - {t: 11.0, events: [hold]}

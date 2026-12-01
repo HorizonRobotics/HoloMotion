@@ -1,0 +1,12 @@
+kind: holomotion_1_5
+name: holomotion_1_5
+model: ${HOLOMOTION_1_5_MODEL:-~/holodeploy_data/holomotion_1_5/policy.onnx}
+manifest: ${HOLOMOTION_1_5_MANIFEST:-~/holodeploy_data/holomotion_1_5/manifest.json}
+compatible_robots: [unitree_g1_29dof]
+control_hz: 50
+stand_blend_s: 1.0
+stand_height: 0.793
+providers: ${HOLOMOTION_PROVIDERS:-cpu}
+intra_op_threads: 2
+require_pinned_sha256: true
+allow_cpu_fallback: false

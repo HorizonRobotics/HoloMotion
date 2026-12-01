@@ -1,0 +1,92 @@
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+PY ?= .venv/bin/python
+HD ?= .venv/bin/holodeploy
+PROFILE ?= configs/profiles/sim_holomotion_v2.yaml
+REAL_PROFILE ?= configs/profiles/real_g1_holomotion_v2_operator.yaml
+ENV_FILE ?= ops/env/local.env
+-include $(ENV_FILE)
+export
+
+HDRS ?= rust/target/release/holodeploy-rs
+HDGUARD ?= rust/target/release/holodeploy-guard
+
+.PHONY: help setup models models-holomotion test lint release-check sim-smoke sim preflight real-guard real status stop episodes session rust-build rust-test rust-py build run record prepare start sync orin-sync orin-jp5-cross orin-jp5-image image-x86 image-orin
+
+help:
+	@grep -E '^[a-zA-Z0-9_%-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-20s %s\n", $$1, $$2}'
+
+setup: ## create simulation/development venv
+	uv venv -q --python 3.10 .venv
+	uv pip install -q --python $(PY) -e 'python[all,dev]' msgpack 'maturin>=1.5,<2'
+
+models: models-holomotion ## link model weights
+models-holomotion: ## link local HoloMotion weights
+	bash scripts/link_holomotion_models.sh
+
+test: ## Python tests (legacy feature tests may require migration)
+	$(PY) -m pytest -q python/tests
+
+rust-build: ## build retained body runtime, guard and retarget binaries
+	cd rust && cargo build --release --locked -p hd-app -p hd-guard -p hd-retarget-sidecar -p hd-hal-unitree --bins
+build: rust-build
+
+rust-test: ## Rust workspace tests and clippy
+	cd rust && cargo test --workspace && cargo clippy --workspace --exclude hd-py --all-targets -- -D warnings
+
+rust-py: ## rebuild the Rust extension for MuJoCo
+	cd rust/crates/hd-py && env -u CONDA_PREFIX -u CONDA_DEFAULT_ENV VIRTUAL_ENV=$(abspath .venv) PYO3_PYTHON=$(abspath $(PY)) $(abspath .venv/bin/maturin) develop --release
+	$(PY) -c 'from holodeploy.rs import extension_staleness; error = extension_staleness(); assert error is None, error'
+
+lint: ## Python static checks
+	$(PY) -m ruff check python
+	$(PY) -m ruff check --config python/pyproject.toml scripts/export_holomotion_link_fk.py
+
+release-check: ## release checks and retained builds
+	$(PY) scripts/release_check.py
+	$(MAKE) rust-build rust-py lint test rust-test
+
+sim-smoke: ## headless v2 MuJoCo simulation
+	$(HD) run configs/profiles/sim_holomotion_v2.yaml --duration 11
+sim: ## run the selected MuJoCo profile
+	$(HD) run $(PROFILE)
+
+preflight: ## non-actuating checks for the selected real profile
+	$(HDRS) preflight $(REAL_PROFILE)
+
+real-guard: ## REAL ROBOT guard (interactive START required)
+	$(HDRS) preflight $(REAL_PROFILE)
+	@bash ops/scripts/authorize.sh "start holodeploy-guard for $(REAL_PROFILE)"
+	$(HDGUARD) run $(REAL_PROFILE) --confirm-real
+real: ## REAL ROBOT policy (interactive START required)
+	@bash ops/scripts/authorize.sh "run $(REAL_PROFILE)"
+	$(HDRS) run $(REAL_PROFILE) --confirm-real
+
+status: ## inspect owned native processes
+	bash ops/runtime/holodeploy_runtime.sh status
+stop: ## stop only owned native processes
+	bash ops/runtime/holodeploy_runtime.sh stop-owned
+episodes: ## list runtime state episodes (not camera MCAP)
+	$(HD) episodes $${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes
+session: ## tmux simulation session
+	bash ops/scripts/session.sh $(PROFILE)
+
+orin-sync: ## sync the Orin payload (no robot actions)
+	bash ops/runtime/sync_payload.sh $${ORIN_HOST:?set ORIN_HOST}
+sync: orin-sync
+orin-jp5-cross: ## cross-build the Orin JP5 body payload
+	bash ops/build/orin_jp5_cross.sh
+orin-jp5-image: ## build the Orin JP5 image
+	bash images/build.sh orin-jp5 release
+image-x86: ## build workstation image
+	bash images/build.sh x86 $${MODE:-dev}
+image-orin: ## build Orin JP6 image
+	bash images/build.sh orin $${MODE:-dev}
+
+prepare: ## Orin non-actuating preparation
+	bash ops/runtime/orin_jp5_session.sh prepare
+run: ## REAL ROBOT Orin body VR (interactive START required)
+	bash ops/runtime/orin_jp5_session.sh run
+record: ## REAL ROBOT Orin body VR + state episodes (no camera collector)
+	bash ops/runtime/orin_jp5_session.sh record
+start: run

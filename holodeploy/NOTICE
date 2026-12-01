@@ -1,0 +1,6 @@
+holodeploy
+Includes robot description assets derived from Unitree Robotics (BSD-3-Clause)
+via NVIDIA GR00T-WholeBodyControl; see assets/robots/unitree_g1/SOURCE.md.
+The SONIC runtime in python/holodeploy/controllers/sonic is an independent Python
+re-implementation of the observation/action contract of gear_sonic_deploy; SONIC
+model weights are not included and are subject to their own license.

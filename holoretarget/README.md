@@ -1,5 +1,7 @@
 # HoloRetarget
 
+English | [简体中文](README.zh-CN.md)
+
 HoloRetarget is the shared retargeting core used by online teleoperation and
 training reference production. Its output is `reference_qpos[36]`:
 `root_pos[3] + root_quat_wxyz[4] + dof_pos[29]`. Derived policy observations,
@@ -27,7 +29,7 @@ assert reference_qpos.shape == (36,)
 Call `reset_sequence()` before starting a new independent motion sequence. For
 offline robot-HDF5 production, use `python -m holosmpl
 retarget-holoretarget-h5`. For live teleoperation, see
-`deployment/holomotion_teleop/` and `docs/realworld_deployment.md`.
+[HoloDeploy teleoperation](../holodeploy/README.md) and [deployment guidance](../docs/realworld_deployment.md).
 
 ## Runtime Asset Layout
 

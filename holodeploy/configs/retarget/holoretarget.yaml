@@ -1,0 +1,38 @@
+# HoloRetarget sidecar (`holodeploy-retarget`, docs/teleop/holoretarget_sidecar.md).
+#   skeleton (holodeploy-rs operator_xr, mode: holomotion) --ZMQ 6003--> sidecar (GPU IK)
+#   --ZMQ 6002 reference_qpos--> holodeploy-rs zmq_reference --> holomotion_motion controller
+skeleton:                      # IN: raw PICO body_poses[24,7] (latest wins, CONFLATE)
+  endpoint: tcp://127.0.0.1:6003
+  mode: connect                # holodeploy-rs binds the PUB
+  topic: body_poses
+reference:                     # OUT: reference_qpos[36] for `kind: zmq_reference`
+  endpoint: tcp://127.0.0.1:6002
+  mode: bind                   # zmq_reference connects (its default)
+  topic: reference_qpos
+rate_hz: 50                    # fixed output clock (= HoloMotion policy rate)
+stale_timeout_s: 0.2           # no new skeleton for this long (or tracking_valid=0): stop publishing
+rerun_on_repeat: true          # no new skeleton since the last tick: re-run the IK on the newest pose
+interp_delay_ms: 30            # Rust sidecar: retarget the skeleton interpolated at now-30 ms on the 72 Hz frame_seq clock (0 = newest wins)
+accept_coordinate_spaces: [0, 1, 2]   # 0 godot_world, 1 openxr_stage, 2 xr_origin
+reset_on_coordinate_space_change: true
+max_abs_position_m: 100.0
+warmup_iterations: 100         # startup IK calls on a synthetic stand pose (after kernel load)
+log_every_s: 5.0
+sndhwm: 4
+# Where `import holoretarget` comes from: "" = installed / PYTHONPATH; otherwise the
+# directory that CONTAINS the holoretarget/ package (env HOLORETARGET_ROOT overrides).
+holoretarget_root: ""
+warp_cache_dir: ""             # "" = ~/.cache/warp (pre-built by `holodeploy-retarget --warmup-only`)
+warp_device: ""                # "" = cuda:0
+holoretarget:                  # holoretarget.HoloRetargetConfig fields (defaults = HoloMotion v1.4.1)
+  asset_root: ""               # "" = <holoretarget>/assets (target_configs + unitree_g1 MJCF)
+  newton_iterations: 1
+  use_cuda_graph: true
+  max_joint_step: 0.5
+  joint_limit_weight: 8.0
+  ground_calibration_frames: 50
+  ground_calibration_mode: sliding_min
+sanity:                        # output checks (counted + logged; NaN/Inf is never published)
+  root_z_min: 0.3
+  root_z_max: 1.3
+  joint_limit_tol: 0.001

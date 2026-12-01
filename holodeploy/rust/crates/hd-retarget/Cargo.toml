@@ -1,0 +1,17 @@
+[package]
+name = "hd-retarget"
+description = "HoloRetarget in Rust: PICO body_poses[24,7] -> G1 reference qpos[36] (1-step LM IK, CPU)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+quick-xml = "0.39"
+
+[dev-dependencies]
+base64 = "0.22"
+serde_json = { workspace = true, features = ["float_roundtrip"] }

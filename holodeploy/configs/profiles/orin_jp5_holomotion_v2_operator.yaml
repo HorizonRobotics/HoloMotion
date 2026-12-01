@@ -1,0 +1,8 @@
+defaults:
+  - profiles/real_g1_holomotion_v2_operator.yaml
+sources:
+  operator:
+    blueprint:
+      collection: "off"
+    session:
+      video_feeds: []

@@ -1,0 +1,32 @@
+[package]
+name = "hd-io"
+description = "holodeploy I/O: SONIC manager / remote / keyboard / policy sources, msgpack codec, episode recorder, HTTP episode server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["xr"]
+xr = ["dep:operator-xr"]
+
+[dependencies]
+hd-protocol.workspace = true
+hd-core.workspace = true
+hd-adapters.workspace = true
+# Unpublished Operator local main@7a93291 (b971ba2 + Blueprint menu_select), immutable source snapshot (see SOURCE.json).
+operator-xr = { path = "../../third_party/operator-xr/rust/crates/operator", optional = true }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+log.workspace = true
+# libzmq bindings. The host only ships the libzmq5 runtime (no -dev package / headers /
+# libzmq.so symlink), so libzmq 4.3 is built from source by zeromq-src (cc, no cmake).
+zmq = "0.10"
+tiny_http = "0.12"
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

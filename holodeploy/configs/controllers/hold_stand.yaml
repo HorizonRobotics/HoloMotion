@@ -1,0 +1,4 @@
+# Model-free PD hold (bring-up / harness checks, robot suspended).
+kind: hold
+name: hold_stand
+control_hz: 50

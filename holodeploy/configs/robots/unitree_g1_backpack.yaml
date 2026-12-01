@@ -1,0 +1,21 @@
+# Unitree G1 29-DoF carrying a back-mounted compute backpack (e.g. Jetson Thor
+# backpack used by NVIDIA SONIC teleoperation). Inherits everything from
+# unitree_g1.yaml and adds the payload so that simulation matches the robot.
+#
+# !!! The payload numbers below are placeholders. Measure the real backpack
+# (mass with battery + mount, CoM relative to torso_link) and update them before
+# comparing sim and real. The controller model must be trained for the same
+# payload -- see configs/controllers/sonic_g1_backpack.yaml.
+defaults:
+  - robots/unitree_g1.yaml
+
+name: unitree_g1_29dof_backpack
+
+payloads:
+  - name: backpack
+    body: torso_link
+    mass: 3.2                      # kg  (TBD: measure)
+    pos: [-0.13, 0.0, 0.12]        # m, CoM in torso_link frame (TBD: measure)
+    inertia: [0.02, 0.015, 0.015]  # kg m^2 principal (box approximation)
+    size: [0.07, 0.14, 0.16]       # half extents of the visual/collision box
+    mesh: assets/robots/unitree_g1/mjcf/meshes/backpack.STL

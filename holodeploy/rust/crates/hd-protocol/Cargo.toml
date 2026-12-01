@@ -1,0 +1,21 @@
+[package]
+name = "hd-protocol"
+description = "Shared humanoid deployment wire schemas and codecs, independent of SDKs and transports"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+hd-core.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml.workspace = true
+rmpv = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

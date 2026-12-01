@@ -1,0 +1,47 @@
+[package]
+name = "hd-controllers"
+description = "holodeploy controllers (hold, generic ONNX tracker) and the controller factory"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["onnx", "holomotion"]
+onnx = ["dep:hd-infer"]
+holomotion = ["dep:hd-infer", "dep:hd-adapters"]
+
+[dependencies]
+hd-core.workspace = true
+hd-adapters = { workspace = true, optional = true }
+hd-infer = { workspace = true, optional = true }
+anyhow.workspace = true
+serde_yaml.workspace = true
+
+[dev-dependencies]
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+
+[[test]]
+name = "holomotion_parity"
+required-features = ["holomotion"]
+
+[[test]]
+name = "tracker_parity"
+required-features = ["onnx"]
+
+[[example]]
+name = "holomotion_compare"
+required-features = ["holomotion"]
+
+[[example]]
+name = "holomotion_link_compare"
+required-features = ["holomotion"]
+
+[[example]]
+name = "holomotion_rollover_check"
+required-features = ["holomotion"]
+
+[[example]]
+name = "supermimic_rollover_check"
+required-features = ["onnx"]

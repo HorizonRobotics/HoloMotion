@@ -1,0 +1,11 @@
+.git
+.venv*
+.tools
+models
+rust
+data
+logs
+bin
+lib
+__pycache__
+*.npz

@@ -1,0 +1,19 @@
+# HoloMotion-1.5 H8 Top-2 policy, selected by pinned external manifest.
+# Use preflight and model-check before a new model. Real execution requires
+# immediate operator confirmation; shadow profiles never publish control.
+defaults:
+  - profiles/real_g1_supermimic_transformer_clip.yaml
+controller:
+  kind: holomotion_1_5
+  name: holomotion_1_5
+  model: ${HOLOMOTION_1_5_MODEL:-~/holodeploy_data/holomotion_1_5/policy.onnx}
+  manifest: ${HOLOMOTION_1_5_MANIFEST:-~/holodeploy_data/holomotion_1_5/manifest.json}
+  providers: ${HOLOMOTION_PROVIDERS:-tensorrt}
+  require_pinned_sha256: true
+  allow_cpu_fallback: false
+recording:
+  task: ${HOLODEPLOY_TASK:-holomotion_1_5_clip}
+sources:
+  clip:
+    clip: ${SUPERMIMIC_CLIP:-~/holodeploy_data/holomotion_1_5/clip.npz}
+    sha256: ${SUPERMIMIC_CLIP_SHA256:-}

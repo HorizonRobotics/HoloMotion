@@ -15,15 +15,19 @@ from torch import nn
 from holomotion.src.env.reference_tracking.mdp import (
     CRITIC_EXTRA,
     INV_DIM,
+    MAX_STEP_REWARD,
     normalize_xi,
     unflatten_state,
 )
 
 from .imagination import set_requires_grad
 from .networks import Critic, Policy, WorldModel
+from .value_bound import torch_bound_stats, torch_lambda_returns, torch_upper_bound
 
 
 class ReferenceLearner:
+    _torch_world_loss = True
+
     def __init__(self, args, motion, mdp, buffer):
         self.args, self.motion, self.mdp, self.buffer = (
             args,
@@ -32,16 +36,102 @@ class ReferenceLearner:
             buffer,
         )
         self.dev = args.device
+        self._value_upper_bound = (
+            mdp.max_step_reward / (1 - args.gamma)
+            if getattr(args, "value_upper_bound", False)
+            else None
+        )
         self.K, self.Hh, self.HZ = args.goal_frames, args.hist, args.horizon
         goal_dim = 73 * self.K
-        self.wm = WorldModel().to(self.dev)
-        self.pi = Policy(mdp.obs_dim, goal_dim, hist=self.Hh).to(self.dev)
-        self.critic = Critic(INV_DIM + CRITIC_EXTRA + goal_dim).to(self.dev)
-        self.opt_wm = torch.optim.Adam(self.wm.parameters(), lr=args.lr)
-        self.opt_pi = torch.optim.Adam(
-            self.pi.parameters(), lr=args.lr, betas=(0.9, 0.95)
+        actuator_context_extra = int(getattr(args, "actuator_model", None) == "mixed")
+        selected_critic = None
+        if getattr(args, "critic_model", "mlp") == "dense_transformer":
+            from .reproducibility import isolated_rng
+            from .critic_transformer import DenseTransformerCritic
+
+            with isolated_rng(self.dev):
+                selected_critic = DenseTransformerCritic(
+                    INV_DIM + CRITIC_EXTRA + actuator_context_extra, goal_dim
+                ).to(self.dev)
+        selected_world = None
+        if getattr(args, "world_model", "mlp") == "dense_transformer":
+            from .reproducibility import isolated_rng
+            from .world_transformer import DenseTransformerWorldModel
+
+            # Dynamics initialization must not depend on the selected actor.
+            with isolated_rng(self.dev):
+                selected_world = DenseTransformerWorldModel().to(self.dev)
+        if getattr(args, "wm_context", "compact") == "expanded":
+            from .reproducibility import isolated_rng
+            from .world_ablation import ExpandedPhysicsContext
+
+            with isolated_rng(self.dev):
+                selected_world = WorldModel(
+                    context_encoder=ExpandedPhysicsContext(mdp.physics_context)
+                ).to(self.dev)
+        self.wm = WorldModel(
+            context_extra=actuator_context_extra,
+            activation=getattr(args, "wm_activation", "silu"),
+            prediction_mode=getattr(args, "wm_prediction", "state_delta"),
+            control_dt=getattr(mdp, "control_dt", 0.02),
+            control_substeps=getattr(mdp, "control_substeps", 4),
+        ).to(self.dev)
+        if getattr(args, "actor", "mlp") == "shared_transformer":
+            from .transformer import SharedTransformerPolicy
+
+            self.pi = SharedTransformerPolicy(
+                mdp.obs_dim,
+                goal_dim,
+                hist=self.Hh,
+                kv_reuse=args.kv_reuse,
+                options=dict(
+                    num_fine_experts=getattr(args, "actor_fine_experts", 0),
+                    top_k=getattr(args, "actor_top_k", 0),
+                ),
+                action_head_scale=getattr(args, "actor_head_scale", 0.01),
+                input_representation=getattr(
+                    args, "actor_input", "supermimic"
+                ),
+            ).to(self.dev)
+        else:
+            self.pi = Policy(mdp.obs_dim, goal_dim, hist=self.Hh).to(self.dev)
+        self.critic = Critic(INV_DIM + CRITIC_EXTRA + actuator_context_extra + goal_dim).to(self.dev)
+        if selected_world is not None:
+            # Keep baseline actor/critic initialization and subsequent random
+            # draws unchanged when only the dynamics architecture is varied.
+            self.wm = selected_world
+        if selected_critic is not None:
+            self.critic = selected_critic
+        muon_scope = getattr(args, "muon_scope", "none")
+        if muon_scope in ("public", "world", "critic"):
+            from holomotion.src.algo.supermimic.joint_optimizer import (
+                make_muon_optimizer,
+            )
+
+        self.opt_wm = (
+            make_muon_optimizer(self.wm, lr=args.lr)
+            if muon_scope in ("public", "world")
+            else torch.optim.Adam(self.wm.parameters(), lr=args.lr)
         )
-        self.opt_v = torch.optim.Adam(self.critic.parameters(), lr=args.lr)
+        parent = getattr(args, "frozen_parent_policy", None)
+        if parent is not None:
+            from .frozen_moe import configure_frozen_actor, migrate_shared_actor
+            source = torch.load(parent, map_location="cpu", weights_only=True)
+            migrate_shared_actor(self.pi, source["pi"])
+            configure_frozen_actor(self.pi)
+        if getattr(args, "frozen_moe", False):
+            from .frozen_moe import configure_frozen_actor
+            configure_frozen_actor(self.pi, train_shared=getattr(args, "train_shared_moe", False))
+        if getattr(args, "stage3_bank", None) is not None:
+            from .stage3 import initialize
+            initialize(self, args, mdp)
+        self.opt_pi = self._make_actor_optimizer()
+        self.opt_v = (
+            make_muon_optimizer(self.critic, lr=args.lr)
+            if muon_scope == "critic"
+            else torch.optim.Adam(self.critic.parameters(), lr=args.lr)
+        )
+        self._configure_policy_ema()
         self.ERR_FLOOR = torch.tensor(
             [0.003] * 3
             + [0.005] * 3
@@ -51,7 +141,18 @@ class ReferenceLearner:
             + [0.05] * 29,
             device=self.dev,
         )
+        if getattr(args, "wm_normalization", "online") == "frozen":
+            from .world_ablation import ClampedWorldNorm
+
+            self.wm.in_norm = ClampedWorldNorm(
+                self.wm.in_dim,
+                torch.full((self.wm.in_dim,), 0.01, device=self.dev),
+            ).to(self.dev)
+            self.wm.out_norm = ClampedWorldNorm(
+                self.ERR_FLOOR.numel(), self.ERR_FLOOR.clone()
+            ).to(self.dev)
         self.PROFILE = False
+        self._world_loss_graph = None
         for target, name in (
             ("world_loss", "_world_loss"),
             ("imag_step", "_imag_step"),
@@ -59,12 +160,80 @@ class ReferenceLearner:
             ("critic_input_c", "_critic_input"),
         ):
             fn = getattr(self, name)
-            setattr(self, target, torch.compile(fn) if args.compile else fn)
+            if target == "imag_step" and getattr(self.pi, "fast_kv", False):
+                fn = self._imag_step_with_policy_state
+                fn = torch.compile(fn, dynamic=True) if args.compile else fn
+            elif args.compile and not (
+                target == "imag_step" and hasattr(self.pi, "begin_imagination")
+            ):
+                fn = torch.compile(fn)
+            setattr(self, target, fn)
+        if (
+            getattr(args, "training_cuda_graph", False)
+            and self._torch_world_loss
+        ):
+            from holomotion.src.env.reference_tracking import (
+                fixed_step_graph,
+            )
 
+            self.wm.in_norm.keep_variance_storage = True
+            self.wm.out_norm.keep_variance_storage = True
+            self._world_loss_graph = fixed_step_graph.FixedStepGraph(
+                "world_loss", self._world_loss_backward, self.wm.parameters()
+            )
+
+    def _configure_policy_ema(self):
+        self.policy_ema = None
+        if getattr(self.args, "policy_eval_ema", False):
+            from .policy_ema import PolicyEMA
+
+            self.policy_ema = PolicyEMA(
+                self.pi, self.opt_pi, self.args.policy_eval_ema_decay
+            )
+
+    def enter_routed_stage(self):
+        """Replace the shared network in place, preserving the policy object."""
+        from .frozen_moe import configure_frozen_actor, migrate_shared_actor
+        from .reproducibility import isolated_rng
+        from .transformer import SharedTransformerPolicy
+
+        old = self.pi
+        with isolated_rng(self.dev):
+            routed = SharedTransformerPolicy(
+                self.mdp.obs_dim, 73 * self.K, hist=self.Hh,
+                kv_reuse=self.args.kv_reuse,
+                options={"num_fine_experts": 2, "top_k": 2},
+                input_representation=self.args.actor_input,
+                action_head_scale=getattr(self.args, "actor_head_scale", 0.01),
+            ).to(self.dev)
+        migrate_shared_actor(routed, old.state_dict())
+        old.net = routed.net
+        configure_frozen_actor(old)
+        self.opt_pi = self._make_actor_optimizer()
+        # Bind a fresh shadow and hook to the routed optimizer.
+        self._configure_policy_ema()
+
+    def _make_actor_optimizer(self):
+        router_only = (getattr(self.args, "stage3_bank", None) is not None
+                       and not self.args.stage3_train_experts)
+        if not router_only and getattr(self.args, "muon_scope", "none") in ("public", "actor"):
+            from holomotion.src.algo.supermimic.joint_optimizer import (
+                make_muon_optimizer,
+            )
+
+            return make_muon_optimizer(self.pi, lr=self.args.lr, betas=(0.9, 0.95))
+        return torch.optim.Adam(
+            (p for p in self.pi.parameters() if p.requires_grad),
+            lr=self.args.lr,
+            betas=(0.9, 0.95),
+        )
     def set_learning_rate(self, rate):
-        for optimizer in (self.opt_wm, self.opt_pi, self.opt_v):
+        layers = getattr(getattr(self.pi, "net", None), "layers", ())
+        routed = bool(layers) and hasattr(layers[0], "shared_experts")
+        actor_rate = rate if routed else rate * getattr(self.args, "shared_actor_lr_multiplier", 1.0)
+        for optimizer, value in ((self.opt_wm, rate), (self.opt_pi, actor_rate), (self.opt_v, rate)):
             for group in optimizer.param_groups:
-                group["lr"] = rate
+                group["lr"] = value
 
     def _wm_rollout(self, s, a, xi):
         S = unflatten_state(s[:, 0])
@@ -78,7 +247,10 @@ class ReferenceLearner:
         std = torch.maximum(self.wm.out_norm.std(), self.ERR_FLOOR)
         e = (self.wm.state_error(S_hat, unflatten_state(s1)) / std) ** 2
         e = e.mean(-1)
-        return ((e * mask).sum() / s1.shape[0], e[:, -1])
+        loss = (e * mask).sum() / s1.shape[0]
+        if getattr(self.args, "wm_loss_reduction", "sum") == "mean":
+            loss = loss / mask.shape[1]
+        return (loss, e[:, -1])
 
     def _world_loss(self, s, a, xi, s1, mask):
         return self._wm_err(self._wm_rollout(s, a, xi), s1, mask)
@@ -86,7 +258,11 @@ class ReferenceLearner:
     def _imag_step(
         self, S, o_hist, a_prev, f, xi, xi_n, g, observation_noise=None
     ):
-        a = self.pi(o_hist, g)
+        a = (
+            self.pi.imagined_action(o_hist[:, -1], g)
+            if hasattr(self.pi, "imagined_action")
+            else self.pi(o_hist, g)
+        )
         S1 = self.wm.step(S, a, xi_n)
         f1 = f + 1
         o1 = self.mdp.obs(S1, a, xi, f1)
@@ -98,6 +274,27 @@ class ReferenceLearner:
         o_hist = torch.cat((o_hist[:, 1:], o1.unsqueeze(1)), 1)
         return (S1, a, o_hist, f1, self.motion.goal(f1, self.K))
 
+    def _imag_step_with_policy_state(
+        self,
+        S,
+        o_hist,
+        a_prev,
+        f,
+        xi,
+        xi_n,
+        g,
+        observation_noise,
+        policy_state,
+    ):
+        a, policy_state = self.pi.training_step(
+            self.pi._token(o_hist[:, -1], g), policy_state
+        )
+        S1 = self.wm.step(S, a, xi_n)
+        f1 = f + 1
+        o1 = self.mdp.obs(S1, a, xi, f1) + observation_noise
+        o_hist = o1.unsqueeze(1)
+        return S1, a, o_hist, f1, self.motion.goal(f1, self.K), policy_state
+
     def _reward_term(self, S, f, a, a_prev):
         return (
             self.mdp.reward(S, f, a, a_prev),
@@ -107,13 +304,28 @@ class ReferenceLearner:
     def _critic_input(self, S, f, xi_n, g):
         return torch.cat((self.mdp.critic_features(S, f, xi_n), g), -1)
 
-    def wm_update(self):
-        w = self.buffer.sample_windows(self.args.wm_batch, self.args.wm_window)
-        loss, e_last = self.world_loss(
-            w["s"], w["a"], w["xi"], w["s1"], w["mask"]
-        )
+    def _world_loss_backward(self, *inputs):
+        loss, e_last = self.world_loss(*inputs)
         self.opt_wm.zero_grad(set_to_none=True)
+        # Each graph replay writes fresh gradients to the buffers created
+        # from grad=None. Clipping and Adam consume them on the same stream.
         loss.backward()
+        return loss, e_last
+
+    def wm_update(self):
+        if getattr(self.args, "wm_window_sampling", "prefix") == "complete":
+            w = self.buffer.sample_complete_windows(
+                self.args.wm_batch, self.args.wm_window
+            )
+        else:
+            w = self.buffer.sample_windows(
+                self.args.wm_batch, self.args.wm_window
+            )
+        inputs = (w["s"], w["a"], w["xi"], w["s1"], w["mask"])
+        if self._world_loss_graph is None:
+            loss, e_last = self._world_loss_backward(*inputs)
+        else:
+            loss, e_last = self._world_loss_graph(*inputs)
         self.last_world_gradient_norm = nn.utils.clip_grad_norm_(
             self.wm.parameters(), 1.0
         ).detach()
@@ -122,7 +334,12 @@ class ReferenceLearner:
         self.opt_wm.step()
         m = w["mask"][:, -1]
         return (
-            loss.detach() / self.args.wm_window,
+            loss.detach()
+            / (
+                1
+                if getattr(self.args, "wm_loss_reduction", "sum") == "mean"
+                else self.args.wm_window
+            ),
             (e_last.detach() * m).sum() / m.sum().clamp(min=1),
         )
 
@@ -149,7 +366,8 @@ class ReferenceLearner:
 
     def policy_update(self):
         if (
-            getattr(self.args, "pi_microbatch", self.args.pi_batch)
+            hasattr(self.pi, "begin_imagination")
+            or getattr(self.args, "pi_microbatch", self.args.pi_batch)
             < self.args.pi_batch
         ):
             from .imagination import policy_update_microbatched
@@ -195,9 +413,13 @@ class ReferenceLearner:
         r_sum = (c_t * r).detach().sum(0)
         (rews, dones) = (r.detach(), d.detach())
         if not self.args.no_critic:
-            J = J + self.args.gamma**self.HZ * c * self.critic(
-                self._critic_input(S, f, xi_n, g)
-            )
+            raw_bootstrap = self.critic(self._critic_input(S, f, xi_n, g))
+            bootstrap = torch_upper_bound(raw_bootstrap, self._value_upper_bound)
+            if self._value_upper_bound is not None:
+                self.last_value_bound_stats = torch_bound_stats(
+                    raw_bootstrap, self._value_upper_bound, "bootstrap"
+                )
+            J = J + self.args.gamma**self.HZ * c * bootstrap
         loss = -J.mean()
         if self.PROFILE:
             torch.cuda.synchronize()
@@ -246,14 +468,14 @@ class ReferenceLearner:
             self.critic.norm.update(X)
             with torch.no_grad():
                 V = self.critic(X)
-                R = V[-1]
-                targets = []
-                for t in range(self.HZ - 1, -1, -1):
-                    R = rews[t] + self.args.gamma * (1 - dones[t]) * (
-                        (1 - self.args.lam) * V[t + 1] + self.args.lam * R
-                    )
-                    targets.append(R)
-                targets = torch.stack(targets[::-1])
+                targets = torch_lambda_returns(
+                    rews, dones, V, self.args.gamma, self.args.lam
+                )
+                if self._value_upper_bound is not None:
+                    self.last_value_bound_stats.update(torch_bound_stats(
+                        targets, self._value_upper_bound, "target"
+                    ))
+                targets = torch_upper_bound(targets, self._value_upper_bound)
             (Xf, Yf) = (X[:-1].reshape(-1, X.shape[-1]), targets.reshape(-1))
             n = Xf.shape[0]
             mb = n // self.args.critic_minibatches

@@ -1,0 +1,7 @@
+# Offline HoloMotion motion clip (npz, 50 fps) -> 13-frame reference windows for the
+# holomotion_motion controller. Synthetic clips: scripts/holomotion_make_clip.py.
+kind: holomotion_clip
+role: human
+clip: ${HOLOMOTION_CLIP:-~/holodeploy_data/holomotion_clips/arm_wave.npz}
+fps: 50
+loop: false

@@ -1,0 +1,38 @@
+{
+  "repair_class": "physics_sample_guard_v1",
+  "allowed_parent_changed_file_sha256": {
+    "holomotion/scripts/training/train_supermimic.py": [
+      "03a2ed3c942d577cc1fc2267ff087b3d30547cf9fc4d1604305d2a032ade448a"
+    ],
+    "holomotion/src/algo/supermimic/backends.py": [
+      "e3451e4431865c65adef51332ed37ec5e1c6d78aa98c118d35b271eae04b9700"
+    ],
+    "holomotion/src/algo/supermimic/buffer.py": [
+      "76be78710e39a4998867ddf811986b4c5bf635a3ad7b9005b54d6aff608a1f55"
+    ],
+    "holomotion/src/algo/supermimic/checkpoint.py": [
+      "35fd5da6b7110391ed1a7b82957766254d4a0b8a70a1f007791ce9c9be80bbb5"
+    ],
+    "holomotion/src/algo/supermimic/config.py": [
+      "c26cc38a410071baf35f8c73cd4e1504ff59ef18b0e3540b574086077156e699"
+    ],
+    "holomotion/src/algo/supermimic/training.py": [
+      "31ca163380418c758ecb67722ed169061f8ca30dde1f3936be0b6cc627462af6"
+    ],
+    "holomotion/src/env/reference_tracking/deterministic_gpu.py": [
+      "8c9b1c527a45fa8880635820a5f56cf700cea35071e533ec3ba6e1b228392c95"
+    ],
+    "holomotion/src/env/reference_tracking/warp_backend.py": [
+      "890ff32d613ce1f2d6c374f013679675066627cbb01fe819a7f12cc843dfbbbd"
+    ],
+    "holomotion/src/algo/supermimic/networks.py": [
+      "335304bdb94beddbd8cefef0e62a6323be97d3b03ad6a4b134b4c534bf5bd3d2"
+    ]
+  },
+  "added_files": [
+    "holomotion/src/env/reference_tracking/physics_sanity.py",
+    "holomotion/src/algo/supermimic/sample_protection.py",
+    "holomotion/src/algo/supermimic/physical_sanity_resume_v1.json",
+    "holomotion/src/env/reference_tracking/physics_sanity_kernels.py"
+  ]
+}

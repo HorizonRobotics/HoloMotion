@@ -1,0 +1,19 @@
+# HEFT shared Transformer (history 8 or 64), selected by pinned external manifest.
+# Use preflight and model-check before a new model. Real execution requires
+# immediate operator confirmation; shadow profiles never publish control.
+defaults:
+  - profiles/real_g1_supermimic_transformer_clip.yaml
+controller:
+  kind: supermimic_heft
+  name: supermimic_heft
+  model: ${SUPERMIMIC_HEFT_MODEL:-~/holodeploy_data/supermimic_heft/policy.onnx}
+  manifest: ${SUPERMIMIC_HEFT_MANIFEST:-~/holodeploy_data/supermimic_heft/manifest.json}
+  providers: ${HOLOMOTION_PROVIDERS:-tensorrt}
+  require_pinned_sha256: true
+  allow_cpu_fallback: false
+recording:
+  task: ${HOLODEPLOY_TASK:-supermimic_heft_clip}
+sources:
+  clip:
+    clip: ${SUPERMIMIC_CLIP:-~/holodeploy_data/supermimic_heft/clip.npz}
+    sha256: ${SUPERMIMIC_CLIP_SHA256:-}

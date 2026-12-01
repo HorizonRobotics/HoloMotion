@@ -1,5 +1,7 @@
 # OMOMO
 
+English | [简体中文](README.zh-CN.md)
+
 - Source type: public dataset
 - Download: https://drive.google.com/file/d/1tZVqLB7II0whI-Qjz-z-AU3ponSEyAmm/view?usp=sharing
 - Project reference: https://github.com/lijiaman/omomo_release

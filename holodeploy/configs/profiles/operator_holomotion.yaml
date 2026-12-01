@@ -1,0 +1,26 @@
+# Composition fragment: Operator XR headset -> HoloMotion VR teleop (docs/teleop/holomotion_vr_teleop.md).
+# The native operator_xr source runs in `mode: holomotion`: it publishes the raw
+# pico_bd_24 skeleton (ZMQ PUB, topic body_poses) to the HoloRetarget sidecar and
+# assembles the sidecar's reference_qpos stream into 13-frame windows for the
+# holomotion_motion controller. Replaces any inherited clip / zmq_reference / PICO source.
+defaults:
+  - profiles/operator_source.yaml
+sources:
+  clip: null
+  ref: null
+  pico: null
+  operator:
+    mode: holomotion
+    mapper: {max_speed: 0.6, yaw_rate: 1.5}  # sticks -> stand-walk velocity (controller stand_walk)
+    coordinate_space: ${OPERATOR_COORDINATE_SPACE:-godot_world}
+    holomotion:
+      reference_endpoint: ${HOLOMOTION_ZMQ_ENDPOINT:-tcp://127.0.0.1:6002}
+      reference_mode: connect      # the sidecar binds its reference PUB
+      reference_topic: reference_qpos
+      fps: 50
+      stale_after_s: 0.6           # no new reference frame -> freeze
+      max_gap_fill: 5
+      freeze_timeout_s: 2.0        # frozen this long in ACTIVE -> request hold
+      blend_in_s: 1.0              # smooth blend-in at activation / after a freeze (0 = off)
+arbiter:
+  human_priority: [operator, remote]

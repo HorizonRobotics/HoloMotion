@@ -1,0 +1,1 @@
+$(error Legacy MCAP replay was removed with the collection stack; use configs/profiles/real_g1_holomotion_v2_clip.yaml with the normal preflight and authorization gates)

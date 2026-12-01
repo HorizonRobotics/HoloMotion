@@ -1,0 +1,28 @@
+# REAL ROBOT. Unitree G1 (no backpack), HoloMotion v2.0 link-policy model driven LIVE by an
+# Operator XR headset through the HoloRetarget sidecar (docs/teleop/holomotion_vr_teleop.md).
+# Inherits real_g1_holomotion_v2_clip.yaml: guard process mode, remote e-stop
+# (select / L2+R2), stand hold gains, pinned model, robot_stream, episode server 18081.
+# Not run on hardware yet. Existing guard, watchdog and --confirm-real requirements apply.
+#   1) robot on the gantry, debug mode; HoloRetarget sidecar running (PUB :6002, SUB :6003)
+#   2) holodeploy-rs preflight configs/profiles/real_g1_holomotion_v2_operator.yaml
+#   3) terminal A: holodeploy-guard run configs/profiles/real_g1_holomotion_v2_operator.yaml --confirm-real
+#   4) terminal B: holodeploy-rs run configs/profiles/real_g1_holomotion_v2_operator.yaml --confirm-real
+#   Remote: start = stand up, A/R1 = shared joystick walking (from HOLD or teleop),
+#           B = hold, L1 = damp, select or L2+R2 = e-stop.
+#   Headset: left stick click/release = stand up (PASSIVE/DAMPING/ESTOP; also releases the e-stop
+#   latch) / stand (HOLD) / teleop (STAND) / stand (teleop): once in teleop the headset only
+#   toggles teleop <-> stand; remote B returns to HOLD.
+#   Both sticks held >0.3 s = ESTOP. There is no immediate headset damp any more (the old ABXY
+#   damp in ACTIVE is legacy-controls only); the remote L1 damps immediately.
+#   Tracking/reference loss freezes; after 2 s KEEP holds the last
+#   pose until a left-click (fresh tracking) ramps back to teleop.
+defaults:
+  - profiles/real_g1_holomotion_v2_clip.yaml
+  - profiles/operator_holomotion_v2.yaml
+sources:
+  remote:
+    bindings:
+      A: stand
+    locomotion: true
+recording:
+  task: ${HOLODEPLOY_TASK:-holomotion_v2_vr_teleop}

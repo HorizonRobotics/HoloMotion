@@ -1,0 +1,81 @@
+# REAL ROBOT. Unitree G1 (no backpack), SuperMimic Transformer policy (checkpoint_final)
+# tracking an OFFLINE CLIP (no PICO live reference). Gantry test profile.
+# Two processes (guard.mode: process): holodeploy-guard owns lowcmd, holodeploy-rs runs HoloMotion.
+# Mirrors real_g1_supermimic_mlp_clip.yaml; identical structure, different controller.
+#   1) robot hanging on the gantry, feet off the ground, debug mode (L2+R2 on the remote)
+#   2) holodeploy-rs preflight configs/profiles/real_g1_supermimic_transformer_clip.yaml
+#   3) terminal A: holodeploy-guard run configs/profiles/real_g1_supermimic_transformer_clip.yaml --confirm-real
+#   4) terminal B: SUPERMIMIC_CLIP=~/holodeploy_data/supermimic_final/transformer/clips/arm_wave.npz \
+#        SUPERMIMIC_CLIP_SHA256=$(sha256sum that file | cut -d' ' -f1) \
+#        holodeploy-rs run configs/profiles/real_g1_supermimic_transformer_clip.yaml --confirm-real
+#   Remote: start = stand up, A = SuperMimic active (clip plays from frame 0),
+#           B = hold, L1 = damp, select or L2+R2 = e-stop.
+#   docs/controller/supermimic_hour1.md, docs/controller/holomotion_v2_deploy.md.
+defaults:
+  robot: robots/unitree_g1.yaml
+  controller: controllers/supermimic_transformer.yaml
+  controller.joystick: controllers/joystick_transformer.yaml
+  sources.clip: sources/supermimic_clip.yaml
+  sources.remote: sources/unitree_remote_joystick.yaml
+hal:
+  kind: unitree_hg
+  network_interface: ${UNITREE_NIC:-eth0}
+  command_timeout_s: 0.06
+  remote_estop: true
+  estop_buttons: [[select], [L2, R2]]
+  writer_rt_priority: ${HOLODEPLOY_WRITER_RT_PRIORITY:-0}
+guard:
+  hold_torque_continuity: true
+  mode: process
+  socket: ${HOLODEPLOY_GUARD_SOCKET:-}
+  heartbeat_timeout_s: 0.1
+  command_timeout_s: 0.06
+  hold_gains: stand
+  rt_priority: ${HOLODEPLOY_GUARD_RT_PRIORITY:-0}
+  cpu_affinity: ${HOLODEPLOY_GUARD_CPU_AFFINITY:-}
+  event_log: ${HOLODEPLOY_DATA:-~/holodeploy_data}/guard/events.jsonl
+  # pico_estop: (OFF until verified; SuperMimic has no VR source yet)
+controller:
+  providers: ${HOLOMOTION_PROVIDERS:-tensorrt}
+  require_pinned_sha256: true
+  allow_cpu_fallback: false
+runtime:
+  hold_prepare_s: 3.0
+  episode_postroll_s: 3.0
+  control_hz: 50
+  activate_max_error_rad: 0.4
+  rt_priority: ${HOLODEPLOY_RT_PRIORITY:-0}
+  cpu_affinity: ${HOLODEPLOY_CPU_AFFINITY:-}
+  auto_record_on_activate: true
+  safety:
+    position_limit_scale: {legs: 2.0, waist: 2.0, arms: 2.0, left_ankle_roll_joint: 4.0, right_ankle_roll_joint: 4.0}
+sources:
+  clip:
+    clip: ${SUPERMIMIC_CLIP:-~/holodeploy_data/supermimic_final/transformer/clips/arm_wave.npz}
+    sha256: ${SUPERMIMIC_CLIP_SHA256:-}
+  remote:
+    locomotion: true
+arbiter:
+  mode: teleop
+  human_priority: [clip, remote]
+recording:
+  enabled: true
+  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes
+  task: ${HOLODEPLOY_TASK:-supermimic_transformer_clip}
+  instruction: ${HOLODEPLOY_INSTRUCTION:-}
+  operator: ${USER:-operator}
+  preroll_s: 2.0
+robot_stream:
+  enabled: true
+  endpoint: "tcp://*:6012"
+  queue: 64
+  sndhwm: 64
+episode_server:
+  enabled: true
+  port: 18081
+  allow_motion_events: false
+announce:
+  enabled: true
+  phrases:
+    STAND: "进入摇杆控制模式"
+    HOLD_PREPARE: "正在回站"

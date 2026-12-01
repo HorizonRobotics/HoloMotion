@@ -1,0 +1,666 @@
+--- a/rust/crates/hd-app/src/lib.rs
++++ b/rust/crates/hd-app/src/lib.rs
+@@ -61,7 +61,10 @@
+ /// HAL kinds [`build_system`] can construct itself.
+ pub const HAL_KINDS: [&str; 3] = ["unitree_hg", "unitree_hg_dex11", "null"];
+ /// Command source kinds [`create_source`] knows.
+-pub const SOURCE_KINDS: [&str; 13] = [
++pub mod supermimic_live;
++
++pub const SOURCE_KINDS: [&str; 14] = [
++    "supermimic_live",
+     "operator_sonic_fixed_base",
+     "operator_holomotion_fixed_base",
+     "operator_xr",
+@@ -97,6 +100,7 @@
+     let kind = cfg.at("kind").and_then(Value::as_str).unwrap_or("");
+     Ok(match kind {
+         "operator_sonic_fixed_base" | "operator_holomotion_fixed_base" => Box::new(sonic_fixed_base::FixedBaseOperator::from_value(name,cfg)?),
++        "supermimic_live" => Box::new(supermimic_live::SuperMimicLiveSource::from_value(name, cfg)?),
+         "scripted" => Box::new(ScriptedSource::from_value(name, cfg)?),
+         "replay" => Box::new(ReplaySource::from_value(name, cfg)?),
+         "holomotion_clip" => Box::new(holomotion_clip::HoloMotionClipSource::from_value(
+--- a/rust/crates/hd-app/src/supermimic_live.rs
++++ b/rust/crates/hd-app/src/supermimic_live.rs
+@@ -9,7 +9,7 @@
+ use hd_core::config::ValueExt;
+ use hd_core::math::{
+     gravity_in_body, heading_quat, quat_conj, quat_mul, quat_normalize, quat_rotate_inverse,
+-    quat_to_tan_norm, yaw_from_quat,
++    quat_to_tan_norm, slerp, yaw_from_quat,
+ };
+ use hd_core::{
+     events, Array2, CommandFrame, CommandSource, RobotSpec, RobotState, SourceOutput, SourceRole,
+@@ -34,6 +34,20 @@
+ const DT: f64 = 0.02;
+ const ROOT_DIM: usize = 7;
+ type Pose = [f64; QPOS_DIM];
++const XR_RECOVERY_WINDOW: Duration = Duration::from_secs(1);
++const XR_RESUME_BLEND: Duration = Duration::from_millis(300);
++
++struct XrReferenceHold {
++    pose: Pose,
++    started: Instant,
++    resume_started: Option<Instant>,
++}
++
++fn blend_pose(from: &Pose, target: &Pose, weight: f64) -> Pose {
++    let mut pose = std::array::from_fn(|i| from[i] + (target[i] - from[i]) * weight);
++    pose[3..7].copy_from_slice(&slerp(orientation(from), orientation(target), weight));
++    pose
++}
+
+ fn orientation(pose: &Pose) -> [f64; 4] {
+     pose[3..7].try_into().unwrap()
+@@ -235,6 +249,7 @@
+                 stale_after: Duration::from_secs_f64(stale),
+                 max_gap_fill: gap as u64,
+                 fps: 50.0,
++                ..StreamConfig::default()
+             },
+             rcvhwm: cfg.i64_or("rcvhwm", 1000).clamp(1, 100_000) as i32,
+             release_reference_only,
+@@ -258,6 +273,8 @@
+     fault_latched: bool,
+     interrupted: bool,
+     last_stamp: i64,
++    last_sent_pose: Option<Pose>,
++    xr_hold: Option<XrReferenceHold>,
+ }
+
+ impl SuperMimicLiveSource {
+@@ -278,6 +295,8 @@
+             fault_latched: false,
+             interrupted: false,
+             last_stamp: 0,
++            last_sent_pose: None,
++            xr_hold: None,
+         }
+     }
+     pub fn from_value(name: &str, cfg: &Value) -> Result<Self> {
+@@ -333,28 +352,95 @@
+         self.last_new
+             .is_none_or(|last| now.saturating_duration_since(last) > self.cfg.stream.stale_after)
+     }
++    fn xr_reference_hold(
++        &mut self,
++        now: Instant,
++        fresh: bool,
++        output: &mut SourceOutput,
++    ) -> Option<(Pose, f64)> {
++        let protective_event = output.events.iter().any(|event| {
++            matches!(event.as_str(), events::STAND | events::HOLD | events::DAMP | events::ESTOP | events::ZERO_TORQUE)
++        });
++        if !self.cfg.release_reference_only || self.fsm != "ACTIVE" || self.fault_latched
++            || self.interrupted || protective_event
++        {
++            self.xr_hold = None;
++            return None;
++        }
++
++        let frame_timeout = matches!(output.telemetry.get("xr_frame_timeout"), Some(Telemetry::I64(1)));
++        let tracking_valid = matches!(output.telemetry.get("xr_tracking_valid"), Some(Telemetry::I64(1)));
++        if !fresh && frame_timeout && self.xr_hold.is_none() {
++            self.xr_hold = self.last_sent_pose.map(|pose| XrReferenceHold {
++                pose,
++                started: now,
++                resume_started: None,
++            });
++            if self.xr_hold.is_some() {
++                output.notices.push("HoloMotion-1.5: holding the last reference after an XR frame timeout".into());
++            }
++        }
++
++        let hold = self.xr_hold.as_mut()?;
++        if !tracking_valid && !frame_timeout {
++            self.xr_hold = None;
++            return None;
++        }
++        if hold.resume_started.is_none() && now.saturating_duration_since(hold.started) >= XR_RECOVERY_WINDOW {
++            self.xr_hold = None;
++            self.interrupted = true;
++            return None;
++        }
++        if !fresh {
++            if hold.resume_started.is_some() {
++                self.xr_hold = None;
++                return None;
++            }
++            return Some((hold.pose, 0.0));
++        }
++        let resume_started = *hold.resume_started.get_or_insert_with(|| {
++            output.notices.push("HoloMotion-1.5: blending from the held reference back to live tracking".into());
++            now
++        });
++        let progress = now.saturating_duration_since(resume_started).as_secs_f64()
++            / XR_RESUME_BLEND.as_secs_f64();
++        if progress >= 1.0 {
++            self.xr_hold = None;
++            return None;
++        }
++        let smooth = progress * progress * (3.0 - 2.0 * progress);
++        Some((hold.pose, smooth))
++    }
++
+     fn output(&mut self, now: Instant, now_ns: i64, mut output: SourceOutput) -> SourceOutput {
+         let ready = self.ring.ready();
+         let stale = self.is_stale(now) || !self.operator_ready || self.interrupted;
+-        if self.fsm == "ACTIVE" && (!ready || stale) && !self.fault_latched {
++        let hold = self.xr_reference_hold(now, ready && !stale && !self.fault_latched, &mut output);
++        let fresh = ready && !stale && !self.interrupted && !self.fault_latched;
++        if self.fsm == "ACTIVE" && !fresh && hold.is_none() && !self.fault_latched {
+             self.fault_latched = true;
+             output.events.push(events::HOLD.into());
+             output.notices.push("SuperMimic reference/tracking lost: requesting HOLD; explicit reactivation required".into());
+         }
+-        let fresh = ready && !stale && !self.fault_latched;
+         let mut frame = CommandFrame {
+             stamp_ns: self.last_stamp,
+             source: self.name.clone(),
+             ..Default::default()
+         };
+-        if fresh {
++        if fresh || hold.is_some() {
+             let protective = output.events.iter().any(|event| matches!(event.as_str(),
+                 events::HOLD | events::DAMP | events::ESTOP | events::ZERO_TORQUE));
+             frame.velocity = output.frame.as_ref().and_then(|operator| operator.velocity)
+-                .filter(|velocity| !protective && velocity.iter().all(|value| value.is_finite()));
++                .filter(|velocity| hold.is_none() && !protective && velocity.iter().all(|value| value.is_finite()));
+             self.last_stamp = now_ns;
+             frame.stamp_ns = now_ns;
+-            let current = self.ring.row(CURRENT_INDEX);
++            let pose_at = |offset| match (hold, fresh) {
++                (Some((from, weight)), true) => blend_pose(&from, self.ring.row(CURRENT_INDEX + offset), weight),
++                (Some((from, _)), false) => from,
++                (None, _) => *self.ring.row(CURRENT_INDEX + offset),
++            };
++            let current = pose_at(0);
++            self.last_sent_pose = Some(current);
+             frame.joint_reference = Some(Array2::new(1, NUM_JOINTS, current[ROOT_DIM..].to_vec()));
+             frame.root_reference = Some(Array2::new(1, ROOT_DIM, current[..ROOT_DIM].to_vec()));
+             frame.reference_dt = DT;
+@@ -365,29 +451,31 @@
+                 if self.cfg.release_reference_only && key != hd_core::heft_reference::RELEASE_KEY {
+                     continue;
+                 }
+-                let future = std::array::from_fn(|i| {
+-                    let offset = hd_core::heft_reference::frame_offset(i, stride);
+-                    *self.ring.row(CURRENT_INDEX + offset)
+-                });
++                let future = std::array::from_fn(|i| pose_at(hd_core::heft_reference::frame_offset(i, stride)));
+                 frame.extras.insert(
+                     key.into(),
+-                    hd_core::heft_reference::pack(current, &future),
++                    hd_core::heft_reference::pack(&current, &future),
+                 );
+             }
+         } else {
+             frame.extras.insert(STALE_EXTRA.into(), vec![1.0]);
++            self.last_sent_pose = None;
++        }
++        if !fresh || hold.is_some() {
+             output
+                 .events
+                 .retain(|event| event != events::ACTIVATE && event != events::EPISODE_START);
+         }
+         output.frame = Some(frame);
+-        output.active = fresh;
++        output.active = fresh || hold.is_some();
+         output.engaged = false;
+         let age = self.last_new.map_or(-1.0, |last| {
+             now.saturating_duration_since(last).as_secs_f64()
+         });
+         output.telemetry.extend(BTreeMap::from([
+             ("ready".into(), Telemetry::I64(ready as i64)),
++            ("xr_reference_held".into(), Telemetry::I64((hold.is_some() && !fresh) as i64)),
++            ("xr_reference_blending".into(), Telemetry::I64((hold.is_some() && fresh) as i64)),
+             ("stale".into(), Telemetry::I64(stale as i64)),
+             (
+                 "fault_latched".into(),
+@@ -417,7 +505,10 @@
+         ]));
+         output.info.insert(
+             "supermimic_live".into(),
+-            if fresh {
++            if hold.is_some() {
++                if fresh { "resuming from held XR reference".into() }
++                else { "holding last XR reference".into() }
++            } else if fresh {
+                 "live".into()
+             } else if self.fault_latched {
+                 "lost reference: waiting for HOLD and explicit reactivation".into()
+@@ -451,6 +542,7 @@
+     }
+     fn activation_ready(&self) -> std::result::Result<(), String> {
+         if self.fault_latched
++            || self.xr_hold.is_some()
+             || self.interrupted
+             || !self.ring.ready()
+             || self.is_stale(Instant::now())
+@@ -503,6 +595,8 @@
+         if mode != "ACTIVE" {
+             self.fault_latched = false;
+             self.interrupted = false;
++            self.last_sent_pose = None;
++            self.xr_hold = None;
+         }
+         if let Some(operator) = &mut self.operator {
+             operator.notify_fsm(mode);
+--- a/rust/crates/hd-app/src/supermimic_live_tests.rs
++++ b/rust/crates/hd-app/src/supermimic_live_tests.rs
+@@ -315,29 +315,88 @@
+
+ #[test]
+ fn supermimic_profiles_include_xr_and_plan_the_retarget_dependency() {
+-    for kind in ["mlp", "transformer"] {
+-        let config = hd_core::config::load_profile(
+-            &format!("profiles/real_g1_supermimic_{kind}_operator.yaml"),
+-            &[],
+-        )
+-        .unwrap();
+-        crate::validate_profile_composition(&config).unwrap();
++    for (profile, shadow) in [
++        ("profiles/real_g1_holomotion_1_5_operator.yaml", false),
++        ("profiles/real_g1_holomotion_1_5_operator_shadow.yaml", true),
++    ] {
++        let config = hd_core::config::load_profile(profile, &[]).unwrap();
++        crate::composition::validate_profile_composition(&config).unwrap();
+         let live = config.at("sources.live").unwrap();
+         SuperMimicLiveConfig::from_value("live", live).unwrap();
+         assert_eq!(live.str_or("operator.kind", ""), "operator_xr");
+         assert_eq!(live.str_or("operator.mode", ""), "holomotion");
+         let plan = crate::deployment::DeploymentPlan::from_config(&config).unwrap();
+         assert_eq!(plan.value["decisions"]["retarget"]["enabled"], true);
+-        assert!(plan.value["dependencies"]
+-            .as_array()
+-            .unwrap()
+-            .contains(&serde_json::json!("operator-xr")));
+-        let shadow = hd_core::config::load_profile(
+-            &format!("profiles/real_g1_supermimic_{kind}_operator_shadow.yaml"),
+-            &[],
+-        )
+-        .unwrap();
+-        assert!(crate::is_shadow(&shadow));
+-        assert!(!crate::is_actuating(&shadow));
+-    }
+-}
++        assert_eq!(crate::is_shadow(&config), shadow);
++    }
++}
++
++fn xr_status(frame_timeout: bool, tracking_valid: bool) -> SourceOutput {
++    let mut output = SourceOutput::default();
++    output.telemetry.insert("xr_frame_timeout".into(), Telemetry::I64(frame_timeout as i64));
++    output.telemetry.insert("xr_tracking_valid".into(), Telemetry::I64(tracking_valid as i64));
++    output
++}
++
++fn release_source() -> SuperMimicLiveSource {
++    SuperMimicLiveSource::from_value(
++        "live",
++        &serde_yaml::from_str("kind: supermimic_live\nreference_layout: holomotion_1_5").unwrap(),
++    ).unwrap()
++}
++
++#[test]
++fn xr_timeout_holds_the_last_current_pose_and_blends_after_repriming() {
++    let mut source = release_source();
++    let now = Instant::now();
++    fill(&mut source, 0, now);
++    source.notify_fsm("ACTIVE");
++    source.output(now, 1, xr_status(false, true));
++    let held_pose = pose(CURRENT_INDEX, 0.);
++    source.clear();
++    source.operator_ready = false;
++    let frozen = source.output(now + Duration::from_millis(205), 2, xr_status(true, false));
++    assert!(frozen.active && frozen.events.is_empty());
++    assert!(source.activation_ready().is_err());
++    let frozen = frozen.frame.unwrap();
++    assert_eq!(frozen.extras[hd_core::heft_reference::RELEASE_KEY], hd_core::heft_reference::pack(&held_pose, &[held_pose; 4]));
++    assert_eq!(frozen.stamp_ns, 2);
++    assert_eq!(frozen.velocity, None);
++
++    source.operator_ready = true;
++    let resumed = now + Duration::from_millis(700);
++    fill(&mut source, 42, resumed);
++    let first = source.output(resumed, 3, xr_status(false, true));
++    assert_eq!(first.frame.unwrap().extras[hd_core::heft_reference::RELEASE_KEY], frozen.extras[hd_core::heft_reference::RELEASE_KEY]);
++    let middle = source.output(resumed + XR_RESUME_BLEND / 2, 4, xr_status(false, true));
++    assert!((middle.frame.unwrap().joint_reference.unwrap().data[0] - 0.22).abs() < 1e-9);
++    let live = source.output(resumed + XR_RESUME_BLEND, 5, xr_status(false, true));
++    assert!((live.frame.unwrap().joint_reference.unwrap().data[0] - 0.43).abs() < 1e-9);
++    assert!(source.xr_hold.is_none());
++}
++
++#[test]
++fn xr_timeout_defers_hold_only_for_a_bounded_gap_and_preserves_estop() {
++    for event in [None, Some(events::ESTOP)] {
++        let mut source = release_source();
++        let now = Instant::now();
++        fill(&mut source, 0, now);
++        source.notify_fsm("ACTIVE");
++        source.output(now, 1, xr_status(false, true));
++        source.clear();
++        source.operator_ready = false;
++        let begin = source.output(now, 2, xr_status(true, false));
++        assert!(begin.events.is_empty());
++        let mut status = xr_status(true, false);
++        let at = if let Some(event) = event {
++            status.events.push(event.into());
++            now
++        } else {
++            now + XR_RECOVERY_WINDOW
++        };
++        let ended = source.output(at, 3, status);
++        assert!(!ended.active);
++        assert!(ended.events.iter().any(|name| name == event.unwrap_or(events::HOLD)));
++        assert!(!ended.frame.unwrap().extras.contains_key(hd_core::heft_reference::RELEASE_KEY));
++    }
++}
+--- a/rust/crates/hd-controllers/src/lib.rs
++++ b/rust/crates/hd-controllers/src/lib.rs
+@@ -30,6 +30,12 @@
+ #[cfg(feature = "onnx")]
+ pub mod onnx_tracker;
+ pub mod registry;
++#[cfg(feature = "onnx")]
++pub mod supermimic;
++#[cfg(feature = "onnx")]
++mod rope_rollover;
++#[cfg(feature = "onnx")]
++mod joystick;
+
+ #[cfg(feature = "sonic")]
+ pub use hd_sonic::SonicController;
+@@ -53,7 +59,17 @@
+             registry::kinds().collect::<Vec<_>>().join(", ")
+         )
+     };
+-    (entry.create)(robot, cfg)
++    let primary = (entry.create)(robot, cfg)?;
++    #[cfg(feature = "onnx")]
++    if let Some(walking) = joystick::walking_config(cfg)? {
++        let blend_s = walking.f64_or("transition_s", 1.0);
++        let walking_kind = walking.str_or("kind", "");
++        let walking_entry = registry::lookup(walking_kind)
++            .ok_or_else(|| anyhow!("unknown joystick controller '{walking_kind}'"))?;
++        let walking = (walking_entry.create)(robot, &walking)?;
++        return Ok(Box::new(joystick::JoystickController::new(primary, walking, blend_s)?));
++    }
++    Ok(primary)
+ }
+
+ /// Base-class checks shared by every controller (Python `Controller.__init__`):
+--- a/rust/crates/hd-controllers/src/registry.rs
++++ b/rust/crates/hd-controllers/src/registry.rs
+@@ -31,6 +31,20 @@
+ }
+
+ pub const CONTROLLERS: &[ControllerEntry] = &[
++    ControllerEntry {
++        kind: "holomotion_1_5",
++        create: create_supermimic,
++        inputs: supermimic_inputs,
++        sessions: policy_session,
++        check_frame: hm15_check_frame,
++    },
++    ControllerEntry {
++        kind: "supermimic_transformer",
++        create: create_supermimic,
++        inputs: supermimic_inputs,
++        sessions: policy_session,
++        check_frame: supermimic_check_frame,
++    },
+     ControllerEntry {
+         kind: "holomotion_v2",
+         create: create_holomotion_v2,
+@@ -277,3 +291,37 @@
+         }
+     }
+ }
++
++fn create_supermimic(robot: &RobotSpec, cfg: &Value) -> Result<Box<dyn Controller>> {
++    #[cfg(feature = "onnx")]
++    { Ok(Box::new(crate::supermimic::SuperMimicController::new(robot, cfg)?)) }
++    #[cfg(not(feature = "onnx"))]
++    { let _ = (robot, cfg); anyhow::bail!("controller requires the onnx feature"); }
++}
++
++fn hm15_check_frame(robot: &RobotSpec, q: &[f64], dt: f64) -> Result<CommandFrame> {
++    #[cfg(feature = "onnx")]
++    { let _ = (robot, dt); Ok(crate::supermimic::static_heft_frame(q, 0)) }
++    #[cfg(not(feature = "onnx"))]
++    { default_frame(robot, q, dt) }
++}
++
++fn supermimic_check_frame(robot: &RobotSpec, q: &[f64], dt: f64) -> Result<CommandFrame> {
++    #[cfg(feature = "onnx")]
++    { let _ = (robot, dt); Ok(crate::supermimic::static_frame(q, 0)) }
++    #[cfg(not(feature = "onnx"))]
++    { default_frame(robot, q, dt) }
++}
++
++fn supermimic_inputs(robot: &RobotSpec, cfg: &Value, dt: i64) -> Result<Vec<ActionSpec>> {
++    let mut reference = ActionSpec::joint_reference(robot, 1, dt);
++    reference.reference_dt_ns = Some(20_000_000);
++    reference.channels.push("root".into());
++    let mut inputs = vec![reference];
++    if ["joystick", "stand_walk"].iter().any(|key| {
++        cfg.at(key).is_some_and(|value| !value.is_null() && value.bool_or("enabled", true))
++    }) {
++        inputs.push(ActionSpec::velocity(robot, dt));
++    }
++    Ok(inputs)
++}
+--- a/rust/crates/hd-controllers/src/joystick.rs
++++ b/rust/crates/hd-controllers/src/joystick.rs
+@@ -185,14 +185,6 @@
+ }
+
+ impl Controller for JoystickController {
+-    fn policy_ids(&self) -> &[String] { self.primary.policy_ids() }
+-    fn selected_policy(&self) -> Option<&str> { self.primary.selected_policy() }
+-    fn select_policy(&mut self, id: &str, state: &RobotState) -> Result<()> {
+-        ensure!(self.walk_mode && !self.switching && self.blend_from.is_none()
+-            && !self.awaiting_neutral && self.neutral(), "stop walking, center sticks and finish the transition before selecting a policy");
+-        self.walking.activation_ready(state).map_err(|why| anyhow!(why))?;
+-        self.primary.select_policy(id, state)
+-    }
+     fn info(&self) -> ControllerInfo {
+         let mut info = self.primary.info();
+         let walking = self.walking.info();
+@@ -329,10 +321,6 @@
+
+     fn telemetry(&self) -> BTreeMap<String, Telemetry> {
+         let mut telemetry = self.current().telemetry();
+-        if let Some(id) = self.primary.selected_policy() {
+-            telemetry.insert("selected_policy".into(), Telemetry::Str(id.into()));
+-            telemetry.insert("joystick_awaiting_neutral".into(), Telemetry::I64(self.awaiting_neutral as i64));
+-        }
+         telemetry.insert(
+             "joystick_mode".into(),
+             Telemetry::I64(self.walk_mode as i64),
+--- a/rust/crates/hd-core/src/lib.rs
++++ b/rust/crates/hd-core/src/lib.rs
+@@ -19,6 +19,7 @@
+ pub use actions::*;
+ pub mod config;
+ pub mod math;
++pub mod heft_reference;
+ pub mod robot;
+ pub mod stream_export;
+ pub mod traits;
+--- a/rust/crates/hd-io/src/operator/state.rs
++++ b/rust/crates/hd-io/src/operator/state.rs
+@@ -764,6 +764,7 @@
+         let mut notices = Vec::new();
+         let (session_fault, losses) = self.session_fault(&tick);
+         let remote = self.remote();
++        let xr_frame_timeout = session_fault.as_deref() == Some("Operator XR stream stale");
+         let mut input_fault = session_fault.or_else(|| snapshot.filter(|_| !remote).and_then(|s|
+             self.valid_inputs(s, now).err().map(|e| e.to_string())));
+         if let (None, Some(s)) = (&input_fault, snapshot) {
+@@ -1048,6 +1049,8 @@
+             telemetry.insert("evaluation_matched".into(), Telemetry::I64(self.eval_matched as i64));
+             telemetry.insert("evaluation_generation".into(), Telemetry::I64(self.eval_target.as_ref().map_or(0,|t|t.generation) as i64));
+         }
++        telemetry.insert("xr_frame_timeout".into(), Telemetry::I64(xr_frame_timeout as i64));
++        telemetry.insert("xr_tracking_valid".into(), Telemetry::I64(track_fault.is_none() as i64));
+         telemetry.extend(holo.telemetry(now).into_iter().map(|(k, v)| (k.to_string(), v)));
+         telemetry.insert("session_mode_request".into(), Telemetry::I64(mode_request));
+         telemetry.insert("welcome_stepping".into(), Telemetry::I64((holo.modes.welcome_stepping() && !estop) as i64));
+--- a/ops/orin_jp5_session.py
++++ b/ops/orin_jp5_session.py
+@@ -935,6 +935,15 @@
+                 cfg = cfg.setdefault('vr', {})
+             cfg.setdefault('blueprint', {}).setdefault('tactile', {})['enabled'] = False
+             cfg.setdefault('teleop_stream', {}).setdefault('hands', {})['enabled'] = False
++    if not brain:
++        from holodeploy.core.config import load_yaml
++        profile = load_yaml(ROOT / OPERATOR_PROFILE, root=ROOT / 'configs')
++        live = (profile.get('sources') or {}).get('live') or {}
++        if live.get('kind') == 'supermimic_live':
++            if bare_hand:
++                raise ValueError('HoloMotion-1.5 body teleoperation uses HOLODEPLOY_XR_INPUT=controllers')
++            overrides = body_config['sources'].pop('operator')
++            body_config['sources'].setdefault('live', {})['operator'] = overrides
+     timeout_action = env.get('HOLODEPLOY_POLICY_TIMEOUT_ACTION', '').strip()
+     if timeout_action not in ('', 'damp', 'hold_last', 'fall_protect'):
+         raise ValueError('HOLODEPLOY_POLICY_TIMEOUT_ACTION must be damp|hold_last|fall_protect')
+@@ -1168,7 +1177,10 @@
+     checksums = ROOT / 'binaries.sha256'
+     if not checksums.is_file() or subprocess.run(['sha256sum', '--check', '--status', str(checksums)], cwd=ROOT).returncode:
+         errors.append('binary checksum manifest missing or changed: resync the cross-built payload')
+-    for name in BINS:
++    binaries = BINS
++    if env.get('HOLODEPLOY_HAND') == 'off' and env.get('HOLODEPLOY_UNIFIED_MODE') == 'run':
++        binaries = ('holodeploy-rs', 'holodeploy-guard', 'holodeploy-retarget-rs', 'holodeploy-voice')
++    for name in binaries:
+         path = ROOT / 'bin' / name
+         call([path, '--help'], stdout=subprocess.DEVNULL)
+         p = call(['ldd', path], capture_output=True, text=True)
+--- a/configs/profiles/real_g1_holomotion_1_5_operator.yaml
++++ b/configs/profiles/real_g1_holomotion_1_5_operator.yaml
+@@ -1,18 +1,84 @@
+-# HoloMotion-1.5 H8 Top-2 policy, selected by pinned external manifest.
+-# Use preflight and model-check before a new model. Real execution requires
+-# immediate operator confirmation; shadow profiles never publish control.
+ defaults:
+-  - profiles/real_g1_supermimic_transformer_operator.yaml
++  robot: robots/unitree_g1.yaml
++  controller: controllers/holomotion_1_5.yaml
++  controller.joystick: controllers/joystick_transformer.yaml
++  sources.live: sources/supermimic_live.yaml
++  sources.live.operator: sources/operator_xr.yaml
++  sources.remote: sources/unitree_remote_joystick.yaml
++hal:
++  kind: unitree_hg
++  network_interface: ${UNITREE_NIC:-eth0}
++  command_timeout_s: 0.06
++  remote_estop: true
++  estop_buttons: [[select], [L2, R2]]
++  writer_rt_priority: ${HOLODEPLOY_WRITER_RT_PRIORITY:-0}
++guard:
++  hold_torque_continuity: true
++  mode: process
++  socket: ${HOLODEPLOY_GUARD_SOCKET:-}
++  heartbeat_timeout_s: 0.1
++  command_timeout_s: 0.06
++  hold_gains: stand
++  rt_priority: ${HOLODEPLOY_GUARD_RT_PRIORITY:-0}
++  cpu_affinity: ${HOLODEPLOY_GUARD_CPU_AFFINITY:-}
++  event_log: ${HOLODEPLOY_DATA:-~/holodeploy_data}/guard/events.jsonl
+ controller:
+-  kind: holomotion_1_5
+-  name: holomotion_1_5
+-  model: ${HOLOMOTION_1_5_MODEL:-~/holodeploy_data/holomotion_1_5/policy.onnx}
+-  manifest: ${HOLOMOTION_1_5_MANIFEST:-~/holodeploy_data/holomotion_1_5/manifest.json}
+   providers: ${HOLOMOTION_PROVIDERS:-tensorrt}
+   require_pinned_sha256: true
+   allow_cpu_fallback: false
+-recording:
+-  task: ${HOLODEPLOY_TASK:-holomotion_1_5_operator}
++runtime:
++  hold_prepare_s: 3.0
++  episode_postroll_s: 3.0
++  control_hz: 50
++  activate_max_error_rad: 0.4
++  rt_priority: ${HOLODEPLOY_RT_PRIORITY:-0}
++  cpu_affinity: ${HOLODEPLOY_CPU_AFFINITY:-}
++  auto_record_on_activate: true
++  safety:
++    position_limit_scale: {legs: 2.0, waist: 2.0, arms: 2.0, left_ankle_roll_joint: 4.0, right_ankle_roll_joint: 4.0}
+ sources:
+   live:
+     reference_layout: holomotion_1_5
++    operator:
++      mode: holomotion
++      coordinate_space: ${OPERATOR_COORDINATE_SPACE:-godot_world}
++      holomotion:
++        reference_endpoint: ${SUPERMIMIC_LIVE_ENDPOINT:-tcp://127.0.0.1:6002}
++        reference_mode: connect
++        reference_topic: reference_qpos
++        fps: 50
++        stale_after_s: 0.6
++        max_gap_fill: 5
++        blend_in_s: 0
++  remote:
++    locomotion: true
++arbiter:
++  mode: teleop
++  human_priority: [live, remote]
++recording:
++  enabled: true
++  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes
++  task: ${HOLODEPLOY_TASK:-holomotion_1_5_operator}
++  instruction: ${HOLODEPLOY_INSTRUCTION:-}
++  operator: ${USER:-operator}
++  preroll_s: 2.0
++robot_stream:
++  enabled: true
++  endpoint: "tcp://*:6012"
++  queue: 64
++  sndhwm: 64
++episode_server:
++  enabled: true
++  port: 18081
++  allow_motion_events: false
++announce:
++  enabled: true
++  phrases:
++    STAND: "进入摇杆控制模式"
++    HOLD_PREPARE: "正在回站"
++
++retarget:
++  enabled: true
++collection:
++  enabled: false
++  hand: ""
+--- a/configs/profiles/real_g1_holomotion_1_5_operator_shadow.yaml
++++ b/configs/profiles/real_g1_holomotion_1_5_operator_shadow.yaml
+@@ -1,18 +1,10 @@
+-# HoloMotion-1.5 H8 Top-2 policy, selected by pinned external manifest.
+-# Use preflight and model-check before a new model. Real execution requires
+-# immediate operator confirmation; shadow profiles never publish control.
+ defaults:
+-  - profiles/real_g1_supermimic_transformer_operator_shadow.yaml
+-controller:
+-  kind: holomotion_1_5
+-  name: holomotion_1_5
+-  model: ${HOLOMOTION_1_5_MODEL:-~/holodeploy_data/holomotion_1_5/policy.onnx}
+-  manifest: ${HOLOMOTION_1_5_MANIFEST:-~/holodeploy_data/holomotion_1_5/manifest.json}
+-  providers: ${HOLOMOTION_PROVIDERS:-tensorrt}
+-  require_pinned_sha256: true
+-  allow_cpu_fallback: false
++  - profiles/real_g1_holomotion_1_5_operator.yaml
++hal:
++  shadow: true
++  release_motion_mode: false
+ recording:
++  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes_shadow
+   task: ${HOLODEPLOY_TASK:-holomotion_1_5_operator_shadow}
+-sources:
+-  live:
+-    reference_layout: holomotion_1_5
++robot_stream:
++  enabled: false

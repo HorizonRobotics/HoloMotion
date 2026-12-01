@@ -53,6 +53,11 @@ Compare independently refreshed poses and velocities from the same current joint
 Keep policy refreshes separate from solver/contact data, and compare trajectories with fixed control inputs.
 After reset, check buffer ownership, captured addresses, and actual container paths.
 
+A full MuJoCo model fingerprint can include mesh filenames and their storage offsets.
+Check physical arrays and solver options before interpreting a path-only mismatch as changed physics.
+Prefer stable relative exported asset names with exact copied source bytes, retaining full model fingerprint checks.
+Verify standalone reopening and relocation, then compare actual training trajectories before adopting the repaired asset builder.
+
 Generated observation bundles can select a different device-descriptor backend.
 Reproduce training with the same bundle present, including the first real lower-controller inference.
 Convert foreign framework device descriptors before Torch allocation and synchronization.

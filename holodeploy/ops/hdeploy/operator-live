@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+set -euo pipefail
+base="$(cd -- "$(dirname -- "$0")" && pwd)"
+payload="$base/payload"
+settings="$base/site/cpu-affinity.json"
+launcher="$payload/bin/holodeploy-launcher"
+runtime="$payload/ops/runtime/holodeploy_runtime.sh"
+[[ -r "$base/site/operator.env" ]] || { echo 'Configure site/operator.env first.' >&2; exit 2; }
+source "$base/site/operator.env"
+: "${UNITREE_NIC:?Set the robot control interface in site/operator.env}"
+: "${HOLODEPLOY_IMAGE:?Set the JetPack 5 runtime image in site/operator.env}"
+export UNITREE_NIC HD_ROBOT_NAME="${HD_ROBOT_NAME:-$(hostname)}"
+export HOLODEPLOY_ROOT="$payload" HOLODEPLOY_CONFIG_ROOT="$payload/configs"
+export HOLODEPLOY_CPU_AFFINITY_FILE="$settings" HOLODEPLOY_CPU_AFFINITY_TOOL="$launcher"
+export HOLODEPLOY_STATE_DIR="$base/state" HOLODEPLOY_DATA="$base/data"
+export HOLODEPLOY_LOG_DIR="$base/logs" HOLODEPLOY_GUARD_SOCKET="$base/state/guard.sock"
+export HOLODEPLOY_BODY_PROFILE="$payload/configs/profiles/real_g1_holomotion_1_5_operator.yaml"
+export HOLODEPLOY_DRYRUN_PROFILE="$payload/configs/profiles/real_g1_holomotion_1_5_operator_shadow.yaml"
+export HOLODEPLOY_ENV_PRELOADED=true HOLODEPLOY_UNIFIED_MODE=run
+export HOLODEPLOY_RETARGET=auto HOLODEPLOY_RETARGET_IMPL=rust HOLODEPLOY_HAND=off HOLODEPLOY_COLLECT=off
+export HOLODEPLOY_RT_MODE=off HOLODEPLOY_SCHEDULING_AUDIT_REQUIRED=1
+export HOLODEPLOY_RT_PRIORITY=0 HOLODEPLOY_GUARD_RT_PRIORITY=0 HOLODEPLOY_WRITER_RT_PRIORITY=0
+export HOLODEPLOY_TRT_BACKEND=native HOLOMOTION_PROVIDERS=tensorrt HOLODEPLOY_TRT_CACHE="$base/trt"
+export HOLOMOTION_1_5_MODEL="$base/models/tracker/policy.onnx" HOLOMOTION_1_5_MANIFEST="$base/models/tracker/manifest.json"
+export HOLODEPLOY_JOYSTICK_MODEL="$base/models/joystick/policy.onnx"
+export HOLODEPLOY_JOYSTICK_MANIFEST="$base/models/joystick/manifest.json"
+export LD_LIBRARY_PATH="$payload/lib/aarch64:/opt/host-gpu:/host-tegra:/host-cuda/lib64"
+cd "$payload"
+
+run_inside() {
+    passwd_entry="$(getent passwd "$(id -u)")"
+    IFS=: read -r _ _ account_uid account_gid _ account_home _ <<<"$passwd_entry"
+    [[ "$account_uid" == "$(id -u)" && "$account_gid" == "$(id -g)" && "$account_home" == "$HOME" && -w "$HOME" ]]
+    getent group "$(id -g)" >/dev/null
+    sha256sum --quiet --check binaries.sha256
+    case "$action" in
+        --check)
+            bash "$runtime" ensure
+            "$payload/bin/holodeploy-rs" preflight "$HOLODEPLOY_BODY_PROFILE"
+            ;;
+        --model-check)
+            robot="$payload/configs/robots/unitree_g1.yaml"
+            for model in holomotion_1_5 joystick_transformer; do
+                "$payload/bin/holodeploy-rs" model-check "$payload/configs/controllers/$model.yaml" --robot "$robot"
+            done
+            ;;
+        --shadow)
+            export HOLODEPLOY_VOICE=off HD_ROBOT_NAME="$HD_ROBOT_NAME-Shadow"
+            "$payload/bin/holodeploy-rs" profile-info "$HOLODEPLOY_DRYRUN_PROFILE" | grep 'shadow=true actuating=false'
+            export UNITREE_V14_ALLOW_START=true UNITREE_V14_DRY_RUN=true
+            exec bash "$runtime" body-dry-run
+            ;;
+        run)
+            [[ -t 0 && -t 1 ]]
+            bash "$runtime" ensure
+            bash "$payload/ops/scripts/authorize.sh" 'Release factory control, then start HoloMotion-1.5 Operator teleoperation'
+            export UNITREE_V14_ALLOW_START=true UNITREE_V14_DRY_RUN=false
+            exec bash "$runtime" body
+            ;;
+    esac
+}
+
+action="${1:-run}"
+case "$action" in
+    --status) [[ "$#" == 1 ]]; exec bash "$runtime" status ;;
+    --check|--shadow|--model-check) [[ "$#" == 1 ]] ;;
+    run) [[ "$#" == 0 && -t 0 && -t 1 ]] ;;
+    *) echo 'Usage: operator-live [--check | --model-check | --shadow | --status]' >&2; exit 2 ;;
+esac
+if [[ "${HDEPLOY_IN_SESSION:-}" == 1 ]]; then
+    run_inside
+    exit
+fi
+
+source "$payload/ops/runtime/cpu_affinity.sh"
+cpu_affinity_load require-isolation
+session="$HOLODEPLOY_SESSION_CPUS"
+reserved=",${HOLODEPLOY_THREAD_WRITER_CPUS},${HOLODEPLOY_THREAD_POLICY_CPUS},${HOLODEPLOY_THREAD_GUARD_CPUS},"
+entry=()
+IFS=, read -ra parts <<<"$session"
+for part in "${parts[@]}"; do
+    for (( cpu=${part%-*}; cpu<=${part#*-}; cpu++ )); do
+        [[ "$reserved" == *",$cpu,"* ]] || entry+=("$cpu")
+    done
+done
+(( ${#entry[@]} > 0 ))
+entry_cpus="$(IFS=,; echo "${entry[*]}")"
+
+exec 8>"$base/session.lock"
+flock -n 8 || { echo 'A deployment session is already running.' >&2; exit 7; }
+python3 "$payload/ops/runtime/orin_jp5_container_identity.py" --base "$base" --image "$HOLODEPLOY_IMAGE"
+identity="$base/site/container-identity"
+mkdir -p "$base/gpu-libs"
+shopt -s nullglob
+for f in /usr/lib/aarch64-linux-gnu/lib{nvinfer,nvonnxparser,nvparsers,cudnn,cublas,cudart,curand,cusolver,cusparse,nvrtc}*.so*; do
+    ln -sfn "/host_gpu/${f##*/}" "$base/gpu-libs/${f##*/}"
+done
+devices=()
+for d in /dev/nvmap /dev/nvhost-ctrl /dev/nvhost*gpu* /dev/nvidia* /dev/nvgpu/igpu0/*; do
+    [[ ! -c "$d" ]] || devices+=(--device "$d")
+done
+tty=()
+case "$action" in run) tty=(-it);; --shadow) [[ ! -t 0 ]] || tty=(-it);; esac
+exec docker run --rm "${tty[@]}" --label holodeploy.owner=orin-jp5 \
+    --runtime runc --network host --pid host --ipc host --read-only --cap-drop ALL \
+    --cpuset-cpus "$session" --user "$(id -u):$(id -g)" --group-add "$(getent group video | cut -d: -f3)" \
+    "${devices[@]}" -e HOME=/holodeploy/home -e HDEPLOY_IN_SESSION=1 -v "$base:$base" \
+    -v "$base/home:/holodeploy/home" -v "$identity/passwd:/etc/passwd:ro" -v "$identity/group:/etc/group:ro" \
+    -v "$base/gpu-libs:/opt/host-gpu:ro" -v /usr/lib/aarch64-linux-gnu:/host_gpu:ro \
+    -v /usr/lib/aarch64-linux-gnu/tegra:/host-tegra:ro -v /usr/local/cuda-11.4:/host-cuda:ro \
+    --tmpfs /tmp -w "$payload" --entrypoint /usr/bin/taskset \
+    "$HOLODEPLOY_IMAGE" -c "$entry_cpus" "$base/operator-live" "$@"

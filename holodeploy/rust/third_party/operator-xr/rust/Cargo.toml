@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["crates/operator", "crates/xr-bridge", "crates/teleop-protocol"]
+
+[workspace.package]
+version = "1.0.0"

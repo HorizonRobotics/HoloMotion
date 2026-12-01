@@ -1,5 +1,7 @@
 # Git hooks
 
+English | [简体中文](README.zh-CN.md)
+
 Pre-commit runs [ruff](https://docs.astral.sh/ruff/) format on staged Python files (using `train.env` for the correct environment).
 
 **Install ruff** in the holomotion train environment if it is absent:

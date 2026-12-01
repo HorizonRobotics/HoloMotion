@@ -1,0 +1,6 @@
+kind: supermimic_clip
+role: human
+clip: ${SUPERMIMIC_CLIP:-~/holodeploy_data/supermimic_final/mlp/clips/arm_wave.npz}
+sha256: ${SUPERMIMIC_CLIP_SHA256:-}
+fps: 50
+loop: false

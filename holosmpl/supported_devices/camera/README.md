@@ -1,5 +1,7 @@
 # Camera / Video Reconstruction
 
+English | [简体中文](README.zh-CN.md)
+
 - Source type: camera/video reconstruction
 - Supported method: `gvhmr`
 - Video-to-SMPL stage: `holomotion/scripts/data_curation/video_to_smpl_gvhmr.sh`

@@ -1,0 +1,40 @@
+# Headless MuJoCo (robot with the 3.2 kg backpack payload): stand up, activate
+# HoloMotion v1.4.1 backpack (model_22000) tracking a LIVE reference stream over ZMQ
+# (`kind: zmq_reference`). Same as sim_holomotion_v141_backpack.yaml but the source is
+# the ZMQ stream; the lockstep simulation is paced at wall-clock rate because the
+# stream is (50 Hz real time). Activation waits until 13 frames were received.
+#   .venv/bin/python scripts/holomotion_zmq_publish.py ~/holodeploy_data/holomotion_clips/arm_wave.npz \
+#       --endpoint tcp://127.0.0.1:6002 --lead-in 4 &                       # terminal A
+#   .venv/bin/holodeploy run configs/profiles/sim_holomotion_v141_backpack_zmq.yaml --backend rust --duration 35
+defaults:
+  robot: robots/unitree_g1_backpack.yaml
+  controller: controllers/holomotion_v141_backpack.yaml
+  sources.ref: sources/holomotion_zmq.yaml
+hal:
+  kind: mujoco
+  realtime: false
+  viewer: ${HOLODEPLOY_VIEWER:-false}
+guard:
+  hold_gains: ${HOLODEPLOY_HOLD_GAINS:-stand}
+controller:
+  require_pinned_sha256: false   # sim: skip hashing 1.6 GB on every start
+  telemetry_obs: ${HOLOMOTION_TELEMETRY_OBS:-false}
+runtime:
+  control_hz: 50
+  pace_lockstep: true            # live stream: simulated time must follow the wall clock
+  activate_wait_s: 2.0
+  verbose: true
+sources:
+  script:
+    kind: scripted
+    role: human
+    steps:
+      - {t: 0.2, events: [standup]}
+      - {t: 3.5, events: [activate, episode_start]}
+arbiter:
+  mode: teleop
+  human_priority: [ref, script]
+recording:
+  enabled: true
+  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes_sim_holomotion
+  task: ${HOLODEPLOY_TASK:-sim_holomotion_v141_backpack_zmq}

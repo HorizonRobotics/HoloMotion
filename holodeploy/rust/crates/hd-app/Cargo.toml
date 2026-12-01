@@ -1,0 +1,56 @@
+[package]
+name = "hd-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "holodeploy application layer: build a runnable system from a profile + the `holodeploy-rs` CLI"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "holodeploy-rs"
+path = "src/main.rs"
+
+[features]
+default = ["unitree", "xr", "onnx", "holomotion"]
+xr = ["hd-io/xr", "dep:operator-xr"]
+onnx = ["dep:hd-infer", "hd-controllers/onnx"]
+holomotion = ["onnx", "hd-controllers/holomotion"]
+# Real-robot / DDS-sim HAL (`hal.kind: unitree_hg`). Needs the Unitree SDK2
+# (`UNITREE_SDK2_ROOT` or rust/third_party/unitree_sdk2) at build time.
+unitree = ["dep:hd-hal-unitree", "hd-guard/unitree"]
+
+[dependencies]
+hd-core.workspace = true
+hd-adapters.workspace = true
+hd-infer = { workspace = true, optional = true }
+hd-controllers = { workspace = true, default-features = false }
+hd-runtime.workspace = true
+hd-guard.workspace = true
+hd-io = { workspace = true, default-features = false }
+hd-hal-unitree = { workspace = true, optional = true }
+anyhow.workspace = true
+serde_yaml.workspace = true
+serde_json.workspace = true
+log.workspace = true
+crossbeam-channel.workspace = true
+# same libzmq bindings as hd-io (vendored libzmq via zeromq-src), `zmq_reference` source
+zmq = "0.10"
+clap = { version = "4", features = ["derive"] }
+libc = "0.2"
+
+# Only the XR integration fixtures need direct SDK types.
+operator-xr = { path = "../../third_party/operator-xr/rust/crates/operator", optional = true }
+
+[dev-dependencies]
+hd-protocol.workspace = true
+tempfile = "3"
+
+[[example]]
+name = "operator_loopback_headset"
+required-features = ["xr"]
+
+[[example]]
+name = "joystick_replay_check"
+required-features = ["holomotion"]

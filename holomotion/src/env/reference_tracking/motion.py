@@ -92,6 +92,31 @@ class MotionLib:
             fk_robot_file_path=str(urdf),
             expected_dof_names=G1_JOINT_NAMES,
         )
+        if os.environ.get("HOLOMOTION_REFERENCE_ROOT_ONLY") == "1":
+            # This consumer uses only normalized root pose and joint position;
+            # downstream MotionLib computes all body targets independently.
+            # Preserve the source reader and its root quaternion round trip.
+            from holomotion.src.training.h5_dataloader import torch_utils
+
+            class _RootOnlyFK:
+                def __call__(self, arrays, fps, prefix="ref_"):
+                    q = torch_utils.xyzw_to_wxyz(arrays[prefix + "root_rot"])
+                    q = torch_utils.wxyz_to_xyzw(
+                        torch_utils.quat_from_matrix(
+                            torch_utils.matrix_from_quat(q)
+                        )
+                    )
+                    p = arrays[prefix + "root_pos"]
+                    arrays[prefix + "rg_pos"] = p[:, None, :].clone()
+                    arrays[prefix + "rb_rot"] = q[:, None, :].clone()
+                    arrays[prefix + "body_vel"] = torch.zeros_like(
+                        arrays[prefix + "rg_pos"]
+                    )
+                    arrays[prefix + "body_ang_vel"] = torch.zeros_like(
+                        arrays[prefix + "rg_pos"]
+                    )
+
+            dataset._fk_transform = _RootOnlyFK()
         if len(dataset) != len(lengths):
             raise ValueError(
                 "The original reader unexpectedly subdivided or omitted a benchmark clip"
@@ -125,6 +150,7 @@ class MotionLib:
         return result
 
     def _initialize(self, ps, qs, js, lens, kin, device):
+        self.goal_stride = 1
         self.clip_len = torch.tensor(lens, device=device)
         self.clip_start = torch.cumsum(
             torch.cat(
@@ -233,9 +259,10 @@ class MotionLib:
         return MotionLib(files, kin, device)
 
     def future_frames(self, f: torch.Tensor, K: int) -> torch.Tensor:
-        """Frames f+1..f+K clamped to the clip's last frame, shape (B, K)."""
+        """Keep f+1, then stride future targets; clamp within each clip."""
         end = self.clip_end[self.clip_id[f]]
-        fut = f.unsqueeze(-1) + torch.arange(1, K + 1, device=f.device)
+        offsets = 1 + torch.arange(K, device=f.device) * self.goal_stride
+        fut = f.unsqueeze(-1) + offsets
         return torch.minimum(fut, end.unsqueeze(-1))
 
     def goal(self, f: torch.Tensor, K: int) -> torch.Tensor:

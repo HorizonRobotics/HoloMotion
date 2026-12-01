@@ -1,0 +1,30 @@
+# Sim-to-sim over DDS on lo: SONIC's MuJoCo DDS simulator (run_sim_loop.py --interface sim)
+# driven through the real-robot unitree_hg HAL, HoloMotion VR teleop (Operator XR
+# headset -> HoloRetarget sidecar). Same overrides as dds_sim_sonic.yaml:
+#   holodeploy-guard run configs/profiles/dds_sim_holomotion_operator.yaml &
+#   holodeploy-rs run configs/profiles/dds_sim_holomotion_operator.yaml
+defaults:
+  - profiles/real_g1_backpack_holomotion_operator.yaml
+hal:
+  kind: unitree_hg
+  network_interface: lo
+  release_motion_mode: false
+  check_crc: false
+controller:
+  providers: ${HOLOMOTION_PROVIDERS:-cpu}
+  require_pinned_sha256: false
+  allow_cpu_fallback: true
+sources:
+  keyboard: {kind: keyboard, role: human, locomotion: false}  # events only: HoloMotion takes no SONIC locomotion
+  remote:
+    locomotion: false
+arbiter:
+  human_priority: [operator, keyboard, remote]
+guard:
+  motor_mode_check: false
+recording:
+  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes_dds_sim
+robot_stream:
+  enabled: false
+episode_server:
+  allow_motion_events: true

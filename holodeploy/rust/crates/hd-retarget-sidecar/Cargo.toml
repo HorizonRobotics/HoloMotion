@@ -1,0 +1,28 @@
+[package]
+name = "hd-retarget-sidecar"
+description = "`holodeploy-retarget-rs`: the HoloRetarget sidecar (skeleton ZMQ -> 50 Hz IK -> reference_qpos ZMQ) on hd-retarget, drop-in for the Python sidecar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "holodeploy-retarget-rs"
+path = "src/bin/holodeploy-retarget-rs.rs"
+
+[dependencies]
+hd-core.workspace = true
+hd-protocol.workspace = true
+hd-retarget.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_yaml.workspace = true
+serde_json.workspace = true
+libc = "0.2"
+# same libzmq bindings as hd-io (libzmq built from source by zeromq-src)
+zmq = "0.10"
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"
+base64 = "0.22"

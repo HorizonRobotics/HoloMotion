@@ -73,9 +73,11 @@ def mat_to_quat(m: torch.Tensor) -> torch.Tensor:
         dim=-2,
     )
     idx = torch.stack((qw, qx, qy, qz), -1).argmax(-1)
-    q = torch.gather(
-        cands, -2, idx[..., None, None].expand(idx.shape + (1, 4))
-    ).squeeze(-2)
+    # Each row selects exactly one quaternion. Conditional selection has the
+    # same values/Jacobian without a generic gather-backward scatter reduction.
+    q = cands[..., 0, :]
+    for branch in range(1, 4):
+        q = torch.where((idx == branch)[..., None], cands[..., branch, :], q)
     q = F.normalize(q, dim=-1)
     return q * torch.where(q[..., :1] < 0, -1.0, 1.0)
 

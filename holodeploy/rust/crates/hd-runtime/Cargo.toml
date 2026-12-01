@@ -1,0 +1,21 @@
+[package]
+name = "hd-runtime"
+description = "holodeploy runtime: robot FSM, safety supervisor, command arbiter, real-time control loop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+hd-core.workspace = true
+hd-guard.workspace = true
+anyhow.workspace = true
+serde_yaml.workspace = true
+serde_json.workspace = true
+parking_lot.workspace = true
+crossbeam-channel.workspace = true
+log.workspace = true
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"
+approx.workspace = true

@@ -1,5 +1,7 @@
 # Unitree G1 Description (URDF & MJCF)
 
+English | [简体中文](README.zh-CN.md)
+
 ## Overview
 
 This package includes a universal humanoid robot description (URDF & MJCF) for the [Unitree G1](https://www.unitree.com/g1/), developed by [Unitree Robotics](https://www.unitree.com/).

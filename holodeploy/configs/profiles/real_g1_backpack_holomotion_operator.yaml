@@ -1,0 +1,35 @@
+# REAL ROBOT. Unitree G1 + backpack, HoloMotion v1.4.1 backpack model driven LIVE by an
+# Operator XR headset through the HoloRetarget sidecar (docs/teleop/holomotion_vr_teleop.md).
+# Inherits real_g1_backpack_holomotion_clip.yaml: guard process mode, remote e-stop
+# (select / L2+R2), stand hold gains, pinned model, robot_stream, episode server 18081.
+# Not run on hardware yet. Existing guard, watchdog and --confirm-real requirements apply.
+#   1) robot on the gantry, debug mode; HoloRetarget sidecar running (PUB :6002, SUB :6003)
+#   2) holodeploy-rs preflight configs/profiles/real_g1_backpack_holomotion_operator.yaml
+#   3) terminal A: holodeploy-guard run configs/profiles/real_g1_backpack_holomotion_operator.yaml --confirm-real
+#   4) terminal B: holodeploy-rs run configs/profiles/real_g1_backpack_holomotion_operator.yaml --confirm-real
+#   Remote: start = stand up, A = stand (policy on its default pose, from HOLD or teleop),
+#           B = hold, L1 = damp, select or L2+R2 = e-stop. In stand the sticks walk
+#           (left = move, right x = turn; the headset sticks take precedence).
+#   Headset: left stick click/release = stand up (PASSIVE/DAMPING/ESTOP; also releases the e-stop
+#   latch) / stand (HOLD) / teleop (STAND) / stand (teleop): once in teleop the headset only
+#   toggles teleop <-> stand; remote B returns to HOLD.
+#   Both sticks held >0.3 s = ESTOP. There is no immediate headset damp any more (the old ABXY
+#   damp in ACTIVE is legacy-controls only); the remote L1 damps immediately.
+#   Right A = collect start/stop/confirm success, B = confirm failure after stop (1 s).
+#   Index-finger triggers = grasp. Tracking/reference loss freezes; after 2 s KEEP holds the last
+#   pose until a left-click (fresh tracking) ramps back to teleop.
+defaults:
+  - profiles/real_g1_backpack_holomotion_clip.yaml
+  - profiles/operator_holomotion.yaml
+sources:
+  remote:
+    bindings:
+      A: stand                     # policy stands on its built-in default pose (no headset needed)
+    # sticks walk in stand (VR sticks take precedence). The remote then sends a frame every
+    # tick: with a stale headset in HOLD / STAND a moved stick makes it the chosen human
+    # frame (no reference window -> no activation); in ACTIVE the operator always wins and
+    # in stand only its velocity is read.
+    locomotion: true
+    mapper: {max_speed: 0.6, yaw_rate: 1.5}
+recording:
+  task: ${HOLODEPLOY_TASK:-holomotion_vr_teleop}

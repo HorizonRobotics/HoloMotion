@@ -1,0 +1,29 @@
+defaults:
+  robot: robots/unitree_g1.yaml
+  controller: controllers/holomotion_1_5.yaml
+  sources.clip: sources/supermimic_clip.yaml
+hal:
+  kind: mujoco
+  realtime: false
+  viewer: false
+guard:
+  hold_torque_continuity: true
+  hold_gains: stand
+runtime:
+  hold_prepare_s: 3.0
+  control_hz: 50
+  verbose: true
+sources:
+  script:
+    kind: scripted
+    role: human
+    steps:
+      - {t: 0.2, events: [standup]}
+      - {t: 3.5, events: [activate, episode_start]}
+arbiter:
+  mode: teleop
+  human_priority: [clip, script]
+recording:
+  enabled: true
+  root: ${SUPERMIMIC_RECORDINGS:-~/holodeploy_data/test_supermimic_holomotion/supermimic_hour1/episodes/heft}
+  task: holomotion_1_5_clip

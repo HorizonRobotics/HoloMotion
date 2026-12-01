@@ -1,0 +1,5 @@
+# Policy-independent per-tick state/commands and collection episode events.
+enabled: true
+endpoint: ${HD_ROBOT_STREAM_PUB:-tcp://*:6012}
+queue: 64
+sndhwm: 64

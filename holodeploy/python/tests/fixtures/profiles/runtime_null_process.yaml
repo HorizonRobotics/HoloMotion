@@ -1,0 +1,17 @@
+# TEST ONLY (python/tests/test_runtime_orchestration.py): two-process runtime without any
+# robot or simulator. holodeploy-guard drives the state-less null HAL; holodeploy-rs runs
+# the model-free hold controller against it over the guard socket.
+defaults:
+  robot: robots/unitree_g1_backpack.yaml
+controller: {kind: hold, name: hold_test, control_hz: 50}
+hal:
+  kind: "null"
+guard:
+  mode: process
+  socket: ${HOLODEPLOY_GUARD_SOCKET:-}
+  event_log: ${HOLODEPLOY_DATA:-~/holodeploy_data}/guard/events.jsonl
+runtime:
+  control_hz: 50
+episode_server:
+  enabled: true
+  port: 18080

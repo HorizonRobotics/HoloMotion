@@ -1,5 +1,7 @@
 # BonesSeedSMPL
 
+English | [简体中文](README.zh-CN.md)
+
 - Source type: public SMPL motion release
 - Download: https://huggingface.co/nvidia/GEAR-SONIC/tree/main/bones_seed_smpl
 - Expected input: extracted `data/smpl_filtered/**/*.pkl` files containing

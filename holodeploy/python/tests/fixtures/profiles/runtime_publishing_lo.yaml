@@ -1,0 +1,20 @@
+# TEST ONLY (python/tests/test_runtime_orchestration.py): ACTUATING (non-shadow) two-process runtime on
+# loopback DDS (run inside a private network namespace). The unitree_hg HAL in
+# shadow mode creates no lowcmd writer; `holodeploy-rs watch-lowcmd` checks the wire.
+defaults:
+  robot: robots/unitree_g1_backpack.yaml
+controller: {kind: hold, name: hold_test, control_hz: 50}
+hal:
+  kind: unitree_hg
+  network_interface: lo
+  shadow: false
+  release_motion_mode: false
+guard:
+  mode: process
+  socket: ${HOLODEPLOY_GUARD_SOCKET:-}
+  event_log: ${HOLODEPLOY_DATA:-~/holodeploy_data}/guard/events.jsonl
+runtime:
+  control_hz: 50
+episode_server:
+  enabled: true
+  port: 18080

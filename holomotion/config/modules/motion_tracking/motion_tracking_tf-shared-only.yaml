@@ -1,0 +1,13 @@
+# @package _global_
+
+# Preserve the original actor inputs, attention, cache and expert width.
+defaults:
+  - motion_tracking_tf-moe
+  - _self_
+
+modules:
+  actor:
+    type: GroupedMoETransformerPolicy
+    num_fine_experts: 0
+    num_shared_experts: 1
+    top_k: 0

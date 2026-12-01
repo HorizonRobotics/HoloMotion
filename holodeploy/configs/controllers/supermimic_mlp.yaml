@@ -1,0 +1,12 @@
+kind: supermimic_mlp
+name: supermimic_mlp_hour1
+model: ${SUPERMIMIC_MLP_MODEL:-~/holodeploy_data/supermimic_final/mlp/policy.onnx}
+manifest: ${SUPERMIMIC_MLP_MANIFEST:-~/holodeploy_data/supermimic_final/mlp/manifest.json}
+compatible_robots: [unitree_g1_29dof]
+control_hz: 50
+stand_blend_s: 1.0
+stand_height: 0.793
+providers: cpu
+intra_op_threads: 2
+require_pinned_sha256: true
+allow_cpu_fallback: false

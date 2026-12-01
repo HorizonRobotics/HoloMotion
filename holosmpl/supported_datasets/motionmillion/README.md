@@ -1,5 +1,7 @@
 # MotionMillion
 
+English | [简体中文](README.zh-CN.md)
+
 - Source type: public gated dataset
 - Download: https://huggingface.co/datasets/InternRobotics/MotionMillion/tree/main/motion_272rpr
 - Project reference: https://github.com/VankouF/MotionMillion-Codes

@@ -1,0 +1,97 @@
+# REAL ROBOT. Unitree G1 (no backpack), HoloMotion v2.0 link-policy model (model_10500)
+# tracking an OFFLINE CLIP (no PICO live reference yet). Gantry test profile.
+# Two processes (guard.mode: process): holodeploy-guard owns lowcmd, holodeploy-rs runs HoloMotion.
+#   1) robot hanging on the gantry, feet off the ground, debug mode (L2+R2 on the remote)
+#   2) holodeploy-rs preflight configs/profiles/real_g1_holomotion_v2_clip.yaml
+#   3) terminal A: holodeploy-guard run configs/profiles/real_g1_holomotion_v2_clip.yaml --confirm-real
+#   4) terminal B: HOLOMOTION_CLIP=~/holodeploy_data/holomotion_clips/stand.npz \
+#        holodeploy-rs run configs/profiles/real_g1_holomotion_v2_clip.yaml --confirm-real
+#   Remote: start = stand up, A = HoloMotion active (clip plays from frame 0),
+#           L1 = damp, select or L2+R2 = e-stop.
+#   The clip holds its last frame at the end; leaving ACTIVE rewinds it.
+#   docs/controller/holomotion_v141.md, docs/controller/deployment_g1_backpack.md (start order, crash behaviour).
+defaults:
+  robot: robots/unitree_g1.yaml
+  controller: controllers/holomotion_v2.yaml
+  controller.joystick: controllers/joystick_transformer.yaml
+  sources.clip: sources/holomotion_clip.yaml
+  sources.remote: sources/unitree_remote_joystick.yaml
+hal:
+  kind: unitree_hg
+  network_interface: ${UNITREE_NIC:-eth0}
+  command_timeout_s: 0.06
+  remote_estop: true
+  estop_buttons: [[select], [L2, R2]]
+  writer_rt_priority: ${HOLODEPLOY_WRITER_RT_PRIORITY:-0}
+guard:
+  hold_torque_continuity: true
+  mode: process
+  socket: ${HOLODEPLOY_GUARD_SOCKET:-}
+  heartbeat_timeout_s: 0.1
+  command_timeout_s: 0.06
+  # Stiff robot stand gains in STANDUP / HOLD.
+  hold_gains: stand
+  rt_priority: ${HOLODEPLOY_GUARD_RT_PRIORITY:-0}
+  cpu_affinity: ${HOLODEPLOY_GUARD_CPU_AFFINITY:-}
+  event_log: ${HOLODEPLOY_DATA:-~/holodeploy_data}/guard/events.jsonl
+  # PICO e-stop read by the guard directly from HoloMotion Operator's shared memory
+  # (docs/rust.md "PICO e-stop"). OFF until verified on the Orin with a real headset;
+  # xr_service must share the host's /dev/shm (its container runs with --ipc host).
+  # pico_estop:
+  #   enabled: true
+  #   path: ${OPERATOR_XR_STATE_PATH:-/dev/shm/holomotion_operator_xr_state}
+  #   buttons: [R3]            # vendor R3 = main_node EMERGENCY_STOP (dual stick click -> 1 s pulse)
+  #   max_age_s: 0.5           # heartbeat age (writer beats every 5 ms); stale = report only
+controller:
+  providers: ${HOLOMOTION_PROVIDERS:-tensorrt}
+  require_pinned_sha256: true
+  allow_cpu_fallback: false
+runtime:
+  hold_prepare_s: 3.0
+  episode_postroll_s: 3.0           # record the response to an e-stop / damp (sinking into the gantry)
+  control_hz: 50
+  activate_max_error_rad: 0.4
+  rt_priority: ${HOLODEPLOY_RT_PRIORITY:-0}
+  cpu_affinity: ${HOLODEPLOY_CPU_AFFINITY:-}
+  auto_record_on_activate: true
+  safety:
+    # HoloMotion main_node: targets clamped to mid +- 2 x half range (ankle targets past the hard
+    # limit are the policy's torque). Ankle roll 4x (+-1.05 rad): 2x still clipped it on 0.4-3.8 %
+    # of ticks ; <= ~22 Nm extra at the stop.
+    position_limit_scale: {legs: 2.0, waist: 2.0, arms: 2.0, left_ankle_roll_joint: 4.0, right_ankle_roll_joint: 4.0}
+sources:
+  clip:
+    clip: ${HOLOMOTION_CLIP:-~/holodeploy_data/holomotion_clips/stand.npz}
+  remote:
+    locomotion: true
+arbiter:
+  mode: teleop
+  human_priority: [clip, remote]
+recording:
+  enabled: true
+  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes
+  task: ${HOLODEPLOY_TASK:-holomotion_v2_clip}
+  instruction: ${HOLODEPLOY_INSTRUCTION:-}
+  operator: ${USER:-operator}
+  preroll_s: 2.0
+# Data collection (docs/teleop/collection_service.md "How to run the collection stack"): per-tick robot
+# stream for holodeploy-collect (ZMQ PUB, non-blocking, drop + count; remote F1/X/Y episode events).
+robot_stream:
+  enabled: true
+  endpoint: "tcp://*:6012"
+  queue: 64
+  sndhwm: 64
+# holodeploy-collect serves the PICO collection UI on 18080; the policy's episode/status
+# server therefore uses 18081 on every real profile (decided 2026-10-10).
+episode_server:
+  enabled: true
+  port: 18081
+  allow_motion_events: false
+# Voice on the G1 loudspeaker (docs/rust.md "Voice announcements"): holodeploy-rs sends keys (FSM,
+# stand / teleop, refusals, VR, recording) over local UDP to holodeploy-voice, the only process besides
+# the guard on the robot DDS. Display only; phrases / speaker / volume are read by holodeploy-voice.
+announce:
+  enabled: true
+  phrases:
+    STAND: "进入摇杆控制模式"
+    HOLD_PREPARE: "正在回站"

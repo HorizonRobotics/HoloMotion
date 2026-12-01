@@ -1,5 +1,7 @@
 # Chingmu BVH
 
+English | [简体中文](README.zh-CN.md)
+
 - Source type: capture-system export
 - Expected input: Chingmu `.bvh` files
 - HoloSMPL source key: `chingmu_bvh`, alias `chingmu`

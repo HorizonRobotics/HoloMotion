@@ -1,0 +1,318 @@
+//! IK targets from PICO body poses: the target table (`smplx_to_g1.json`,
+//! `ik_match_table2`) and the per-frame conversion of HoloRetarget's
+//! `_gpu_targets._pico_to_newton_targets_kernel` (coordinate change, per-limb scaling,
+//! rotation offsets, sliding-min ground calibration).
+
+use std::fmt;
+
+use anyhow::{anyhow, bail, ensure, Context, Result};
+use serde::de::{Deserializer, MapAccess, Visitor};
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::math::{Quat, Vec3};
+use crate::BodyPoses;
+
+/// HoloRetarget's 24-joint human schema (`SMPLX_BODY_NAMES`, PICO body_poses row order).
+pub const HUMAN_BODY_NAMES: [&str; 24] = [
+    "pelvis",
+    "left_hip",
+    "right_hip",
+    "spine1",
+    "left_knee",
+    "right_knee",
+    "spine2",
+    "left_ankle",
+    "right_ankle",
+    "spine3",
+    "left_foot",
+    "right_foot",
+    "neck",
+    "left_collar",
+    "right_collar",
+    "head",
+    "left_shoulder",
+    "right_shoulder",
+    "left_elbow",
+    "right_elbow",
+    "left_wrist",
+    "right_wrist",
+    "left_hand",
+    "right_hand",
+];
+
+/// Unity/PICO (y-up, left-handed) -> HoloRetarget frame: `Rx(+90deg)` on the left ...
+const UNITY_TO_RETARGET: Quat = Quat::new(
+    std::f64::consts::FRAC_1_SQRT_2,
+    std::f64::consts::FRAC_1_SQRT_2,
+    0.0,
+    0.0,
+);
+/// ... and `Ry(180deg)` on the right (only in the GPU path; `_engine_impl`'s CPU target
+/// functions differ and are not the production path).
+const SMPL_JOINT_FRAME: Quat = Quat::new(0.0, 0.0, 1.0, 0.0);
+
+/// A JSON object kept in source order (serde_json's `Map` is sorted without the
+/// workspace-wide `preserve_order` feature; the objective order follows the file).
+struct Ordered(Vec<(String, Value)>);
+
+impl<'de> Deserialize<'de> for Ordered {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Ordered;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a JSON object")
+            }
+            fn visit_map<A: MapAccess<'de>>(
+                self,
+                mut m: A,
+            ) -> std::result::Result<Ordered, A::Error> {
+                let mut v = Vec::new();
+                while let Some((k, val)) = m.next_entry::<String, Value>()? {
+                    v.push((k, val));
+                }
+                Ok(Ordered(v))
+            }
+        }
+        d.deserialize_map(V)
+    }
+}
+
+#[derive(Deserialize)]
+struct TargetConfigFile {
+    human_root_name: String,
+    ground_height: f64,
+    human_scale_table: std::collections::BTreeMap<String, f64>,
+    ik_match_table2: Ordered,
+}
+
+#[derive(Clone, Debug)]
+pub struct TargetDef {
+    /// Robot body (MJCF body name).
+    pub robot_body: String,
+    pub human_name: String,
+    pub human_index: usize,
+    pub pos_weight: f64,
+    pub rot_weight: f64,
+    /// Position offset (target frame), minus the config's ground height.
+    pub pos_offset: Vec3,
+    /// Rotation offset (normalised).
+    pub rot_offset: Quat,
+    pub scale: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct TargetTable {
+    pub defs: Vec<TargetDef>,
+    pub root_human_index: usize,
+    pub root_scale: f64,
+}
+
+fn num(v: &Value, what: &str) -> Result<f64> {
+    v.as_f64()
+        .ok_or_else(|| anyhow!("{what}: expected a number, got {v}"))
+}
+
+fn nums(v: &Value, n: usize, what: &str) -> Result<Vec<f64>> {
+    let a = v
+        .as_array()
+        .ok_or_else(|| anyhow!("{what}: expected an array"))?;
+    ensure!(a.len() == n, "{what}: expected {n} numbers");
+    a.iter().map(|x| num(x, what)).collect()
+}
+
+fn human_index(name: &str) -> Result<usize> {
+    HUMAN_BODY_NAMES
+        .iter()
+        .position(|n| *n == name)
+        .ok_or_else(|| anyhow!("unknown human body {name:?}"))
+}
+
+impl TargetTable {
+    /// Parse `smplx_to_g1.json`. Only `ik_match_table2` (HoloMotion's production table)
+    /// is supported; entries with both weights zero are dropped like upstream.
+    pub fn from_json(text: &str, table: &str) -> Result<Self> {
+        if table != "ik_match_table2" {
+            bail!("target_table {table:?} is not supported (only ik_match_table2 is ported)");
+        }
+        let cfg: TargetConfigFile =
+            serde_json::from_str(text).context("parsing the target config JSON")?;
+        let mut defs = Vec::new();
+        for (robot_body, entry) in cfg.ik_match_table2.0 {
+            let what = format!("ik_match_table2.{robot_body}");
+            let e = entry
+                .as_array()
+                .ok_or_else(|| anyhow!("{what}: expected an array"))?;
+            ensure!(
+                e.len() == 5,
+                "{what}: expected [human, pos_w, rot_w, pos_offset, rot_offset]"
+            );
+            let human_name = e[0]
+                .as_str()
+                .ok_or_else(|| anyhow!("{what}: human name"))?
+                .to_string();
+            let (pos_weight, rot_weight) = (num(&e[1], &what)?, num(&e[2], &what)?);
+            if pos_weight == 0.0 && rot_weight == 0.0 {
+                continue;
+            }
+            let po = nums(&e[3], 3, &what)?;
+            let ro = nums(&e[4], 4, &what)?;
+            let scale = cfg
+                .human_scale_table
+                .get(&human_name)
+                .copied()
+                .unwrap_or(1.0);
+            defs.push(TargetDef {
+                robot_body,
+                human_index: human_index(&human_name)?,
+                human_name,
+                pos_weight,
+                rot_weight,
+                pos_offset: Vec3::new(po[0], po[1], po[2] - cfg.ground_height),
+                rot_offset: Quat::new(ro[0], ro[1], ro[2], ro[3]).normalized(),
+                scale,
+            });
+        }
+        let root_scale = *cfg
+            .human_scale_table
+            .get(&cfg.human_root_name)
+            .ok_or_else(|| anyhow!("human_scale_table has no root {:?}", cfg.human_root_name))?;
+        Ok(TargetTable {
+            defs,
+            root_human_index: human_index(&cfg.human_root_name)?,
+            root_scale,
+        })
+    }
+}
+
+/// Sliding-window minimum ground calibration (`ground_calibration_mode: sliding_min`).
+#[derive(Clone, Debug)]
+pub struct GroundCalibration {
+    frames: usize,
+    height: f64,
+    lift_only: bool,
+    buf: Vec<f64>,
+    count: usize,
+}
+
+impl GroundCalibration {
+    pub fn new(frames: usize, height: f64, lift_only: bool) -> Self {
+        GroundCalibration {
+            frames,
+            height,
+            lift_only,
+            buf: vec![0.0; frames.max(1)],
+            count: 0,
+        }
+    }
+    pub fn reset(&mut self) {
+        self.buf.iter_mut().for_each(|x| *x = 0.0);
+        self.count = 0;
+    }
+    /// Push this frame's minimum target height; returns the z offset to add.
+    pub fn update(&mut self, min_z: f64) -> f64 {
+        if self.frames == 0 {
+            return 0.0;
+        }
+        self.buf[self.count % self.frames] = min_z;
+        self.count += 1;
+        let active = self.count.min(self.frames);
+        let window_min = self.buf[..active]
+            .iter()
+            .copied()
+            .fold(f64::INFINITY, f64::min);
+        let offset = self.height - window_min;
+        if self.lift_only && offset < 0.0 {
+            0.0
+        } else {
+            offset
+        }
+    }
+}
+
+/// Per-frame target generator.
+#[derive(Clone, Debug)]
+pub struct TargetGenerator {
+    pub table: TargetTable,
+    /// Targets that take part in the ground minimum.
+    pub ground_mask: Vec<bool>,
+    pub ground: GroundCalibration,
+    body_pos: [Vec3; 24],
+    body_rot: [Quat; 24],
+}
+
+impl TargetGenerator {
+    pub fn new(table: TargetTable, scope_all: bool, ground: GroundCalibration) -> Self {
+        let feet: Vec<bool> = table
+            .defs
+            .iter()
+            .map(|d| d.human_name.contains("foot"))
+            .collect();
+        let ground_mask = if scope_all || !feet.iter().any(|f| *f) {
+            vec![true; feet.len()]
+        } else {
+            feet
+        };
+        TargetGenerator {
+            table,
+            ground_mask,
+            ground,
+            body_pos: [Vec3::ZERO; 24],
+            body_rot: [Quat::IDENTITY; 24],
+        }
+    }
+
+    /// Fill `pos`/`rot` (one per target def, before the ground offset) and return the
+    /// ground z offset for this frame (also advances the calibration window).
+    pub fn compute(&mut self, body: &BodyPoses, pos: &mut [Vec3], rot: &mut [Quat]) -> f64 {
+        for (j, b) in body.iter().enumerate() {
+            let raw = Quat::new(b[6] as f64, b[3] as f64, b[4] as f64, b[5] as f64).normalized();
+            self.body_rot[j] = (UNITY_TO_RETARGET * raw * SMPL_JOINT_FRAME).normalized();
+            self.body_pos[j] = Vec3::new(b[0] as f64, -(b[2] as f64), b[1] as f64);
+        }
+        let root = self.body_pos[self.table.root_human_index];
+        let scaled_root = root * self.table.root_scale;
+        let mut min_z = f64::INFINITY;
+        for (t, d) in self.table.defs.iter().enumerate() {
+            let scaled = (self.body_pos[d.human_index] - root) * d.scale + scaled_root;
+            let u = (self.body_rot[d.human_index] * d.rot_offset).normalized();
+            pos[t] = scaled + u.rotate(d.pos_offset);
+            rot[t] = u;
+            if self.ground_mask[t] {
+                min_z = min_z.min(pos[t].z);
+            }
+        }
+        self.ground.update(min_z)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builtin_table() {
+        let t = TargetTable::from_json(crate::BUILTIN_TARGET_CONFIG, "ik_match_table2").unwrap();
+        assert_eq!(t.defs.len(), 16);
+        assert_eq!(t.defs[0].robot_body, "pelvis");
+        assert_eq!(t.defs.iter().filter(|d| d.rot_weight != 0.0).count(), 14);
+        let hand = t.defs.iter().find(|d| d.human_name == "left_hand").unwrap();
+        assert_eq!(hand.scale, 1.0);
+        assert_eq!(t.root_scale, 0.9);
+        assert!(TargetTable::from_json(crate::BUILTIN_TARGET_CONFIG, "ik_match_table1").is_err());
+    }
+
+    #[test]
+    fn ground_window() {
+        let mut g = GroundCalibration::new(3, 0.0, false);
+        assert_eq!(g.update(0.5), -0.5);
+        assert_eq!(g.update(0.2), -0.2);
+        assert_eq!(g.update(0.4), -0.2);
+        assert_eq!(g.update(0.6), -0.2); // window [0.6, 0.2, 0.4]
+        assert_eq!(g.update(0.7), -0.4); // 0.2 left the window
+        let mut lift = GroundCalibration::new(3, 0.0, true);
+        assert_eq!(lift.update(0.5), 0.0);
+        assert_eq!(lift.update(-0.1), 0.1);
+    }
+}

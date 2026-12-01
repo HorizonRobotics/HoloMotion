@@ -1,0 +1,12 @@
+# Live SuperMimic reference over ZMQ (kind: supermimic_live). Consumes the v1.4.1
+# HoloRetarget reference_qpos stream (the same sidecar as zmq_reference) and builds the
+# 1334-dimensional canonical feature. 22-frame ring -> 20-frame = 400 ms delay.
+kind: supermimic_live
+role: human
+endpoint: ${SUPERMIMIC_LIVE_ENDPOINT:-tcp://127.0.0.1:6002}
+mode: connect
+topic: reference_qpos
+fps: 50
+stale_after_s: 0.6
+max_gap_fill: 5
+blend_in_s: 0

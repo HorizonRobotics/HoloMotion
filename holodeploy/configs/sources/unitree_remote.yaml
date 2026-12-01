@@ -1,0 +1,14 @@
+kind: remote
+role: human
+locomotion: true       # left stick walk, right stick turn (when no VR operator is active)
+bindings:
+  start: standup
+  A: activate
+  B: hold
+  L1: damp
+  select: estop
+  L2+R2: estop
+  R1: takeover_toggle
+  F1: episode_toggle
+  X: episode_success
+  Y: episode_failure

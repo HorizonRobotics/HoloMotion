@@ -1,0 +1,23 @@
+[package]
+name = "hd-core"
+description = "holodeploy core: types, math, config, robot spec, plugin traits"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_yaml.workspace = true
+regex.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
+# sha2 0.10 otherwise uses its software implementation on ARM. Runtime CPU
+# detection retains the software fallback on CPUs without SHA instructions.
+[target.'cfg(target_arch = "aarch64")'.dependencies]
+sha2 = { workspace = true, features = ["asm"] }
+
+[dev-dependencies]
+tempfile = "3"
+serde_json.workspace = true

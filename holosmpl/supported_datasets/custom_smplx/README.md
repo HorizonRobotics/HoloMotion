@@ -1,5 +1,7 @@
 # CustomSMPLX
 
+English | [简体中文](README.zh-CN.md)
+
 - Source type: user-defined SMPL-X motion
 - Download: private data
 - Expected input: packed `.pkl` sequences containing:

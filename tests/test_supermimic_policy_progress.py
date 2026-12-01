@@ -136,3 +136,202 @@ def test_save_cost_uses_training_clock(tmp_path, monkeypatch):
     assert r.records[0]["training_wall_s"] == 7
     assert r.records[0]["save_seconds"] == 0.25
     assert c.now == 7.25
+
+
+def test_active_snapshot_waits_for_completed_iteration_and_excludes_save(
+    tmp_path, monkeypatch
+):
+    from holomotion.src.algo.supermimic.schedule import (
+        ScheduleConfig,
+        UpdateSchedule,
+    )
+    from holomotion.src.algo.supermimic.training_clock import TrainingClock
+    from holomotion.src.utils.artifacts import fingerprint
+
+    wall = Clock()
+    clock = TrainingClock(monotonic=wall)
+    clock.configure(max_hours=1)
+    policy = torch.nn.Linear(2, 1)
+    policy.register_buffer("normalizer", torch.ones(2))
+    schedule = UpdateSchedule(
+        ScheduleConfig(2, 2, 2, 2, 2, 1, warmup_vector_steps=0)
+    )
+    snapshots = PolicyProgressSnapshots(
+        tmp_path,
+        policy,
+        {},
+        schedule,
+        wall,
+        interval_minutes=15,
+        budget_seconds=None,
+        active_clock=clock.training_seconds,
+    )
+    original = torch.save
+
+    def save(bundle, path):
+        original(bundle, path)
+        wall.now += 10
+
+    monkeypatch.setattr(torch, "save", save)
+    rng = torch.random.get_rng_state()
+    with clock.phase("policy_snapshot"):
+        snapshots.initial()
+    with clock.phase("checkpoint"):
+        wall.now += 30
+    clock.set_phase("training")
+
+    def finish_iteration():
+        world, actor = schedule.advance()
+        for _ in range(world):
+            schedule.complete_world()
+        for _ in range(actor):
+            schedule.complete_actor()
+        with clock.phase("policy_snapshot"):
+            snapshots.due()
+
+    wall.now += 899
+    clock.compile_start()
+    wall.now += 100
+    clock.compile_end()
+    finish_iteration()
+    assert len(snapshots.records) == 1
+    assert clock.training_seconds() == 899
+    wall.now += 2
+    policy.normalizer.add_(1)
+    finish_iteration()
+    assert clock.training_seconds() == 901
+    periodic = snapshots.records[-1]
+    assert periodic["target_seconds"] == 900
+    assert periodic["active_training_s"] == 901
+    assert periodic["late_by_seconds"] == 1
+    assert periodic["save_seconds"] == 10
+    assert periodic["vector_steps"] == 2
+    assert periodic["actor_updates"] == schedule.actor_updates
+    assert periodic["world_updates"] == schedule.world_updates
+    path = tmp_path / periodic["path"]
+    assert periodic["sha256"] == fingerprint(path)
+    bundle = torch.load(path, weights_only=False)
+    assert bundle["active_training_s"] == 901
+    assert bundle["schedule"] == schedule.state_dict()
+    assert torch.equal(bundle["pi"]["normalizer"], policy.normalizer)
+
+    with clock.phase("policy_snapshot"):
+        snapshots.final()
+    final = snapshots.records[-1]
+    assert (
+        final["target_seconds"] is None and final["active_training_s"] == 901
+    )
+    index = json.loads((tmp_path / "policy_progress/index.json").read_text())
+    assert index["finished"] and index["clock"] == "active_training"
+    assert index["budget_seconds"] is None
+    assert clock.report()["phase_wall_s"]["policy_snapshot"] == 30
+    assert torch.equal(rng, torch.random.get_rng_state())
+
+
+def test_active_snapshot_cli_and_two_stage_recipe(tmp_path):
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("{}")
+    urdf = tmp_path / "robot.urdf"
+    urdf.write_text("robot")
+    base = dict(manifest=manifest, robot_urdf=urdf, output=tmp_path / "output")
+    assert (
+        SuperMimicConfig.from_mapping(base).policy_snapshot_active_minutes == 0
+    )
+    parser = build_parser()
+    argv = [
+        item
+        for name, value in base.items()
+        for item in ("--" + name.replace("_", "-"), str(value))
+    ]
+    config = SuperMimicConfig.from_mapping(
+        vars(
+            parser.parse_args(
+                argv
+                + [
+                    "--actor",
+                    "shared_transformer",
+                    "--deterministic",
+                    "--budget-mode",
+                    "steps",
+                    "--shared-stage-steps",
+                    "15000",
+                    "--routed-stage-steps",
+                    "5000",
+                    "--max-vector-steps",
+                    "20000",
+                    "--policy-snapshot-active-minutes",
+                    "15",
+                    "--checkpoint-steps",
+                    "5000",
+                ]
+            )
+        )
+    )
+    assert config.policy_snapshot_active_minutes == 15
+    assert config.policy_snapshot_minutes == 0
+    assert config.checkpoint_steps == 5000
+    with pytest.raises(ValueError, match="deterministic fixed-step"):
+        SuperMimicConfig.from_mapping(
+            dict(base, policy_snapshot_active_minutes=15)
+        )
+    with pytest.raises(ValueError, match="finite and nonnegative"):
+        SuperMimicConfig.from_mapping(
+            dict(base, policy_snapshot_active_minutes=-1)
+        )
+    resume = tmp_path / "checkpoint.pt"
+    resume.touch()
+    with pytest.raises(ValueError, match="cannot be combined with resume"):
+        SuperMimicConfig.from_mapping({**vars(config), "resume": resume})
+    with pytest.raises(ValueError, match="deterministic fixed-step"):
+        SuperMimicConfig.from_mapping({**vars(config), "preflight_only": True})
+    with pytest.raises(ValueError, match="only one policy snapshot clock"):
+        SuperMimicConfig.from_mapping(
+            {**vars(config), "policy_snapshot_minutes": 15}
+        )
+
+
+def test_active_policy_snapshot_includes_ema_at_same_clock(tmp_path):
+    from holomotion.src.algo.supermimic.policy_ema import PolicyEMA
+
+    raw = torch.nn.Linear(2, 1)
+    raw.register_buffer("normalizer", torch.ones(2))
+    raw.bias.requires_grad_(False)
+    opt = torch.optim.Adam([raw.weight])
+    ema = PolicyEMA(raw, opt, 0.75)
+    wall, active = Clock(), Clock()
+    active.now = 0
+    schedule = SimpleNamespace(
+        state_dict=lambda: dict(
+            vector_steps=1, world_updates=1, actor_updates=1
+        )
+    )
+    snapshots = PolicyProgressSnapshots(
+        tmp_path,
+        raw,
+        {},
+        schedule,
+        wall,
+        interval_minutes=1,
+        budget_seconds=None,
+        active_clock=active,
+        ema_parameters=lambda: ema.shadow,
+    )
+    snapshots.initial()
+    raw(torch.ones(1, 2)).sum().backward()
+    opt.step()
+    raw.normalizer.fill_(2)
+    active.now = 60
+    snapshots.due()
+    bundle = torch.load(
+        tmp_path / snapshots.records[-1]["path"], weights_only=False
+    )
+    assert bundle["active_training_s"] == 60
+    assert bundle["schedule"] == schedule.state_dict()
+    assert torch.equal(bundle["pi"]["weight"], raw.weight)
+    assert torch.equal(bundle["pi_ema"]["weight"], ema.shadow["weight"])
+    assert not torch.equal(bundle["pi"]["weight"], bundle["pi_ema"]["weight"])
+    for name in ("bias", "normalizer"):
+        assert torch.equal(bundle["pi_ema"][name], raw.state_dict()[name])
+        assert (
+            bundle["pi"][name].data_ptr() == bundle["pi_ema"][name].data_ptr()
+        )

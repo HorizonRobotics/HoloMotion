@@ -1,8 +1,12 @@
 # Evaluate Motion Tracking
 
-HoloMotion v2.0 provides MuJoCo simulation and quantitative evaluation on
+English | [简体中文](evaluate_motion_tracking.zh-CN.md)
+
+For HoloMotion-1.5 training, benchmark evaluation and deployment, see the [reproduction guide](holomotion_1_5_training.md).
+
+HoloMotion-2 provides MuJoCo simulation and quantitative evaluation on
 user-provided motion data. The current release does not include the fixed
-evaluation dataset used for our benchmark results. The v2.0 evaluation dataset
+evaluation dataset used for our benchmark results. The HoloMotion-2 evaluation dataset
 may be released in the future. The evaluator is not tied to a particular
 dataset, clip count, or set of evaluation groups.
 
@@ -13,7 +17,7 @@ in the [motion file specification](holomotion_motion_file_spec.md).
 ## 1. Prepare the model and motion data
 
 Download the complete
-[HoloMotion v2.0.0 motion-tracking bundle](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0)
+[HoloMotion-2 motion-tracking bundle](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0)
 into `checkpoints/HoloMotion_motion_tracking_model_v2.0.0/`, preserving its
 layout: `config.yaml`, `link_command_modes.json`, and
 `exported/model_10500.onnx`. The simulation examples below use this path.
@@ -32,7 +36,7 @@ evaluation, provide the matching actor weights in the layout below.
   and an explicit list of clips. Keep the matching actor checkpoint alongside
   the ONNX for the one-time checkpoint comparison.
 
-The quantitative path supports the integrated v2.0 link-observation actor.
+The quantitative path supports the integrated HoloMotion-2 link-observation actor.
 It rejects unsupported saved architectures instead of approximating their
 observations. An ONNX file alone is not a complete quantitative-evaluation
 bundle.
@@ -64,7 +68,7 @@ MOTION_NPZ_PATH=/path/to/retargeted_motion.npz \
 ```
 
 The script accepts trailing Hydra overrides. For example, select pelvis-only
-control for a v2.0 policy:
+control for a HoloMotion-2 policy:
 
 ```bash
 ONNX_PATH=checkpoints/HoloMotion_motion_tracking_model_v2.0.0/exported/model_10500.onnx \

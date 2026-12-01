@@ -1,0 +1,12 @@
+{
+  "protocol": "deterministic_g1_unitree_training_v1",
+  "model_serialization": "MuJoCo 3.16.0 MjModel.__getstate__ bytes, full model and options; model_assets/ relative mesh filenames",
+  "model_sha256": "2d962d1d8139fe7eed2d6cd0e6dae49c091e127afd283b7c669c55768cbcf1a0",
+  "model_profile": "paper G1 29dof, nq36/nv35/nu29, original fixed solver options",
+  "cross_host_fingerprint_qualified": false,
+  "fresh_reference_baseline_required": true,
+  "actuator_model": "unitree",
+  "actuator_update_period_s": 0.005,
+  "delay_steps": 0,
+  "erfi_enabled": false
+}

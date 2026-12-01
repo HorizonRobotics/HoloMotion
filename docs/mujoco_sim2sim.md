@@ -1,11 +1,15 @@
 # Sim2Sim Verification
 
+English | [简体中文](mujoco_sim2sim.zh-CN.md)
+
+For HoloMotion-1.5 training, benchmark evaluation and deployment, see the [reproduction guide](holomotion_1_5_training.md).
+
 Use MuJoCo to inspect an exported policy on your own retargeted reference
 motion before considering real-robot deployment. No fixed benchmark dataset
 is required.
 
 From the HoloMotion repository root, with the training environment installed,
-download the complete [v2.0.0 motion-tracking bundle](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0)
+download the complete [HoloMotion-2 motion-tracking bundle](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0)
 into `checkpoints/HoloMotion_motion_tracking_model_v2.0.0/`:
 
 ```bash

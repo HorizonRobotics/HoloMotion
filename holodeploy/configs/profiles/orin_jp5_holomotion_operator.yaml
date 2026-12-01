@@ -1,0 +1,22 @@
+# REAL ROBOT: Orin-local HoloMotion with the collector's encoded preview.
+# Inherits all guard, watchdog, activation, model pins and control-owner checks.
+# Preflight is read-only. This profile must never be started without the normal
+# operator authorization and on-site robot safety checks.
+defaults:
+  - profiles/real_g1_backpack_holomotion_operator.yaml
+sources:
+  operator:
+    session:
+      # operator-xr's public Rust BridgeConfig uses video_feeds directly.
+      video_feeds:
+        - name: head
+          # both head eyes side by side, each squeezed to 640x720 (same size / bitrate as one eye);
+          # the headset (stereo) stretches each half back over its 16:9 display panel
+          command: [/opt/venv/bin/python, /workspace/scripts/preview_video.py, --stream, head]
+          tcp_port: 63904
+          width: 1280
+          height: 720
+          fps: 30
+          transport: tcp
+          codec: hevc
+          stereo: true

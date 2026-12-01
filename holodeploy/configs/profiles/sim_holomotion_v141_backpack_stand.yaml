@@ -1,0 +1,13 @@
+# Headless MuJoCo (G1 + backpack): the HoloMotion operator composition WITHOUT a headset,
+# entering the `stand` sub-mode (remote A on the real robot): HoloMotion balances on its
+# built-in default-pose reference, no reference source needed.
+#   .venv/bin/holodeploy run configs/profiles/sim_holomotion_v141_backpack_stand.yaml --backend rust --duration 60
+defaults:
+  - profiles/sim_holomotion_v141_backpack_operator.yaml
+sources:
+  script:
+    steps:
+      - {t: 0.2, events: [standup]}
+      - {t: 3.5, events: [stand, episode_start]}
+recording:
+  task: ${HOLODEPLOY_TASK:-sim_holomotion_v141_backpack_stand}

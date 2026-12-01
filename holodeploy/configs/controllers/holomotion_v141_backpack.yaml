@@ -1,0 +1,12 @@
+# HoloMotion v1.4.1 motion tracking fine-tuned for the Unitree G1 + 3.2 kg BrainCo
+# backpack (checkpoint model_22000; HoloMotion lock
+# deployment/images/locks/unitree/v141.brainco_backpack_3p2.model.lock,
+# V141_BACKPACK_MODEL_SHA256). Same I/O contract as holomotion_v141.yaml.
+# 1.6 GB, not committed: `make models` links HOLOMOTION_V141_BACKPACK_MODEL
+# (default ~/Desktop/model_22000.onnx) into models/holomotion_v141_backpack/.
+defaults:
+  - controllers/holomotion_v141.yaml
+name: holomotion_v141_backpack
+model: ${HOLOMOTION_V141_BACKPACK_MODEL_PATH:-models/holomotion_v141_backpack/model_22000.onnx}
+sha256: ${HOLOMOTION_V141_BACKPACK_SHA256:-d79ccce759ede01f23fe49c1e7178c1e216ec754d33a9f05adadc72d86c45f9d}
+compatible_robots: [unitree_g1_29dof_backpack]

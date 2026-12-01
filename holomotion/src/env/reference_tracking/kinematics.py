@@ -68,6 +68,17 @@ class G1Kinematics:
         )
         self.tracked_idx = [bodies.index(n) for n in tracked]
         self.num_bodies = len(bodies)
+        # Reference-only constant specializations. Keep differentiable state
+        # kinematics on forward(), including its original arithmetic graph.
+        self._reference_axes = []
+        for axis in axes:
+            nonzero = np.flatnonzero(axis)
+            self._reference_axes.append(
+                (int(nonzero[0]), float(axis[nonzero[0]]))
+                if len(nonzero) == 1 and abs(axis[nonzero[0]]) == 1
+                else (None, None)
+            )
+        self._reference_zero_offsets = [bool(np.all(v == 0)) for v in offs_p]
         # joint limits (in G1_JOINT_NAMES order)
         lo, hi = np.zeros(29), np.zeros(29)
         for j in range(m.njnt):
@@ -84,16 +95,14 @@ class G1Kinematics:
             p, R, v, w: root (pelvis) position (B,3), rotation (B,3,3), world lin/ang velocity (B,3).
             q, qd: joint positions/velocities (B,29) in G1_JOINT_NAMES order.
         """
-        P, Rs, V, W = (
-            [None] * self.num_bodies,
-            [None] * self.num_bodies,
-            [None] * self.num_bodies,
-            [None] * self.num_bodies,
-        )
+        P, Rs, V, W = [], [], [], []  # noqa: N806
         for i in range(self.num_bodies):
             par = self.parent[i]
             if par < 0:
-                P[i], Rs[i], V[i], W[i] = p, R, v, w
+                P.append(p)
+                Rs.append(R)
+                V.append(v)
+                W.append(w)
                 continue
             j = self.joint_idx[i]
             Rp = Rs[par]
@@ -103,11 +112,79 @@ class G1Kinematics:
             axis_w = (R_off @ self.axes[i].unsqueeze(-1)).squeeze(-1)
             wi = W[par] + axis_w * qd[..., j : j + 1]
             vi = V[par] + torch.cross(W[par], pi - P[par], dim=-1)
-            P[i], Rs[i], V[i], W[i] = pi, Ri, vi, wi
+            P.append(pi)
+            Rs.append(Ri)
+            V.append(vi)
+            W.append(wi)
         idx = range(self.num_bodies) if all_bodies else self.tracked_idx
         return (
             torch.stack([P[i] for i in idx], -2),
             torch.stack([Rs[i] for i in idx], -3),
             torch.stack([V[i] for i in idx], -2),
             torch.stack([W[i] for i in idx], -2),
+        )
+
+    def reference_forward(self, p, R, v, w, q, qd, *, positions_only=False):
+        """Reconstruct constant references without unused axis arithmetic.
+
+        State and gradient-bearing inputs retain forward()'s exact graph.
+        Fixed rotation offsets still use matmul: removing even an identity
+        matmul can change the result with TF32 enabled.
+        """
+        if any(value.requires_grad for value in (p, R, v, w, q, qd)):
+            result = self.forward(p, R, v, w, q, qd)
+            return result[0] if positions_only else result
+        P, Rs, V, W = [], [], [], []  # noqa: N806
+        for i in range(self.num_bodies):
+            par = self.parent[i]
+            if par < 0:
+                P.append(p)
+                Rs.append(R)
+                V.append(v)
+                W.append(w)
+                continue
+            j = self.joint_idx[i]
+            Rp = Rs[par]
+            pi = (
+                P[par]
+                if self._reference_zero_offsets[i]
+                else P[par] + (Rp @ self.off_p[i].unsqueeze(-1)).squeeze(-1)
+            )
+            R_off = Rp @ self.off_R[i]
+            kind, sign = self._reference_axes[i]
+            if kind is None:
+                rotation = axis_angle_to_mat(self.axes[i], q[..., j])
+            else:
+                c, s = torch.cos(q[..., j]), torch.sin(q[..., j])
+                # Preserve Rodrigues' rounding on the axial diagonal.
+                diagonal = c + (1 - c)
+                z = torch.zeros_like(c)
+                s = s if sign == 1 else -s
+                if kind == 0:
+                    values = (diagonal, z, z, z, c, -s, z, s, c)
+                elif kind == 1:
+                    values = (c, z, s, z, diagonal, z, -s, z, c)
+                else:
+                    values = (c, -s, z, s, c, z, z, z, diagonal)
+                rotation = torch.stack(values, -1).reshape(c.shape + (3, 3))
+            Ri = R_off @ rotation
+            P.append(pi)
+            Rs.append(Ri)
+            if not positions_only:
+                if kind is None:
+                    axis_w = (R_off @ self.axes[i].unsqueeze(-1)).squeeze(-1)
+                else:
+                    axis_w = R_off[..., kind]
+                    if sign == -1:
+                        axis_w = -axis_w
+                W.append(W[par] + axis_w * qd[..., j : j + 1])
+                V.append(V[par] + torch.cross(W[par], pi - P[par], dim=-1))
+        positions = torch.stack([P[i] for i in self.tracked_idx], -2)
+        if positions_only:
+            return positions
+        return (
+            positions,
+            torch.stack([Rs[i] for i in self.tracked_idx], -3),
+            torch.stack([V[i] for i in self.tracked_idx], -2),
+            torch.stack([W[i] for i in self.tracked_idx], -2),
         )

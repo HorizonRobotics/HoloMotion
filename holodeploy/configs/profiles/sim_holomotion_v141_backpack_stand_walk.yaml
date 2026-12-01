@@ -1,0 +1,28 @@
+# Headless MuJoCo (G1 + backpack): the `stand` sub-mode walking on a scripted velocity
+# command (controller `stand_walk`; on the robot: VR / remote sticks).
+#   .venv/bin/holodeploy run configs/profiles/sim_holomotion_v141_backpack_stand_walk.yaml --backend rust --duration 60
+#   .venv/bin/python scripts/holomotion_sim_report.py ~/holodeploy_data/episodes_sim_holomotion/<episode>
+defaults:
+  - profiles/sim_holomotion_v141_backpack_stand.yaml
+sources:
+  script:
+    steps:
+      - {t: 0.2, events: [standup]}
+      - {t: 3.5, events: [stand, episode_start]}
+      - {t: 6.0, velocity: [0.4, 0.0, 0.0]}     # forward
+      - {t: 11.0, velocity: [0.0, 0.0, 0.0]}
+      - {t: 13.0, velocity: [0.0, 0.3, 0.0]}    # left
+      - {t: 17.0, velocity: [0.0, 0.0, 0.0]}
+      - {t: 19.0, velocity: [-0.4, 0.0, 0.0]}   # backward
+      - {t: 24.0, velocity: [0.0, 0.0, 0.0]}
+      - {t: 26.0, velocity: [0.0, -0.3, 0.0]}   # right
+      - {t: 30.0, velocity: [0.0, 0.0, 0.0]}
+      - {t: 32.0, velocity: [0.3, 0.2, 0.0]}    # diagonal
+      - {t: 36.0, velocity: [0.0, 0.0, 0.0]}
+      - {t: 38.0, velocity: [0.0, 0.0, 1.0]}    # turn left in place
+      - {t: 43.0, velocity: [0.0, 0.0, -1.0]}   # turn right in place
+      - {t: 47.0, velocity: [0.0, 0.0, 0.0]}
+      - {t: 49.0, velocity: [0.4, 0.0, 0.5]}    # walk + turn
+      - {t: 55.0, velocity: [0.0, 0.0, 0.0]}
+recording:
+  task: ${HOLODEPLOY_TASK:-sim_holomotion_v141_backpack_stand_walk}

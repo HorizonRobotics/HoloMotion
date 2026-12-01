@@ -1,5 +1,7 @@
 # Environment Setup
 
+English | [简体中文](environment_setup.zh-CN.md)
+
 Run the commands below from the HoloMotion repository root. This environment
 supports motion conversion, training, and MuJoCo evaluation. Using a pretrained
 policy in simulation does not require running training. Robot deployment uses
@@ -89,7 +91,7 @@ thirdparties/
 
 Create the `holomotion_train` Conda environment using the dependency files in
 this checkout's `environments/` directory. These files are also used by the
-v2.0 training and evaluation entry points. The editable package install in
+HoloMotion-2 training and evaluation entry points. The editable package install in
 `pyproject.toml` registers the source but does not install runtime dependencies.
 
 Robot-side deployment uses the Docker workflow documented in [Real-World Deployment](./realworld_deployment.md).

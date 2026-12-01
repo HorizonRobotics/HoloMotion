@@ -1,5 +1,7 @@
 ## Train the Motion Tracking Model
 
+English | [简体中文](train_motion_tracking.zh-CN.md)
+
 After [environment setup](environment_setup.md) and
 [motion retargeting](motion_retargeting.md), run the following commands from
 the repository root. Training is optional when using a compatible pretrained
@@ -21,9 +23,9 @@ class A dashed
 class B,C,D,E normal
 ```
 
-### 1. Train v2.0 from scratch
+### 1. Train HoloMotion-2 from scratch
 
-Use the single v2.0 recipe:
+Use the single HoloMotion-2 recipe:
 `holomotion/config/training/motion_tracking/motion_tracking_v2_0_0.yaml`.
 It composes the shared PPO, robot, observation, reward, terrain, and network
 groups; these reusable groups are not separate experimental recipes.
@@ -109,7 +111,7 @@ Large diagnostic motion-key and whole-window-score dumps are off by default;
 source/replay metrics and sampling checkpoint state remain enabled.
 
 For historical training recipes, check out the corresponding release tag;
-this branch exposes only the v2.0 training recipe.
+this guide covers the current HoloMotion-2 training recipe.
 
 Isaac Lab may download assets from NVIDIA's cloud storage. If scene creation
 stalls, inspect asset-download connectivity before changing the training recipe.

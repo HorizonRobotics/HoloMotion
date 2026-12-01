@@ -8,7 +8,15 @@ import mujoco
 from .robot import G1_JOINT_NAMES, _kd, _kp, motor_of
 
 
-def build_model(urdf, output, *, self_collisions=True):
+def build_model(
+    urdf, output, *, self_collisions=True, actuator_model="implicit_pd"
+):
+    if actuator_model == "mixed":
+        from .mixed_actuation import build_mixed_model
+
+        return build_mixed_model(urdf, output, self_collisions=self_collisions)
+    if actuator_model not in ("implicit_pd", "unitree"):
+        raise ValueError("Unknown actuator model")
     urdf, output = Path(urdf).resolve(), Path(output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     robot = ET.parse(urdf).getroot()
@@ -24,12 +32,26 @@ def build_model(urdf, output, *, self_collisions=True):
         fusestatic="false",
         strippath="false",
     )
+    # Stable relative asset names keep the fully serialized model independent
+    # of the dataset and output locations. Preserve the exact source bytes.
+    assets = {}
+    asset_directory = output.parent / "model_assets"
+    asset_directory.mkdir(exist_ok=True)
     for mesh in robot.findall(".//mesh"):
-        mesh.set(
-            "filename", str((urdf.parent / mesh.get("filename")).resolve())
-        )
+        source = (urdf.parent / mesh.get("filename")).resolve()
+        name, data = source.name, source.read_bytes()
+        if name in assets and assets[name] != data:
+            raise ValueError(f"Conflicting robot mesh basename: {name}")
+        assets[name] = data
+        destination = asset_directory / name
+        if destination.exists():
+            if destination.read_bytes() != data:
+                raise ValueError(f"Existing robot mesh differs: {destination}")
+        else:
+            destination.write_bytes(data)
+        mesh.set("filename", "model_assets/" + name)
     compiled = mujoco.MjModel.from_xml_string(
-        ET.tostring(robot, encoding="unicode")
+        ET.tostring(robot, encoding="unicode"), assets=assets
     )
     intermediate = output.with_suffix(".compiled.xml")
     mujoco.mj_saveLastXML(str(intermediate), compiled)
@@ -52,14 +74,36 @@ def build_model(urdf, output, *, self_collisions=True):
     if actuator is not None:
         root.remove(actuator)
     actuator = ET.SubElement(root, "actuator")
-    for name in G1_JOINT_NAMES:
+    if actuator_model == "unitree":
+        from .unitree import joint_parameters
+
+        parameters = joint_parameters()
+        custom = ET.SubElement(root, "custom")
+        ET.SubElement(custom, "numeric", name="unitree_actuator_v1", data="1")
+    for index, name in enumerate(G1_JOINT_NAMES):
         effort, _, armature = motor_of(name)
         joint = root.find(f'.//joint[@name="{name}"]')
         if joint is None:
             raise ValueError(f"URDF conversion lost joint {name}")
+        if actuator_model == "unitree":
+            armature = parameters["armature"][index]
         joint.attrib.update(
             armature=str(armature), damping="0", frictionloss="0"
         )
+        if actuator_model == "unitree":
+            # Explicit torque is recalculated from measured state each substep.
+            # The native Unitree override clips to Y1/Y2, then adds friction;
+            # a second fixed effort clamp would change that contract.
+            ET.SubElement(
+                actuator,
+                "motor",
+                name=name + "_drive",
+                joint=name,
+                gear="1",
+                ctrllimited="false",
+                forcelimited="false",
+            )
+            continue
         ET.SubElement(
             actuator,
             "general",

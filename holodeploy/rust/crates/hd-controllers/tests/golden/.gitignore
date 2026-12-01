@@ -1,0 +1,3 @@
+data/*
+!data/holomotion_v141.json
+__pycache__/

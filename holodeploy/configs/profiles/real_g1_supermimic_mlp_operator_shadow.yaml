@@ -1,0 +1,10 @@
+defaults:
+  - profiles/real_g1_supermimic_mlp_operator.yaml
+hal:
+  shadow: true
+  release_motion_mode: false
+recording:
+  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes_shadow
+  task: ${HOLODEPLOY_TASK:-supermimic_mlp_operator_shadow}
+robot_stream:
+  enabled: false

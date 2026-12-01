@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "holodeploy"
+version = "0.2.0"
+description = "HoloMotion body policy deployment, simulation and VR teleoperation"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24,<2.0",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+onnx = ["onnxruntime>=1.17"]
+sim = ["mujoco>=3.2"]
+teleop = ["pyzmq>=25"]
+# unitree_sdk2py is not on PyPI; install it from
+# https://github.com/unitreerobotics/unitree_sdk2_python (see docs/install.md).
+unitree = ["cyclonedds==0.10.2"]
+dev = ["pytest>=7", "onnx>=1.15", "ruff>=0.5", "scipy>=1.14"]
+# HoloRetarget sidecar (holodeploy-retarget), Python >= 3.10 + CUDA; holoretarget itself comes
+# from HoloMotion (HOLORETARGET_ROOT), see docs/teleop/holoretarget_sidecar.md.
+retarget = ["pyzmq>=25", "warp-lang==1.12.0", "newton==1.0.0", "trimesh>=4", "scipy>=1.11"]
+all = ["onnxruntime>=1.17", "mujoco>=3.2", "pyzmq>=25", "cyclonedds==0.10.2"]
+
+[project.scripts]
+holodeploy = "holodeploy.cli:main"
+holodeploy-retarget = "holodeploy.retarget.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["holodeploy*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "sim: requires mujoco",
+  "model: requires external model weights (skipped when absent)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+# verbatim, sha256-pinned third-party code (holodeploy/brains/vendor/*/SHA256SUMS)
+extend-exclude = ["holodeploy/brains/vendor"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = ["E501", "B905"]

@@ -1,0 +1,30 @@
+[package]
+name = "hd-guard"
+build = "build.rs"
+description = "holodeploy safety guard: robot FSM, model-independent safety, lowcmd ownership and the guard<->policy IPC. No GPU / onnxruntime dependencies."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["unitree"]
+# `holodeploy-guard` with the Unitree hg DDS HAL (needs the Unitree SDK2 at build time).
+unitree = ["dep:hd-hal-unitree"]
+
+[[bin]]
+name = "holodeploy-guard"
+path = "src/bin/holodeploy-guard.rs"
+
+[dependencies]
+hd-core.workspace = true
+hd-hal-unitree = { workspace = true, optional = true }
+anyhow.workspace = true
+serde_yaml.workspace = true
+parking_lot.workspace = true
+log.workspace = true
+libc = "0.2"
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+approx.workspace = true
+tempfile = "3"

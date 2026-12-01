@@ -1,0 +1,34 @@
+# systemd USER unit template for the HoloRetarget sidecar (docs/teleop/holoretarget_sidecar.md,
+# "Process management"). NOT installed by any script. Use it only when the sidecar is
+# NOT started by ops/runtime/holodeploy_runtime.sh (that one starts/supervises its own;
+# two sidecars would fight over tcp://127.0.0.1:6002). Install by hand:
+#   mkdir -p ~/.config/systemd/user && cp ops/systemd/holodeploy-retarget.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user start holodeploy-retarget
+#   systemctl --user status holodeploy-retarget; journalctl --user -u holodeploy-retarget -f
+#   cat $XDG_RUNTIME_DIR/holodeploy/retarget.status.json        # warming|ready|streaming|stale|error
+# (`loginctl enable-linger $USER` to keep it running without a login session.)
+[Unit]
+Description=HoloRetarget sidecar (holodeploy VR teleop: body_poses -> reference_qpos)
+After=network.target
+# same policy as the runtime supervisor: at most 5 starts per minute, then give up
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ws/holodeploy
+Environment=PYTHONPATH=%h/ws/holodeploy/python
+Environment=HOLORETARGET_ROOT=%h/hd_deps/holoretarget
+ExecStart=%h/ws/holodeploy/.venv-retarget/bin/python -m holodeploy.retarget \
+    --config configs/retarget/holoretarget.yaml --status-file %t/holodeploy/retarget.status.json
+Restart=on-failure
+RestartSec=2
+# exit 3 = fatal init error (no CUDA, holoretarget / assets missing, port in use): no restart loop
+RestartPreventExitStatus=3
+KillSignal=SIGTERM
+TimeoutStopSec=10
+# cold Warp kernel cache compiles ~75 s on the Thor (once; ops steps run --warmup-only)
+TimeoutStartSec=180
+
+[Install]
+WantedBy=default.target

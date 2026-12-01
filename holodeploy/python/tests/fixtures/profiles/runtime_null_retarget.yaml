@@ -1,0 +1,20 @@
+# TEST ONLY (python/tests/test_runtime_orchestration.py): runtime_null_process.yaml plus the
+# HoloRetarget sidecar (`retarget.enabled`): the runtime starts it before the body,
+# waits for its status file to say ready, supervises and stops it last.
+defaults:
+  robot: robots/unitree_g1_backpack.yaml
+controller: {kind: hold, name: hold_test, control_hz: 50}
+hal:
+  kind: "null"
+guard:
+  mode: process
+  socket: ${HOLODEPLOY_GUARD_SOCKET:-}
+  event_log: ${HOLODEPLOY_DATA:-~/holodeploy_data}/guard/events.jsonl
+runtime:
+  control_hz: 50
+episode_server:
+  enabled: true
+  port: 18080
+retarget:
+  enabled: true
+  config: configs/retarget/holoretarget.yaml

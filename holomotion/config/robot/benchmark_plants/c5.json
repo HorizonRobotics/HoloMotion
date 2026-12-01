@@ -1,0 +1,6 @@
+{
+  "domains": [
+    {"profile": "humantracker.json"},
+    {"profile": "motionchallenge.json"}
+  ]
+}

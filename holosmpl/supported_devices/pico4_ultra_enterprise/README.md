@@ -1,5 +1,7 @@
 # Pico 4 Ultra Enterprise / XRoboToolkit
 
+English | [简体中文](README.zh-CN.md)
+
 - Source type: device capture
 - Expected input: Pico 4 Ultra Enterprise/XRoboToolkit CSV files
 - HoloSMPL source keys: `pico4_ultra_enterprise`, alias `pico`

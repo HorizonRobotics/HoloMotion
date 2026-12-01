@@ -1,0 +1,3 @@
+defaults:
+  - profiles/real_g1_supermimic_mlp_clip.yaml
+  - profiles/supermimic_walk.yaml

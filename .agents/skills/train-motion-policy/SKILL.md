@@ -13,6 +13,7 @@ validated data -> training or fine-tuning -> evaluation -> export -> simulation 
 
 Discover the current documentation, environment bootstrap, configuration
 composition, entry points, evaluator, and exporter from the checked-out source.
+For HoloMotion-1.5, use the [three-stage reproduction guide](../../../docs/holomotion_1_5_training.md).
 Use `holomotion-train-interpreter` to run the selected environment.
 
 ## Choose training or fine-tuning
@@ -24,16 +25,80 @@ Use `holomotion-train-interpreter` to run the selected environment.
 For replay-backed recovery, distinguish restored learning state from simulator continuity.
 When physics restarts, preserve recorded rewards and termination labels.
 Mask replay windows at the restart boundary through separate metadata.
+For physics protection, preserve valid terminal targets and exclude invalid current or next states explicitly.
+A zero mask does not neutralize NaN arithmetic; sanitize rejected computational inputs while retaining raw evidence.
+Audit restored replay, actor histories, every normalizer, and recipe attribution before accepting a protected continuation.
+See [the versioned physics/sample guard](../../../docs/physics_sample_guard.md) for its specific contract.
 Validate the saved recipe, data, optimizer clock, and source closure before restoring state.
 Fingerprint implementation sources as well as launchers.
 For microbatch updates, preserve stochastic samples and population statistics across chunks.
 Accumulate weighted gradients before global clipping and the optimizer step.
+Match numerical parity checks to the actual precision contract.
+AMP with FP32 parameters differs from casting all parameters and accumulated gradients to BF16.
+Keep the FP32 reference and inspect absolute and relative errors before changing tolerances.
 Check executable GPU compilation as well as eager inference in a fresh environment.
+For mixed-precision backend ports, verify internal precision and saved-output rounding in both directions.
+Match boundary dtypes through bootstrap targets and recurrent scans.
+Separate same-gradient optimizer arithmetic from near-zero gradient sensitivity.
+Measure backend compilation separately when comparing active training budgets.
+Keep checkpoint RNG serialization portable across supported NumPy major versions.
+For differentiable dynamics changes, time both fitting and frozen-model input gradients through the intended rollout horizon.
+Parameter counts and actor inference optimizations do not establish world-model training throughput.
+For critic architecture changes, preserve value-input normalization, target construction and scalar output shape.
+Verify gradients to state inputs while critic parameters are frozen for actor updates.
+For differentiable clipping, qualify gradients at the boundary and on both sides.
+Backend minimum operators can choose different subgradients at equality.
+Keep component timings separate from whole-training throughput.
+For every baseline promotion, compare active training time, update counts, steady
+collection/learner throughput and peak memory alongside task quality. Investigate
+regressions before promotion; do not label them expected without a measured cause.
+Separate setup, compilation, evaluation and persistence from training. Compare
+on the same device and runtime when possible; cross-cluster times alone cannot
+attribute overhead to a feature. Record the last fast revision and timing evidence
+so successive changes cannot silently accumulate slowdowns.
+When pairing a compiled learner with native optimizers, verify gradient handoff, parameter partitions, frozen weights and optimizer-state resume in each training stage.
+Keep borrowed producer memory read-only during in-place clipping and optimizer updates.
+Device events can protect ownership without host barriers, but retain producers until copies complete.
+Retain temporary input trees through asynchronous compiler execution as well.
+A stream fence orders access but does not extend allocator ownership.
+Qualify non-default streams and producer/model teardown before relying on asynchronous exchange.
+Give graph compilers separate capture boundaries and record the active optimizer and capture scope.
+Update exponential moving averages only after a successful logical optimizer step.
+Composite optimizers must invoke the averaging hook once after all child steps succeed.
+When a stage replaces the optimizer or parameter structure, rebind the shadow state and hook to the new optimizer.
+Persist raw and averaged weights together, and compare them at the identical checkpoint, evaluation protocol and clip population.
+Separate immutable evaluation protocol identity from trajectory-dependent execution counters.
+Retain those observations per run while preserving model, implementation, timing and population checks.
+When binding a specification from a smoke run, regenerate budget metadata
+from the actual dispatched recipe and exercise the complete startup contract.
+For frozen statistics, record the calibration population and freeze boundary.
+Keep physical randomization fixed when comparing context representations.
+Derive expanded context dimensions from the actual simulator model.
+For actuator changes, update torque from measured state every physics substep.
+Preserve clipping and friction order and use the same model for evaluation.
+Keep stochastic force injection and latency separate from motor physics.
+Qualify a changed physical model under its own model pin.
 Own simulator startup, SDK logs, and shutdown explicitly.
 Record completion or failure before shutdown can exit or crash the process.
 Use independent simulator applications for training and final evaluation when scene replacement cannot complete reliably.
 Validate completion messages and artifacts before accepting a supervised child process.
 Distinguish bounded shutdown cleanup from successful normal SDK closure.
+
+Qualify deterministic training at matching iterations with isolated evaluation random streams.
+For active-time budgets, exclude measured setup, compilation, evaluation and persistence overhead; final iteration counts may differ, so compare common step checkpoints.
+Compare model, optimizer, replay, RNG, live simulator and recurrent state after actual policy updates and resets.
+Include extra intermediate evaluations in one repeat to check that observation does not change learning.
+Keep runtime, device, batch shape and compiler conditions fixed; wall-time budgets cannot guarantee identical stopping iterations.
+Qualify fresh compiler caches separately from reuse of a previously populated cache.
+Preserve a failed cold-cache repeat even when another repeat matches the reference exactly.
+Pin timing-selected matrix padding during deterministic compilation; padded reduction dimensions can change BF16 gradients even when deterministic algorithms are enabled.
+Ordered physics establishes a separate numerical baseline and does not guarantee historical native scores.
+When a CUDA graph mixes Torch allocations and Warp kernels, let Torch own the graph memory pool and register Warp's external capture.
+Retain the original Torch stream object for replay ordering; constructing an external stream from a zero handle may select another stream.
+Stress graph lifetime after learner allocations and cache release, comparing immediate outputs against eager execution.
+A retained full-capacity scratch bank can prevent memory loans between physics and learning, even when physics parity passes.
+Measure allocation peaks through both policy stages before treating workspace reuse as a memory optimization.
+For grid-stride collision scratch, distinguish concurrent lane storage from total contact capacity; preserve counters and validate derived addressing independently.
 
 
 Inspect the fully composed training config rather than relying on remembered defaults. Confirm:
@@ -43,6 +108,11 @@ Inspect the fully composed training config rather than relying on remembered def
 - experiment name and output directory are distinct;
 - resume and fine-tune semantics match the user's intent;
 - requested environment count fits available memory.
+
+For resident reference datasets, separate the fixed sampling population from transfer buffers.
+Check actual container RAM and GPU reserves before selection, and record source, loaded and visited coverage separately.
+Compact references must preserve clip boundaries and velocity conventions when reconstructed on demand.
+Validate GPU and host-resident gathers, compiled execution, and any local frame-index remapping against the original reference states.
 
 ## Preflight
 
@@ -57,6 +127,11 @@ dedicated config or explicit overrides supported by the current configuration
 composer.
 
 ## Evaluate and export
+
+When both first-failure and full-trajectory metrics are needed, run each policy/actuator pair once through the reference end.
+Record the first failure, score the prefix separately, and retain per-frame errors for both views.
+Compare candidates on matching reference frames through the earlier failure.
+Keep evaluation coverage separate from motion completion and success; a failure on the last frame remains a failure.
 
 For boxing, resolve the participant training documentation separately from
 motion-tracker training. Keep reference-only representation learning,
@@ -118,7 +193,17 @@ terminates and resets such trials, count them separately, prevent terminal
 bootstrapping and discriminator contamination, and exclude them from behavioral
 acceptance. Do not turn invalid samples into successful hits or zero-cost steps.
 
+Changes to reset curricula alter collected reward populations.
+Compare complete-clip evaluation under identical initial states.
+Distinguish critic values from a sampler's bin-return estimates.
+Save visit memory, cumulative sampling effort, current weights, partial return windows and reset boundaries.
+Test concurrent visits to one bin and timeout/termination precedence.
+Verify that checkpoint restoration preserves the next reset draw under the restored RNG.
+
 Do not judge a policy from training reward alone.
+Independent reward replay must preserve reference precision, original batch shape and exact scored state.
+Record native reward components and failure margins when reconstruction can change floating-point labels.
+Keep full-clip survival and dense reward distinct; a failure on the final planned frame still rejects that clip.
 
 1. Resolve the evaluator and export contract associated with the selected
    training config rather than assuming a script or flag name.
@@ -144,3 +229,6 @@ Keep explicit physical tolerances, invalid-output checks and frozen-tensor ident
 Report the resolved config, datasets, checkpoint lineage, command, topology,
 outputs, evaluation coverage, exported artifact, and unperformed gates. Never
 claim real-robot success from training or simulation evidence.
+
+For differentiable geometry, test identity and near-zero Jacobians and perfect-prediction losses.
+An inactive branch can leak undefined derivatives through a zero loss or mask.

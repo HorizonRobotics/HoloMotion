@@ -1,5 +1,7 @@
 # Modular Unitree G1 assets
 
+English | [简体中文](README.zh-CN.md)
+
 - `g1_urdf_composer.py`: select body, head, and hand and compose a
   29-DOF URDF/MJCF pair.
 - `components/`: 5 body, 2 head, and 6 non-empty hand descriptions, including

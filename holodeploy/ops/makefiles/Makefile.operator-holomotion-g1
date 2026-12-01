@@ -1,0 +1,16 @@
+# Deployment: brain VR operator (PICO + HoloRetarget) -> controller HoloMotion -> robot G1 (Orin JP5 PC2).
+# Install once on the Orin, in the deployment base (next to `current`):
+#   cd ~/ws/holodeploy && cp current/ops/makefiles/Makefile.operator-holomotion-g1 Makefile
+# Modules come from the active payload (ops/makefiles/*.mk); docs/controller/orin_jp5_deploy.md.
+HOLODEPLOY_HOME := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+MK := $(HOLODEPLOY_HOME)/current/ops/makefiles
+ifeq ($(wildcard $(MK)/common.mk),)
+$(error no ops/makefiles in $(HOLODEPLOY_HOME)/current: sync a payload with ops/makefiles first)
+endif
+HOLODEPLOY_HELP := \
+  'make prepare | policy-check | retarget-check | status | version' \
+  'make run: body VR; make record: body VR + runtime state episodes (no hands/cameras/MCAP collector)' \
+  'Both require interactive START and preflight; prepare MODE=run|record (default run)' \
+  'make start: compatibility alias for make run' \
+  'make stop: only the owned session; put the robot into a safe state first'
+include $(MK)/common.mk $(MK)/orin-jp5.mk

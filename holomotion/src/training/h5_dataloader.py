@@ -46,20 +46,21 @@ otherwise; tensor shapes are noted explicitly in type annotations.
 """
 
 from __future__ import annotations
-
 import hashlib
 import json
 import math
 import os
 import re
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from functools import partial
 from pathlib import Path
 from typing import (
     Any,
+    Callable,
     Dict,
     Iterator,
     List,
@@ -73,12 +74,13 @@ import h5py
 import numpy as np
 import torch
 import torch.multiprocessing as mp
-from torch.utils.data import DataLoader, Dataset, DistributedSampler, Sampler
 from loguru import logger
 from tabulate import tabulate
+from torch.utils.data import DataLoader, Dataset, DistributedSampler, Sampler
 from tqdm import tqdm
 
-from holomotion.src.utils import torch_utils
+from holomotion.src.training.background_io import lower_background_io_priority
+from holomotion.src.training.h5_manifest import iter_clips
 from holomotion.src.training.reference_fk import TrainingReferenceFK
 from holomotion.src.training.source_adaptive_sampling import (
     FixedSourceWeights,
@@ -86,14 +88,20 @@ from holomotion.src.training.source_adaptive_sampling import (
     SourceAdaptiveInfiniteSampler,
     SourceAdaptiveWeights,
 )
+from holomotion.src.utils import torch_utils
 
 Tensor = torch.Tensor
 
 
-def _cpu_only_dataloader_worker_init_fn(worker_id: int) -> None:
+def _cpu_only_dataloader_worker_init_fn(
+    worker_id: int, *, background_io: bool = False
+) -> None:
     """Keep cache workers lightweight without mutating CUDA visibility."""
     del worker_id
     torch.set_num_threads(1)
+    if background_io:
+        state = lower_background_io_priority(allow_process_main=True)
+        torch.utils.data.get_worker_info().dataset._background_io_state = state
 
 
 def _allocate_batch_counts(
@@ -1041,6 +1049,45 @@ class ClipBatch:
     raw_motion_keys: List[str]
     window_indices: Tensor
     max_frame_length: int
+    # Present only for opt-in packed batches: [clips + 1] frame boundaries.
+    frame_offsets: Optional[Tensor] = None
+
+    def gather(self, name, clips, frames):
+        if self.frame_offsets is not None:
+            return self.tensors[name][self.frame_offsets[clips] + frames]
+        return self.tensors[name][clips, frames]
+
+    @staticmethod
+    def collate_packed(samples: List[MotionClipSample]) -> "ClipBatch":
+        """Concatenate complete clips without longest-clip padding."""
+        if not samples:
+            raise ValueError("Cannot pack an empty motion batch")
+        names = set(samples[0].tensors)
+        for sample in samples:
+            if sample.length <= 0 or set(sample.tensors) != names:
+                raise ValueError("Packed clips require matching tensor fields")
+            if any(
+                t.shape[0] != sample.length for t in sample.tensors.values()
+            ):
+                raise ValueError(
+                    "Packed tensor length differs from clip metadata"
+                )
+        lengths = torch.tensor([s.length for s in samples], dtype=torch.long)
+        return ClipBatch(
+            tensors={
+                name: torch.cat([s.tensors[name] for s in samples])
+                for name in names
+            },
+            lengths=lengths,
+            motion_keys=[s.motion_key for s in samples],
+            raw_motion_keys=[s.raw_motion_key for s in samples],
+            window_indices=torch.tensor(
+                [s.window_index for s in samples], dtype=torch.long
+            ),
+            max_frame_length=int(lengths.max()),
+            frame_offsets=torch.cat((torch.zeros(1, dtype=torch.long),
+                                     lengths.cumsum(0))),
+        )
 
     @staticmethod
     def collate_fn(samples: List[MotionClipSample]) -> "ClipBatch":
@@ -1179,7 +1226,7 @@ class Hdf5RootDofDataset(Dataset[MotionClipSample]):
 
             root = os.path.dirname(mp)
             shards_local = list(manifest.get("hdf5_shards", []))
-            clips_local = manifest.get("clips", {})
+            clips_local = iter_clips(manifest, Path(root))
             dataset_id = _manifest_dataset_id(manifest, mp)
 
             shard_offset = len(self.shards)
@@ -1192,7 +1239,7 @@ class Hdf5RootDofDataset(Dataset[MotionClipSample]):
                     )
                 self._shard_paths.append(os.path.join(root, rel))
 
-            for key, meta in clips_local.items():
+            for key, meta in clips_local:
                 if key in self.clips:
                     raise ValueError(
                         f"Duplicate motion clip key '{key}' found in multiple "
@@ -1358,6 +1405,13 @@ class Hdf5RootDofDataset(Dataset[MotionClipSample]):
         arrays[f"{prefix}root_ang_vel"] = arrays[body_ang_vel_key][:, 0, :]
 
     def __getitem__(self, index: int) -> MotionClipSample:
+        gate = getattr(self, "_background_resource_gate", None)
+        if gate is None:
+            return self._read_window(index)
+        with gate.unit():
+            return self._read_window(index)
+
+    def _read_window(self, index: int) -> MotionClipSample:
         window = self.windows[index]
         shard_handle = self._get_shard_handle(window.shard_index)
         start, end = window.start, window.start + window.length
@@ -1408,6 +1462,10 @@ class Hdf5RootDofDataset(Dataset[MotionClipSample]):
 
         self._derive_root_state_tensors(arrays, prefix="ref_")
 
+        read_mask = getattr(self, "_source_read_mask", None)
+        if read_mask is not None:
+            # Shared byte writes are idempotent; duplicate reads only store 1.
+            read_mask[index] = 1
         if self._progress_counter is not None:
             with self._progress_counter.get_lock():
                 self._progress_counter.value += 1
@@ -1460,6 +1518,11 @@ class Hdf5RootDofDataset(Dataset[MotionClipSample]):
             old_handle.close()
         self._file_handles[shard_index] = handle
         return handle
+
+    def __getstate__(self):
+        # A caller may read the bootstrap clip before spawning workers.
+        # HDF5 handles stay owned by the reading process, never by pickle.
+        return dict(self.__dict__, _file_handles=OrderedDict())
 
     def close(self) -> None:
         logger.info("Clearing HDF5 file handles ...")
@@ -1660,6 +1723,8 @@ def _cache_collate_fn(
     mode: str,
     batch_size: int,
     excluded_tensor_names: Optional[Sequence[str]] = None,
+    packed: bool = False,
+    post_collate: Optional[Callable[[ClipBatch], ClipBatch]] = None,
 ) -> ClipBatch:
     """Collate function for motion cache DataLoader (supports validation padding)."""
     if excluded_tensor_names:
@@ -1674,8 +1739,19 @@ def _cache_collate_fn(
         padded = list(samples)
         for i in idx.tolist():
             padded.append(samples[i])
-        return ClipBatch.collate_fn(padded)
-    return ClipBatch.collate_fn(samples)
+        batch = ClipBatch.collate_fn(padded)
+    else:
+        batch = (
+            ClipBatch.collate_packed(samples)
+            if packed else ClipBatch.collate_fn(samples)
+        )
+    if post_collate is not None:
+        batch = post_collate(batch)
+        if not isinstance(batch, ClipBatch):
+            raise TypeError(
+                "CPU post-collate transform must return a ClipBatch"
+            )
+    return batch
 
 
 class InfiniteDistributedSampler(DistributedSampler):
@@ -1695,16 +1771,29 @@ class InfiniteRandomSampler(Sampler[int]):
 
     def __init__(self, data_source: Dataset, seed: int = 0) -> None:
         self.data_source = data_source
-        self.seed = int(seed)
+        self.seed = int(getattr(data_source, "_async_checkpoint_seed", seed))
         self.epoch = 0
 
     def __iter__(self):
+        from itertools import islice
+
+        offset = getattr(self.data_source, "_async_checkpoint_offset", 0)
+        if type(offset) is not int or offset < 0:
+            raise ValueError("Invalid async source resume position")
+        groups = getattr(self.data_source, "_async_reference_groups", ())
+        if groups:
+            from holomotion.src.algo.supermimic.reference_group_loading import grouped_permutations
+            yield from islice(grouped_permutations(groups, self.seed), offset, None)
+            return
         # Yield infinite permutations of indices
         while True:
             g = torch.Generator()
             g.manual_seed(self.seed + self.epoch)
             perm = torch.randperm(len(self.data_source), generator=g)
             for idx in perm.tolist():
+                if offset:
+                    offset -= 1
+                    continue
                 yield int(idx)
             self.epoch += 1
 
@@ -2364,7 +2453,7 @@ class Hdf5MotionDataset(Dataset[MotionClipSample]):
 
             root = os.path.dirname(mp)
             shards_local = list(manifest.get("hdf5_shards", []))
-            clips_local = manifest.get("clips", {})
+            clips_local = iter_clips(manifest, Path(root))
             dataset_id = _manifest_dataset_id(manifest, mp)
 
             shard_offset = len(self.shards)
@@ -2377,7 +2466,7 @@ class Hdf5MotionDataset(Dataset[MotionClipSample]):
                     )
                 self._shard_paths.append(os.path.join(root, rel))
 
-            for key, meta in clips_local.items():
+            for key, meta in clips_local:
                 if key in self.clips:
                     raise ValueError(
                         f"Duplicate motion clip key '{key}' found in multiple "
@@ -2556,12 +2645,91 @@ class Hdf5MotionDataset(Dataset[MotionClipSample]):
         self._file_handles[shard_index] = handle
         return handle
 
+    def __getstate__(self):
+        return dict(self.__dict__, _file_handles=OrderedDict())
+
     def close(self) -> None:
         """Close all open HDF5 shard handles for this dataset."""
         for handle in self._file_handles.values():
             if handle.id:
                 handle.close()
         self._file_handles.clear()
+
+
+class _ContinuingBatchSampler(Sampler[list[int]]):
+    """Continue the same batch iterator after caller-side bootstrap."""
+
+    def __init__(self, batches):
+        self.batches, self.iterator = batches, iter(batches)
+
+    def __iter__(self):
+        return self.iterator
+
+    def __len__(self):
+        return len(self.batches)
+
+
+class _InitialBatchSampler(Sampler[list[int]]):
+    """Keep source order, but expose a smaller first training batch."""
+
+    def __init__(self, sampler, first_size, batch_size):
+        self.sampler = sampler
+        self.first_size = first_size
+        self.batch_size = batch_size
+
+    def __iter__(self):
+        batch = []
+        size = self.first_size
+        for index in self.sampler:
+            batch.append(index)
+            if len(batch) == size:
+                yield batch
+                batch = []
+                size = self.batch_size
+        if batch:
+            yield batch
+
+    def __len__(self):
+        n = len(self.sampler)
+        return (
+            0
+            if not n
+            else 1 + math.ceil(max(0, n - self.first_size) / self.batch_size)
+        )
+
+
+class _FrameBudgetBatchSampler(Sampler[list[int]]):
+    """Preserve source order and whole clips within a bounded frame budget.
+
+    A singleton first batch can start the consumer immediately. Remaining
+    batches stop at either the real-frame budget or the clip-count bound;
+    no source index is skipped, truncated or permanently excluded.
+    """
+
+    def __init__(self, sampler, windows, frame_budget, max_clips, first_size):
+        if frame_budget < max(w.length for w in windows):
+            raise ValueError(
+                "Frame budget must fit every complete source clip"
+            )
+        self.sampler, self.windows = sampler, windows
+        self.frame_budget, self.max_clips = frame_budget, max_clips
+        self.first_size = first_size
+
+    def __iter__(self):
+        batch, frames = [], 0
+        limit = self.first_size or self.max_clips
+        for index in self.sampler:
+            length = self.windows[index].length
+            if batch and frames + length > self.frame_budget:
+                yield batch
+                batch, frames, limit = [], 0, self.max_clips
+            batch.append(index)
+            frames += length
+            if len(batch) == limit:
+                yield batch
+                batch, frames, limit = [], 0, self.max_clips
+        if batch:
+            yield batch
 
 
 class MotionClipBatchCache:
@@ -2644,11 +2812,77 @@ class MotionClipBatchCache:
         batch_progress_bar: bool = False,
         seed: Optional[int] = None,
         loader_timeout: float = 0.0,
+        asynchronous_refill: bool = False,
+        initial_batch_size: Optional[int] = None,
+        packed_batches: bool = False,
+        frame_budget: Optional[int] = None,
+        bootstrap_on_caller: bool = False,
+        initial_prepared_batch=None,
+        bootstrap_refill_batches: int = 0,
+        post_collate: Optional[Callable[[ClipBatch], ClipBatch]] = None,
+        background_io: bool = False,
     ) -> None:
         if batch_size <= 0:
             raise ValueError("batch_size must be positive")
         if float(loader_timeout) < 0.0:
             raise ValueError("loader_timeout must be >= 0")
+
+        if initial_batch_size is not None and (
+            not asynchronous_refill
+            or type(initial_batch_size) is not int
+            or not 1 <= initial_batch_size <= batch_size
+        ):
+            raise ValueError(
+                "initial_batch_size requires asynchronous refill "
+                "and 1 <= size <= batch_size"
+            )
+        if asynchronous_refill and stage_on_swap_only:
+            raise ValueError(
+                "Asynchronous refill stages before promotion, not on swap"
+            )
+        if type(bootstrap_on_caller) is not bool or (
+            bootstrap_on_caller and (
+                not asynchronous_refill or initial_batch_size != 1
+                or pin_memory
+            )
+        ):
+            raise ValueError(
+                "bootstrap_on_caller requires an unpinned asynchronous "
+                "CPU cache with initial_batch_size=1"
+            )
+        self._asynchronous_refill = bool(asynchronous_refill)
+        self._initial_batch_size = initial_batch_size
+        if (
+            type(bootstrap_refill_batches) is not int
+            or bootstrap_refill_batches < 0
+        ):
+            raise ValueError("Expected a nonnegative bootstrap refill count")
+        if bootstrap_refill_batches and not bootstrap_on_caller:
+            raise ValueError("Direct startup refill requires bootstrap_on_caller")
+        self._bootstrap_refill_batches = bootstrap_refill_batches
+        self._bootstrap_on_caller = bootstrap_on_caller
+        if initial_prepared_batch is not None and not bootstrap_on_caller:
+            raise ValueError("Prepared bootstrap requires caller bootstrap")
+        self._initial_prepared_batch = initial_prepared_batch
+        if type(background_io) is not bool:
+            raise ValueError("background_io must be a boolean")
+        self._background_io = background_io
+        self._owner_thread = threading.get_native_id()
+        self._refill_priority = None
+        self._bootstrap_batches = None
+        if frame_budget is not None and (
+            type(frame_budget) is not int or frame_budget <= 0
+            or not asynchronous_refill or not packed_batches
+        ):
+            raise ValueError(
+                "frame_budget requires positive packed asynchronous batches"
+            )
+        self._packed_batches = bool(packed_batches)
+        self._frame_budget = frame_budget
+        self._refill_executor = None
+        self._refill_future = None
+        self._current_source = None
+        self._async_readiness_misses = 0
 
         self._datasets = {
             "train": train_dataset,
@@ -2659,6 +2893,16 @@ class MotionClipBatchCache:
             int(seed) if seed is not None else int(time.time_ns() & 0x7FFFFFFF)
         )
         self._stage_device = self._normalize_stage_device(stage_device)
+        if post_collate is not None and (
+            not callable(post_collate) or self._stage_device is not None
+            or pin_memory
+        ):
+            raise ValueError(
+                "post_collate requires a callable, unpinned CPU cache"
+            )
+        self._post_collate = post_collate
+        if bootstrap_on_caller and self._stage_device is not None:
+            raise ValueError("bootstrap_on_caller requires a CPU cache")
         self._sampler_rank = int(sampler_rank)
         self._sampler_world_size = int(max(1, sampler_world_size))
         self._batch_size = int(batch_size)
@@ -2747,6 +2991,22 @@ class MotionClipBatchCache:
     @property
     def current_batch(self) -> ClipBatch:
         assert self._current_batch is not None
+        if (
+            getattr(self, "_asynchronous_refill", False)
+            and self._stage_device is not None
+        ):
+            stream = torch.cuda.current_stream(self._stage_device)
+            # Copy-stream allocations must survive later consumer-stream work.
+            batch = self._current_batch
+            for tensor in (
+                *batch.tensors.values(),
+                batch.lengths,
+                batch.window_indices,
+                *(() if batch.frame_offsets is None
+                  else (batch.frame_offsets,)),
+            ):
+                if tensor.is_cuda:
+                    tensor.record_stream(stream)
         return self._current_batch
 
     @property
@@ -2786,7 +3046,90 @@ class MotionClipBatchCache:
             self._build_dataloader()
             self._prime_buffers()
 
+    def try_advance(self) -> bool:
+        """Promote a ready batch; keep current data when I/O or copies lag.
+
+        No request is skipped or redrawn. Callers must retain old reference
+        storage until live trajectories and replay stop referring to it.
+        This interface does not authorize overwriting their allocations.
+        """
+        if not self._asynchronous_refill:
+            raise RuntimeError("try_advance requires asynchronous_refill=True")
+        future = self._refill_future
+        if future is None:
+            raise RuntimeError("Asynchronous cache is closed")
+        if not future.done():
+            self._async_readiness_misses += 1
+            return False
+        batch, event, source = future.result()
+        if event is not None and not event.query():
+            self._async_readiness_misses += 1
+            return False
+        self._current_batch = batch
+        self._current_ready_event = event
+        self._current_source = source
+        self._swap_index += 1
+        self._refill_future = self._refill_executor.submit(
+            self._prepare_refill
+        )
+        return True
+
+    def asynchronous_status(self) -> dict:
+        """Observe pending I/O without synchronizing a CUDA stream."""
+        future = self._refill_future
+        return dict(
+            enabled=self._asynchronous_refill,
+            current_clips=self.clip_count,
+            completed_promotions=self._swap_index,
+            not_ready_polls=self._async_readiness_misses,
+            loader_result_ready=future is not None and future.done(),
+            refill_priority=self._refill_priority,
+        )
+
+    def _prepare_refill(self):
+        if (self._background_io and self._refill_priority is None
+                and threading.get_native_id() != self._owner_thread):
+            self._refill_priority = lower_background_io_priority()
+            self._datasets[self._mode]._background_io_state = (
+                self._refill_priority
+            )
+        if self._bootstrap_on_caller:
+            with torch.device("cpu"):
+                source = self._load_next_batch()
+        else:
+            source = self._load_next_batch()
+        batch = self._stage_batch(source, record_event=True)
+        event = self._pending_ready_event
+        self._pending_ready_event = None
+        # Keep pinned producer allocations alive until their copy completes.
+        return batch, event, source
+
+    def _stop_refill(self):
+        executor = getattr(self, "_refill_executor", None)
+        future = getattr(self, "_refill_future", None)
+        if executor is not None:
+            # Lifecycle operations may wait; training polls never do.
+            if future is not None:
+                future.cancel()
+            executor.shutdown(wait=True, cancel_futures=True)
+            if future is not None and not future.cancelled():
+                error = future.exception()
+                if error is None:
+                    _, event, _ = future.result()
+                    if event is not None:
+                        event.synchronize()
+        event = getattr(self, "_current_ready_event", None)
+        if getattr(self, "_asynchronous_refill", False) and event is not None:
+            event.synchronize()
+        self._refill_executor = None
+        self._refill_future = None
+        self._current_source = None
+
     def advance(self) -> None:
+        if self._asynchronous_refill:
+            raise RuntimeError(
+                "Use try_advance for a nonblocking asynchronous cache"
+            )
         if self._stage_on_swap_only:
             if self._next_batch is None:
                 self._next_batch = self._fetch_next_batch()
@@ -3439,8 +3782,9 @@ class MotionClipBatchCache:
             frame_indices=frame_indices,
             n_future_frames=n_future_frames,
         )
-        tensor = batch.tensors[tensor_name]
-        return tensor[selected_clips[:, None], gather_timesteps, ...]
+        return batch.gather(
+            tensor_name, selected_clips[:, None], gather_timesteps
+        )
 
     def gather_tensor_offsets(
         self,
@@ -3486,7 +3830,7 @@ class MotionClipBatchCache:
         safe = torch.minimum(
             requested.clamp(min=0), (lengths - 1).clamp(min=0)[:, None]
         )
-        values = batch.tensors[tensor_name][selected[:, None], safe, ...]
+        values = batch.gather(tensor_name, selected[:, None], safe)
         return values, valid
 
     def lengths_for_indices(self, clip_indices: Tensor) -> Tensor:
@@ -3507,6 +3851,36 @@ class MotionClipBatchCache:
         return base_indices.index_select(0, clip_indices.long())
 
     def _prime_buffers(self) -> None:
+        if self._asynchronous_refill:
+            if self._bootstrap_batches is not None:
+                # No DataLoader iterator/workers yet. Consume exactly its
+                # first batch; the background loader resumes this iterator.
+                with torch.device("cpu"):
+                    indices = next(iter(self._bootstrap_batches))
+                    dataset = self._datasets[self._mode]
+                    source = self._initial_prepared_batch
+                    self._initial_prepared_batch = None
+                    if source is None:
+                        source = self._dataloader.collate_fn(
+                            [dataset[index] for index in indices]
+                        )
+                    elif source.window_indices.tolist() != indices:
+                        raise ValueError(
+                            "Prepared bootstrap changed source order"
+                        )
+                batch, event = source, None
+            else:
+                batch, event, source = self._prepare_refill()
+            self._current_batch = batch
+            self._current_ready_event = event
+            self._current_source = source
+            if event is not None:
+                torch.cuda.current_stream(self._stage_device).wait_event(event)
+            self._refill_executor = ThreadPoolExecutor(max_workers=1)
+            self._refill_future = self._refill_executor.submit(
+                self._prepare_refill
+            )
+            return
         if self._stage_on_swap_only:
             # Prefetch on CPU; stage to GPU only for current batch.
             cpu_current = self._fetch_next_batch()
@@ -3550,6 +3924,16 @@ class MotionClipBatchCache:
         return staged
 
     def _load_next_batch(self) -> ClipBatch:
+        # The refill thread serves the initial group pages while DataLoader
+        # startup would otherwise block reset. Workers resume the same sampler.
+        if (
+            self._bootstrap_batches is not None
+            and self._iterator is None
+            and self._swap_index < self._bootstrap_refill_batches
+        ):
+            indices = next(iter(self._bootstrap_batches))
+            dataset = self._datasets[self._mode]
+            return self._dataloader.collate_fn([dataset[i] for i in indices])
         if self._should_use_batch_progress():
             return self._load_next_batch_with_progress()
         return self._load_next_batch_raw()
@@ -3627,6 +4011,11 @@ class MotionClipBatchCache:
         window_indices = batch.window_indices.to(
             self._stage_device, non_blocking=non_blocking
         )
+        offsets = (
+            None if batch.frame_offsets is None else batch.frame_offsets.to(
+                self._stage_device, non_blocking=non_blocking
+            )
+        )
         staged = ClipBatch(
             tensors=tensors,
             lengths=lengths,
@@ -3636,6 +4025,7 @@ class MotionClipBatchCache:
             ),
             window_indices=window_indices,
             max_frame_length=batch.max_frame_length,
+            frame_offsets=offsets,
         )
         return staged
 
@@ -3683,6 +4073,12 @@ class MotionClipBatchCache:
                 window_indices = batch.window_indices.to(
                     self._stage_device, non_blocking=True
                 )
+                offsets = (
+                    None if batch.frame_offsets is None
+                    else batch.frame_offsets.to(
+                        self._stage_device, non_blocking=True
+                    )
+                )
             if record_event:
                 ev = torch.cuda.Event()
                 ev.record(self._copy_stream)
@@ -3697,6 +4093,12 @@ class MotionClipBatchCache:
             window_indices = batch.window_indices.to(
                 self._stage_device, non_blocking=True
             )
+            offsets = (
+                None if batch.frame_offsets is None
+                else batch.frame_offsets.to(
+                    self._stage_device, non_blocking=True
+                )
+            )
 
         return ClipBatch(
             tensors=tensors,
@@ -3707,6 +4109,7 @@ class MotionClipBatchCache:
             ),
             window_indices=window_indices,
             max_frame_length=batch.max_frame_length,
+            frame_offsets=offsets,
         )
 
     def _build_iterator(
@@ -3721,6 +4124,8 @@ class MotionClipBatchCache:
         return iter(self._dataloader)
 
     def _build_dataloader(self) -> None:
+        self._stop_refill()
+        self._close_iterator()
         dataset = self._datasets[self._mode]
         dataset.set_progress_counter(self._batch_progress_counter)
 
@@ -3824,6 +4229,8 @@ class MotionClipBatchCache:
             mode=self._mode,
             batch_size=self._batch_size,
             excluded_tensor_names=self._excluded_tensor_names,
+            packed=self._packed_batches,
+            post_collate=self._post_collate,
         )
 
         mp_ctx = None
@@ -3833,25 +4240,68 @@ class MotionClipBatchCache:
         worker_init_fn = None
         if (
             self._num_workers > 0
-            and self._stage_device is not None
-            and self._stage_device.type == "cuda"
+            and (self._background_io or (
+                self._stage_device is not None
+                and self._stage_device.type == "cuda"
+            ))
         ):
-            worker_init_fn = _cpu_only_dataloader_worker_init_fn
+            worker_init_fn = partial(
+                _cpu_only_dataloader_worker_init_fn,
+                background_io=self._background_io,
+            )
 
-        self._dataloader = DataLoader(
-            dataset,
+        batch_options = dict(
             batch_size=effective_batch_size,
             sampler=self._sampler,
             shuffle=(self._sampler is None and self._mode != "val"),
+            drop_last=False,
+        )
+        if self._frame_budget is not None:
+            if self._mode != "train":
+                raise ValueError("Frame-budgeted cache is a training source")
+            batch_options = dict(
+                batch_sampler=_FrameBudgetBatchSampler(
+                    self._sampler,
+                    dataset.windows,
+                    self._frame_budget,
+                    effective_batch_size,
+                    self._initial_batch_size,
+                )
+            )
+        elif self._initial_batch_size is not None and self._mode == "train":
+            batch_options = dict(
+                batch_sampler=_InitialBatchSampler(
+                    self._sampler,
+                    min(self._initial_batch_size, effective_batch_size),
+                    effective_batch_size,
+                )
+            )
+        loader_options = {}
+        self._bootstrap_batches = None
+        if self._bootstrap_on_caller and self._mode == "train":
+            self._bootstrap_batches = _ContinuingBatchSampler(
+                batch_options["batch_sampler"]
+            )
+            batch_options = dict(batch_sampler=self._bootstrap_batches)
+            # DataLoader normally consumes one CPU RNG draw on iter(loader).
+            # Reserve that exact draw now; background worker setup uses a
+            # private copy, so it cannot perturb the live training RNG.
+            generator = torch.Generator(device="cpu")
+            generator.set_state(torch.get_rng_state())
+            torch.empty((), dtype=torch.int64, device="cpu").random_()
+            loader_options["generator"] = generator
+        self._dataloader = DataLoader(
+            dataset,
+            **batch_options,
             num_workers=self._num_workers,
             prefetch_factor=pf,
             pin_memory=self._pin_memory,
             timeout=self._loader_timeout_seconds(),
             persistent_workers=pw,
             collate_fn=collate,
-            drop_last=False,
             multiprocessing_context=mp_ctx,
             worker_init_fn=worker_init_fn,
+            **loader_options,
         )
         self._iterator = None
         self._current_batch = None
@@ -3873,15 +4323,27 @@ class MotionClipBatchCache:
             self._effective_batch_size = int(effective_batch_size)
             self._num_batches = 2**31  # effectively infinite for logging
 
+    def _close_iterator(self) -> None:
+        iterator = getattr(self, "_iterator", None)
+        shutdown = getattr(iterator, "_shutdown_workers", None)
+        if shutdown is not None:
+            # Finish worker joins at the explicit lifecycle boundary. Dropping
+            # cyclic iterator references can otherwise defer __del__ to an
+            # unrelated preparation thread during later garbage collection.
+            shutdown()
+        self._iterator = None
+
     def close(self) -> None:
         """Release DataLoader workers and close underlying HDF5 datasets."""
         datasets = self.__dict__.get("_datasets")
         if datasets is None:
             return
-        self._iterator = None
+        self._stop_refill()
+        self._close_iterator()
         self._current_batch = None
         self._next_batch = None
         self._dataloader = None
+        self._bootstrap_batches = None
         self._copy_stream = None
         self._pending_ready_event = None
         self._current_ready_event = None

@@ -1,0 +1,76 @@
+# Unitree G1 29-DoF (rev 1.0 waist), no payload.
+# Joint order == Unitree hg motor order == MuJoCo actuator order.
+name: unitree_g1_29dof
+family: unitree_g1
+
+transport:
+  kind: unitree_hg            # HAL registry key used on the real robot
+  network_interface: eth0     # DDS NIC facing the robot
+  domain_id: 0
+  lowstate_topic: rt/lowstate
+  lowcmd_topic: rt/lowcmd
+  num_motors: 35              # hg LowCmd motor array length
+  mode_pr: 0                  # 0 = pitch/roll ankle mode (PR)
+  command_hz: 500             # lowcmd publish rate (latest target is re-sent)
+  release_motion_mode: true   # ask MotionSwitcher to release sport/ai mode before control
+  check_lowstate_crc: true    # SONIC's DDS simulator leaves CRC empty -> false there
+
+sim:
+  kind: mujoco
+  # Same scene SONIC uses for sim2sim (joint armature/damping/friction, Dex3 hands).
+  mjcf: assets/robots/unitree_g1/mjcf/scene_43dof.xml
+  timestep: 0.002
+  base_body: pelvis
+  # Actuators not in the joint table (e.g. Dex3 fingers) are PD-held at this pose.
+  extra_actuator_kp: 5.0
+  extra_actuator_kd: 0.2
+  init_base_pos: [0.0, 0.0, 0.793]
+  # Motors in the MJCF are torque motors; the sim applies the same PD law as the
+  # motor drivers at physics rate and clips with `effort`.
+
+safety:
+  max_tilt_rad: 1.0               # |angle between body z and world z| -> damping
+  lowstate_timeout_s: 0.1         # stale proprioception -> damping
+  command_timeout_s: 0.25         # controller stops producing targets -> hold/damping
+  # Per-tick target step clamp: OFF by default (decision 2026-09-29: at 0.35 it clipped
+  # SONIC on 34 % of ticks in sim, i.e. it changed the policy's behaviour). Re-enable
+  # per group, e.g. {legs: 0.5, waist: 0.5, arms: 0.3}; the threshold is decided from the
+  # would-clip statistics of the first real SONIC runs (step_stats_threshold_rad).
+  max_target_step_rad: null
+  position_limit_margin: 0.0      # shrink q_min/q_max by this margin before clamping
+  stand_duration_s: 3.0           # interpolation time into the stand pose
+  estop_damping_s: 2.0            # damping duration before zero torque after e-stop
+
+hands:
+  kind: none
+
+joints:
+  - {name: left_hip_pitch_joint, motor: 0, q_min: -2.5307, q_max: 2.8798, dq_max: 32, effort: 88, stand_q: -0.312, stand_kp: 350, stand_kd: 5, damping_kd: 8.0}
+  - {name: left_hip_roll_joint, motor: 1, q_min: -0.5236, q_max: 2.9671, dq_max: 20, effort: 139, stand_q: 0.0, stand_kp: 200, stand_kd: 5, damping_kd: 8.0}
+  - {name: left_hip_yaw_joint, motor: 2, q_min: -2.7576, q_max: 2.7576, dq_max: 32, effort: 88, stand_q: 0.0, stand_kp: 200, stand_kd: 5, damping_kd: 8.0}
+  - {name: left_knee_joint, motor: 3, q_min: -0.087267, q_max: 2.8798, dq_max: 20, effort: 139, stand_q: 0.669, stand_kp: 300, stand_kd: 10, damping_kd: 8.0}
+  - {name: left_ankle_pitch_joint, motor: 4, q_min: -0.87267, q_max: 0.5236, dq_max: 30, effort: 50, stand_q: -0.363, stand_kp: 300, stand_kd: 5, damping_kd: 8.0}
+  - {name: left_ankle_roll_joint, motor: 5, q_min: -0.2618, q_max: 0.2618, dq_max: 30, effort: 50, stand_q: 0.0, stand_kp: 150, stand_kd: 5, damping_kd: 8.0}
+  - {name: right_hip_pitch_joint, motor: 6, q_min: -2.5307, q_max: 2.8798, dq_max: 32, effort: 88, stand_q: -0.312, stand_kp: 350, stand_kd: 5, damping_kd: 8.0}
+  - {name: right_hip_roll_joint, motor: 7, q_min: -2.9671, q_max: 0.5236, dq_max: 20, effort: 139, stand_q: 0.0, stand_kp: 200, stand_kd: 5, damping_kd: 8.0}
+  - {name: right_hip_yaw_joint, motor: 8, q_min: -2.7576, q_max: 2.7576, dq_max: 32, effort: 88, stand_q: 0.0, stand_kp: 200, stand_kd: 5, damping_kd: 8.0}
+  - {name: right_knee_joint, motor: 9, q_min: -0.087267, q_max: 2.8798, dq_max: 20, effort: 139, stand_q: 0.669, stand_kp: 300, stand_kd: 10, damping_kd: 8.0}
+  - {name: right_ankle_pitch_joint, motor: 10, q_min: -0.87267, q_max: 0.5236, dq_max: 30, effort: 50, stand_q: -0.363, stand_kp: 300, stand_kd: 5, damping_kd: 8.0}
+  - {name: right_ankle_roll_joint, motor: 11, q_min: -0.2618, q_max: 0.2618, dq_max: 30, effort: 50, stand_q: 0.0, stand_kp: 150, stand_kd: 5, damping_kd: 8.0}
+  - {name: waist_yaw_joint, motor: 12, q_min: -2.618, q_max: 2.618, dq_max: 32, effort: 88, stand_q: 0.0, stand_kp: 200, stand_kd: 5, damping_kd: 8.0}
+  - {name: waist_roll_joint, motor: 13, q_min: -0.52, q_max: 0.52, dq_max: 30, effort: 50, stand_q: 0.0, stand_kp: 200, stand_kd: 5, damping_kd: 8.0}
+  - {name: waist_pitch_joint, motor: 14, q_min: -0.52, q_max: 0.52, dq_max: 30, effort: 50, stand_q: 0.0, stand_kp: 200, stand_kd: 5, damping_kd: 8.0}
+  - {name: left_shoulder_pitch_joint, motor: 15, q_min: -3.0892, q_max: 2.6704, dq_max: 37, effort: 25, stand_q: 0.2, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: left_shoulder_roll_joint, motor: 16, q_min: -1.5882, q_max: 2.2515, dq_max: 37, effort: 25, stand_q: 0.2, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: left_shoulder_yaw_joint, motor: 17, q_min: -2.618, q_max: 2.618, dq_max: 37, effort: 25, stand_q: 0.0, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: left_elbow_joint, motor: 18, q_min: -1.0472, q_max: 2.0944, dq_max: 37, effort: 25, stand_q: 0.6, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: left_wrist_roll_joint, motor: 19, q_min: -1.97222, q_max: 1.97222, dq_max: 37, effort: 25, stand_q: 0.0, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: left_wrist_pitch_joint, motor: 20, q_min: -1.61443, q_max: 1.61443, dq_max: 22, effort: 5, stand_q: 0.0, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: left_wrist_yaw_joint, motor: 21, q_min: -1.61443, q_max: 1.61443, dq_max: 22, effort: 5, stand_q: 0.0, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: right_shoulder_pitch_joint, motor: 22, q_min: -3.0892, q_max: 2.6704, dq_max: 37, effort: 25, stand_q: 0.2, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: right_shoulder_roll_joint, motor: 23, q_min: -2.2515, q_max: 1.5882, dq_max: 37, effort: 25, stand_q: -0.2, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: right_shoulder_yaw_joint, motor: 24, q_min: -2.618, q_max: 2.618, dq_max: 37, effort: 25, stand_q: 0.0, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: right_elbow_joint, motor: 25, q_min: -1.0472, q_max: 2.0944, dq_max: 37, effort: 25, stand_q: 0.6, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: right_wrist_roll_joint, motor: 26, q_min: -1.97222, q_max: 1.97222, dq_max: 37, effort: 25, stand_q: 0.0, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: right_wrist_pitch_joint, motor: 27, q_min: -1.61443, q_max: 1.61443, dq_max: 22, effort: 5, stand_q: 0.0, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}
+  - {name: right_wrist_yaw_joint, motor: 28, q_min: -1.61443, q_max: 1.61443, dq_max: 22, effort: 5, stand_q: 0.0, stand_kp: 40, stand_kd: 3, damping_kd: 3.0}

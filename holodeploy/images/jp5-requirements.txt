@@ -1,0 +1,4 @@
+numpy==1.26.4
+PyYAML==6.0.2
+pyzmq==26.2.0
+msgpack==1.1.0

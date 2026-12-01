@@ -1,5 +1,7 @@
 # Motion Retargeting
 
+English | [简体中文](motion_retargeting.zh-CN.md)
+
 Complete [environment setup](environment_setup.md), including the licensed body
 models, and run from the repository root:
 
@@ -84,7 +86,7 @@ gravity, and local-frame velocity through the shared motion-tracking
 observation module.
 
 The output directory includes a `manifest.json` for these robot HDF5 shards.
-The v2.0 training recipe also requires `metadata.source_id` for every eligible
+The HoloMotion-2 training recipe also requires `metadata.source_id` for every eligible
 clip and matching source-sampling probabilities; retargeting preserves input
 metadata but does not assign those source labels for you. See
 [training data configuration](train_motion_tracking.md#11-configure-your-training-data).

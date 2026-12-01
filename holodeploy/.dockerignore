@@ -1,0 +1,12 @@
+.git
+.tools
+.venv*
+rust/target
+rust/third_party/unitree_sdk2
+models
+data
+holodeploy_data
+__pycache__
+**/__pycache__
+.pytest_cache
+.ruff_cache

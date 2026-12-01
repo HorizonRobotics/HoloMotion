@@ -1,0 +1,39 @@
+# Headless lockstep MuJoCo (robot with the 3.2 kg backpack payload): stand up,
+# activate HoloMotion v1.4.1 backpack (model_22000) tracking an offline clip.
+# Rust runtime only (the Python controller registry has no holomotion_motion):
+#   .venv/bin/python scripts/holomotion_make_clip.py            # stand.npz / arm_wave.npz
+#   HOLOMOTION_CLIP=~/holodeploy_data/holomotion_clips/arm_wave.npz \
+#     .venv/bin/holodeploy run configs/profiles/sim_holomotion_v141_backpack.yaml --backend rust --duration 30
+defaults:
+  robot: robots/unitree_g1_backpack.yaml
+  controller: controllers/holomotion_v141_backpack.yaml
+  sources.clip: sources/holomotion_clip.yaml
+hal:
+  kind: mujoco
+  realtime: ${HOLODEPLOY_REALTIME:-false}
+  viewer: ${HOLODEPLOY_VIEWER:-false}
+guard:
+  # stiff robot stand gains in STANDUP / HOLD (default `controller` = HoloMotion's
+  # waist kp 28.5: the backpack pulls waist pitch to -0.35 rad before activation and
+  # the first ACTIVE ticks see a 0.5 rad waist error; deployment_g1_backpack.md 9.5)
+  hold_gains: ${HOLODEPLOY_HOLD_GAINS:-stand}
+controller:
+  require_pinned_sha256: false   # sim: skip hashing 1.6 GB on every start
+  telemetry_obs: ${HOLOMOTION_TELEMETRY_OBS:-false}
+runtime:
+  control_hz: 50
+  verbose: true
+sources:
+  script:
+    kind: scripted
+    role: human
+    steps:
+      - {t: 0.2, events: [standup]}
+      - {t: 3.5, events: [activate, episode_start]}
+arbiter:
+  mode: teleop
+  human_priority: [clip, script]
+recording:
+  enabled: true
+  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes_sim_holomotion
+  task: ${HOLODEPLOY_TASK:-sim_holomotion_v141_backpack}

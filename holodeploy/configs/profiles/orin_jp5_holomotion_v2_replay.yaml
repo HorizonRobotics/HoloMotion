@@ -1,0 +1,41 @@
+# REAL ROBOT: Orin JP5 HoloMotion v2.0 replaying a recorded episode: `holodeploy replay <episode.mcap>`
+# publishes the recorded HoloRetarget output (/teleop/reference_qpos) on tcp://127.0.0.1:6002 in place of
+# the sidecar; the policy runs live (docs/teleop/holomotion_replay.md). Same guard, watchdog, pinned model,
+# activation gate and remote e-stop as the operator profile (orin_jp5_holomotion_v2_operator.yaml).
+#   start:  make run EPISODE=<mcap> with ops/makefiles/Makefile.replay-holomotion-g1 (HOLODEPLOY_BRAIN=replay:
+#           ops/orin_jp5_session.py selects this profile, retarget off; holodeploy replay starts with
+#           the policy)
+#   Remote: start = stand up, A = activate: blend-in, then the recording plays once, its last frame held;
+#           B = hold (the next A plays again from the start), L1 = damp, select or L2+R2 = e-stop.
+#   Headset (operator_xr `mode: buttons`, optional; the remote works without it): left stick
+#           click/release = stand up (PASSIVE/DAMPING/ESTOP) / play (HOLD) / in ACTIVE: smooth rewind
+#           to the first frame, then play (the robot stays ACTIVE: never `hold`, which ramps via STANDUP);
+#           right A = pause / resume the playback; both sticks held > 0.3 s = e-stop. The headset
+#           sends no motion command: its loss never blocks the remote or damps.
+#   holodeploy replay stopped -> no reference for 0.6 s -> the policy freezes in place.
+defaults:
+  - profiles/real_g1_holomotion_v2_clip.yaml
+  - profiles/operator_source.yaml
+sources:
+  clip: null
+  ref:
+    kind: zmq_reference
+    role: human
+    endpoint: tcp://127.0.0.1:6002   # = holodeploy replay --endpoint default (never a site override)
+    mode: connect                # holodeploy replay binds
+    topic: reference_qpos
+    fps: 50
+    stale_after_s: 0.6           # no new reference frame -> freeze
+    max_gap_fill: 5
+    blend_in_s: 1.0              # activation ramps from the measured pose (holodeploy replay --lead-in 1.5)
+  remote:
+    locomotion: false
+  operator:
+    mode: buttons                # controller buttons only: no frame, no activation gate
+    teleop_stream: {enabled: false}
+    blueprint: {enabled: false}  # the collection headset UI does not apply to a replay
+arbiter:
+  mode: teleop
+  human_priority: [ref, operator, remote]
+recording:
+  task: ${HOLODEPLOY_TASK:-holomotion_v2_replay}

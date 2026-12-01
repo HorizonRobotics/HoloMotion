@@ -1,0 +1,7 @@
+defaults:
+  controller.joystick: controllers/joystick_transformer.yaml
+  sources.remote: sources/unitree_remote_joystick.yaml
+announce:
+  phrases:
+    STAND: "进入摇杆控制模式"
+    HOLD_PREPARE: "正在回站"

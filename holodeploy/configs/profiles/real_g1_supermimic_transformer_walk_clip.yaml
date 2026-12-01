@@ -1,0 +1,3 @@
+defaults:
+  - profiles/real_g1_supermimic_transformer_clip.yaml
+  - profiles/supermimic_walk.yaml

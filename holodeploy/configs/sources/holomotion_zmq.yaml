@@ -1,0 +1,13 @@
+# Live HoloMotion v1.4.1 reference (`reference_qpos`, 50 Hz) over ZMQ -> 13-frame
+# reference windows for the holomotion_motion controller (docs/controller/holomotion_v141.md,
+# "Live reference over ZMQ"). Wire format = HoloMotion reference_transport.py.
+# Test publisher: scripts/holomotion_zmq_publish.py (replays a clip npz).
+kind: zmq_reference
+role: human
+# local reference node (planned, W2); HoloMotion's Orin policy publishes on tcp://*:6002
+endpoint: ${HOLOMOTION_ZMQ_ENDPOINT:-tcp://127.0.0.1:6002}
+mode: ${HOLOMOTION_ZMQ_MODE:-connect}   # connect | bind
+topic: reference_qpos
+fps: 50
+stale_after_s: 0.6     # HoloMotion max_data_age: no new frame -> reference_stale (freeze)
+max_gap_fill: 5        # lost frames <= 5 (100 ms) are filled with the last pose; more restarts the ring

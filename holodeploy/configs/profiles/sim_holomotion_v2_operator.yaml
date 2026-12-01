@@ -1,0 +1,25 @@
+defaults:
+  - profiles/sim_holomotion_v2.yaml
+  - profiles/operator_holomotion_v2.yaml
+controller:
+  require_pinned_sha256: true
+runtime:
+  pace_lockstep: true
+  activate_wait_s: 2.0
+  auto_record_on_activate: true
+sources:
+  operator:
+    session:
+      name: ${HD_ROBOT_NAME:-holodeploy-v2-sim}
+    blueprint:
+      collection: "off"
+  script:
+    kind: scripted
+    role: human
+    steps:
+      - {t: 0.2, events: [standup]}
+arbiter:
+  mode: teleop
+  human_priority: [operator, script]
+recording:
+  task: ${HOLODEPLOY_TASK:-sim_holomotion_v2_operator}

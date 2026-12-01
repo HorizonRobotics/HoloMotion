@@ -1,0 +1,29 @@
+# HoloMotion v1.4.1 motion-tracking policy, official release (no payload):
+# HoloMotion_motion_tracking_model_v1.4.1/exported/model_16200.onnx.
+# Observation / KV-cache / RoPE contract: docs/controller/holomotion_v141.md.
+# Weights are not committed: `make models` links them into models/ (HOLOMOTION_V141_DIR).
+kind: holomotion_motion
+name: holomotion_v141
+model: ${HOLOMOTION_V141_MODEL:-models/holomotion_v141/model_16200.onnx}
+sha256: ${HOLOMOTION_V141_SHA256:-2aabb53bd86b1860dd07b24d02710f4b988f9c201655becb45a2378604599ad7}
+# Trained without a backpack; also allowed on the backpack robot for sim comparisons.
+compatible_robots: [unitree_g1_29dof, unitree_g1_29dof_backpack]
+control_hz: 50
+reference_fps: 50            # window spacing; CommandFrame.reference_dt must be 1/50 s
+rope_reset_margin: 64        # HoloMotion motion_rope_reset_margin (rope_max_seq_len from the ONNX metadata)
+providers: ${HOLOMOTION_PROVIDERS:-cpu}
+intra_op_threads: 2
+allow_cpu_fallback: false
+require_pinned_sha256: true
+telemetry_obs: false         # true: record the 604-D observation per tick (controller/obs)
+# Walking in the stand sub-mode: CommandFrame.velocity [vx, vy, wz] (heading frame; VR /
+# remote sticks) drives a gait from the library (scripts/holomotion_make_gait.py).
+# Remove the section (or enabled: false) for the static standing pose only.
+stand_walk:
+  library: assets/gaits/holomotion_stand_walk.yaml
+  max_vx: 0.6                # m/s forward (and backward: max_vx_back); also capped by the clip speed
+  max_vy: 0.4                # m/s sideways
+  max_wz: 1.0                # rad/s
+  accel: 1.0                 # m/s^2
+  yaw_accel: 2.0             # rad/s^2
+  yaw_lead: 1.0              # rad: max reference heading lead over the robot heading (0.5: slow left turns stall)

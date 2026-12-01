@@ -1,5 +1,7 @@
 # AMASS
 
+English | [简体中文](README.zh-CN.md)
+
 - Source type: public dataset
 - Download: https://amass.is.tue.mpg.de/download.php — select `SMPL-X G`; skip
   `BMLhandball`, which has no `SMPL-X G` release

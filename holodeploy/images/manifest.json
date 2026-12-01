@@ -1,0 +1,69 @@
+{
+  "schema": "holodeploy.images/1",
+  "note": "Platform-specific dev/release images. JP5 uses native TensorRT 8.5.2 with read-only host GPU libraries. Models remain external and sha256 pinned.",
+  "targets": {
+    "thor": {
+      "robot": "Unitree G1 + Jetson Thor backpack (JetPack 7, CUDA 13, TensorRT 10.13)",
+      "base_image": "nvidia/cuda:13.0.0-cudnn-runtime-ubuntu24.04",
+      "platform": "linux/arm64",
+      "ort_pip": "onnxruntime-gpu",
+      "extra_pip_index": "https://pypi.jetson-ai-lab.io/sbsa/cu130",
+      "tensorrt": "host JetPack, mounted at /opt/TensorRT",
+      "tags": {
+        "dev": "holodeploy:thor-dev",
+        "release": "holodeploy:thor-release"
+      }
+    },
+    "orin": {
+      "robot": "Unitree G1 PC2 (Jetson Orin NX, JetPack 6, CUDA 12.6, TensorRT 10.x)",
+      "base_image": "nvcr.io/nvidia/l4t-jetpack:r36.4.0",
+      "platform": "linux/arm64",
+      "ort_pip": "onnxruntime-gpu",
+      "extra_pip_index": "https://pypi.jetson-ai-lab.io/jp6/cu126",
+      "tensorrt": "base image",
+      "tags": {
+        "dev": "holodeploy:orin-dev",
+        "release": "holodeploy:orin-release"
+      }
+    },
+    "x86": {
+      "robot": "workstation: sim, tests, policy servers, dataset tools",
+      "base_image": "nvidia/cuda:12.6.3-cudnn-runtime-ubuntu22.04",
+      "platform": "linux/amd64",
+      "ort_pip": "onnxruntime-gpu",
+      "extra_pip_index": "",
+      "tensorrt": "optional",
+      "tags": {
+        "dev": "holodeploy:x86-dev",
+        "release": "holodeploy:x86-release"
+      }
+    },
+    "orin-jp5": {
+      "robot": "Unitree G1 PC2 / Orin NX 16GB, JetPack 5.1.1 (L4T R35.3.1), CUDA 11.4, TensorRT 8.5.2",
+      "base_image": "ubuntu:22.04@sha256:5ec03bb3441e8b0bf3b4f9cd4629a1ae763010dc3035bb8da3ae6cf026486401",
+      "platform": "linux/arm64",
+      "ort_pip": "",
+      "extra_pip_index": "",
+      "tensorrt": "native 8.5.2, read-only host libraries",
+      "docker_stage": "orin-jp5",
+      "tags": {
+        "dev": "holodeploy:orin-jp5-dev",
+        "release": "holodeploy:orin-jp5-release"
+      }
+    },
+    "orin-jp5-teleop": {
+      "robot": "Unitree G1 PC2 / Orin NX 16GB, JetPack 5.1.1 (L4T R35.3.1), CUDA 11.4, TensorRT 8.5.2",
+      "base_image": "ubuntu:22.04@sha256:5ec03bb3441e8b0bf3b4f9cd4629a1ae763010dc3035bb8da3ae6cf026486401",
+      "platform": "linux/arm64",
+      "ort_pip": "",
+      "extra_pip_index": "",
+      "tensorrt": "native 8.5.2, read-only host libraries",
+      "docker_stage": "orin-jp5-teleop",
+      "tags": {
+        "dev": "holodeploy:orin-jp5-teleop-dev",
+        "release": "holodeploy:orin-jp5-teleop"
+      },
+      "warp_source_image": "sha256:f964c287efe595898444276f04c7ea2d42dc7c635e0cac8a95f1b68175d804d0"
+    }
+  }
+}

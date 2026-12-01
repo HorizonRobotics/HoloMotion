@@ -100,10 +100,14 @@ def test_isaac_complete_clip_emits_native_protocol_without_warp_backend():
         clip_start=torch.tensor([0]),
         clip_len=torch.tensor([2]),
         root_p=torch.zeros(2, 3),
+        root_R=torch.eye(3).repeat(2, 1, 1),
         body_p=torch.zeros(2, 1, 3),
         goal=lambda frames, count: torch.zeros(1, count),
     )
+    from holomotion.src.env.reference_tracking.mdp import RewardCfg
+
     mdp = SimpleNamespace(
+        cfg=RewardCfg(),
         obs=lambda *args: torch.zeros(1, 2),
         kin=SimpleNamespace(forward=lambda *args: (torch.zeros(1, 1, 3),)),
     )
@@ -116,7 +120,7 @@ def test_isaac_complete_clip_emits_native_protocol_without_warp_backend():
         a_prev=torch.zeros(1, 1),
         xi=torch.zeros(1, 1),
         reset=lambda *args: None,
-        state=lambda: (torch.zeros(1, 3),),
+        state=lambda: (torch.zeros(1, 3), torch.eye(3)[None]),
         status_summary=lambda: {"finite": True},
     )
 
@@ -129,6 +133,14 @@ def test_isaac_complete_clip_emits_native_protocol_without_warp_backend():
             r=torch.tensor([0.1]),
             term=torch.zeros(1, dtype=torch.bool),
             done=env.done_eval.clone(),
+            terms=dict(
+                track=torch.tensor([0.1]),
+                action_rate=torch.zeros(1),
+                joint_limit=torch.zeros(1),
+                e_body_pos=torch.zeros(1),
+                e_body_ori=torch.zeros(1),
+                e_root_pos=torch.zeros(1),
+            ),
         )
 
     env.step = step
@@ -142,6 +154,9 @@ def test_isaac_complete_clip_emits_native_protocol_without_warp_backend():
     assert result["evaluated_clips"] == 1
     assert result["normalized_return"] == 1.0
     assert len(evaluator.last_trace["next_state"]) == 1
+    assert result["reward_risk"]["success_rate"] == 1.0
+    assert result["reward_risk"]["progress_survival"][-1]["fraction"] == 1.0
+    assert evaluator.last_trace["next_root_rotation_matrix"].shape == (1, 3, 3)
 
 
 def test_finite_solver_explosion_is_not_an_accepted_transition():

@@ -45,11 +45,17 @@ class CanonicalDriver:
     def __init__(self, cpu_model, *, evaluation):
         if not evaluation:
             raise ValueError("canonical_gpu_v1 is evaluation-only")
+        self._initialize_pinned_g1(cpu_model)
+
+    def _initialize_pinned_g1(
+        self, cpu_model, *, protocol_pin_name="protocol_pin.json"
+    ):
+        """Shared source/model boundary; each subclass owns its qualification."""
         if cpu_model.opt.cone != mujoco.mjtCone.mjCONE_PYRAMIDAL:
             raise ValueError("canonical_gpu_v1 requires a pyramidal model")
         self.source_digest = verify_sources()
         self.protocol_pin = json.loads(
-            Path(__file__).with_name("protocol_pin.json").read_text()
+            Path(__file__).with_name(protocol_pin_name).read_text()
         )
         self.model_digest = verify_model(
             cpu_model, self.protocol_pin["model_sha256"]

@@ -1,5 +1,7 @@
 # HoloSMPL
 
+English | [简体中文](README.zh-CN.md)
+
 HoloSMPL converts human motion sources into the project-standard human-side
 representation used before HoloRetarget robot data production.
 

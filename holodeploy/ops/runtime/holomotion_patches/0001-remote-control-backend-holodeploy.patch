@@ -1,0 +1,69 @@
+CONTROL_BACKEND=holodeploy for the Thor collection orchestrator (proposal, HoloMotion HEAD 124de3a3).
+Apply in ~/ws/holomotion with: git apply <this file>
+
+--- a/deployment/runtimes/unitree_v14/remote.sh
++++ b/deployment/runtimes/unitree_v14/remote.sh
+@@ -6,6 +6,20 @@
+ SSH_TARGET="${UNITREE_V14_SSH:-unitree-holomotion}"
+ REMOTE_COLLECTION_ROOT="${UNITREE_V14_COLLECTION_ROOT:-/home/unitree/projects/kaihui.wang/holomotion_collection_v14}"
+ REMOTE_SCRIPT="$REMOTE_COLLECTION_ROOT/deployment/runtimes/unitree_v14/runtime.sh"
++# CONTROL_BACKEND=holodeploy: the Orin body controller is holodeploy (host processes
++# holodeploy-guard + holodeploy-rs, synced by its ops/runtime/sync_payload.sh to
++# ~/.cache/holodeploy/current); camera targets keep using runtime.sh above.
++# holodeploy docs/controller/holomotion_orchestration.md.
++CONTROL_BACKEND="${CONTROL_BACKEND:-holomotion}"
++HOLODEPLOY_REMOTE_ROOT="${HOLODEPLOY_REMOTE_ROOT:-/home/unitree/.cache/holodeploy/current}"
++HOLODEPLOY_REMOTE_SCRIPT="$HOLODEPLOY_REMOTE_ROOT/ops/runtime/holodeploy_runtime.sh"
++case "$CONTROL_BACKEND" in
++  holomotion | holodeploy) ;;
++  *)
++    echo "CONTROL_BACKEND must be holomotion or holodeploy; got: $CONTROL_BACKEND" >&2
++    exit 2
++    ;;
++esac
+ 
+ shell_quote() {
+   local value="${1-}"
+@@ -137,11 +151,36 @@
+   "BRAINCO_DISCOVERY_RETRY_INTERVAL_SEC=${BRAINCO_DISCOVERY_RETRY_INTERVAL_SEC:-1.0}"
+ )
+ 
+-remote_cmd="env"
+-for item in "${remote_env[@]}"; do
+-  remote_cmd+=" $(shell_quote "$item")"
+-done
+-remote_cmd+=" bash $(shell_quote "$REMOTE_SCRIPT") $(shell_quote "$TARGET")"
++if [[ "$CONTROL_BACKEND" == holodeploy ]]; then
++  # empty = the holodeploy runtime's default
++  remote_env+=(
++    "HOLODEPLOY_BODY_PROFILE=${HOLODEPLOY_BODY_PROFILE:-}"
++    "HOLODEPLOY_DRYRUN_PROFILE=${HOLODEPLOY_DRYRUN_PROFILE:-}"
++    "HOLODEPLOY_POLICY_EXIT_ACTION=${HOLODEPLOY_POLICY_EXIT_ACTION:-}"
++    "HOLOMOTION_CLIP=${HOLOMOTION_CLIP:-}"
++  )
++fi
+ 
+-echo "[unitree-v14] ssh=$SSH_TARGET target=$TARGET owned_container=${UNITREE_V14_CONTAINER_NAME:-holomotion-collect-unitree-v14-kaihui}"
++runtime_cmd() {  # runtime_cmd <script> <target>
++  local cmd="env" item
++  for item in "${remote_env[@]}"; do
++    cmd+=" $(shell_quote "$item")"
++  done
++  printf '%s bash %s %s' "$cmd" "$(shell_quote "$1")" "$(shell_quote "$2")"
++}
++
++remote_cmd="$(runtime_cmd "$REMOTE_SCRIPT" "$TARGET")"
++if [[ "$CONTROL_BACKEND" == holodeploy ]]; then
++  case "$TARGET" in
++    body | body-dry-run | ensure | shell)
++      remote_cmd="$(runtime_cmd "$HOLODEPLOY_REMOTE_SCRIPT" "$TARGET")"
++      ;;
++    stop-owned | status)
++      # the holodeploy host processes first, then HoloMotion's own (camera) containers
++      remote_cmd="$(runtime_cmd "$HOLODEPLOY_REMOTE_SCRIPT" "$TARGET"); s=\$?; $remote_cmd || s=\$?; exit \$s"
++      ;;
++  esac
++fi
++
++echo "[unitree-v14] ssh=$SSH_TARGET target=$TARGET backend=$CONTROL_BACKEND owned_container=${UNITREE_V14_CONTAINER_NAME:-holomotion-collect-unitree-v14-kaihui}"
+ exec ssh -o BatchMode=yes -o ConnectTimeout="${UNITREE_SSH_CONNECT_TIMEOUT:-5}" "$SSH_TARGET" "$remote_cmd"

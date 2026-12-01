@@ -299,7 +299,11 @@ class MLP(nn.Module):
         """
         if not isinstance(x, torch.Tensor):
             raise TypeError(f"MLP expects torch.Tensor input, got {type(x)}")
-        if self.use_checkpointing and self.training and torch.is_grad_enabled():
+        if (
+            self.use_checkpointing
+            and self.training
+            and torch.is_grad_enabled()
+        ):
             h = checkpoint.checkpoint(
                 self.trunk,
                 x,
@@ -537,6 +541,12 @@ class GroupedMoETransformerPolicy(nn.Module):
         self.num_fine_experts = module_config_dict["num_fine_experts"]
         self.num_shared_experts = module_config_dict["num_shared_experts"]
         self.top_k = module_config_dict["top_k"]
+        if self.num_fine_experts == 0:
+            if self.top_k != 0 or self.num_shared_experts <= 0:
+                raise ValueError(
+                    "Shared-only training requires top_k=0 and at least "
+                    "one shared expert when num_fine_experts=0."
+                )
         self.use_dynamic_bias = module_config_dict.get(
             "use_dynamic_bias", False
         )
@@ -738,12 +748,17 @@ class GroupedMoETransformerPolicy(nn.Module):
             use_dense_layer = (self.dense_layer_at_first and i == 0) or (
                 self.dense_layer_at_last and i == self.n_layers - 1
             )
-            if use_dense_layer:
+            shared_only = self.num_fine_experts == 0
+            if use_dense_layer or shared_only:
                 layer = ModernTransformerBlock(
                     d_model=self.d_model,
                     n_heads=self.n_heads,
                     n_kv_heads=self.n_kv_heads,
-                    ff_mult=self.ff_mult_dense,
+                    ff_mult=(
+                        self.ff_mult * self.num_shared_experts
+                        if shared_only
+                        else self.ff_mult_dense
+                    ),
                     use_qk_norm=self.use_qk_norm,
                     use_gated_attn=self.use_gated_attn,
                     gated_attn_type=self.gated_attn_type,
@@ -791,6 +806,9 @@ class GroupedMoETransformerPolicy(nn.Module):
                         self.selected_expert_margin_to_unselected_target
                     ),
                     use_cross_attn=self.use_future_cross_attn,
+                    sparse_expert_backend=module_config_dict.get(
+                        "sparse_expert_backend", "grouped_mm"
+                    ),
                 )
             self.layers.append(layer)
         self._last_moe_layer_idx = None
@@ -2111,6 +2129,8 @@ class GroupedMoETransformerPolicy(nn.Module):
         x: torch.Tensor,
         past_key_values: torch.Tensor,
         current_pos: torch.Tensor,
+        *,
+        functional_cache: bool = False,
     ) -> tuple[torch.Tensor, ...]:
         """Single-step inference compatible with ONNX export.
         Aligns strictly with `single_step_mu` logic using Real-valued RoPE.
@@ -2172,6 +2192,7 @@ class GroupedMoETransformerPolicy(nn.Module):
                     v_cache=v_cache,
                     new_len=new_len,
                     insert_pos=insert_pos,
+                    functional_cache=functional_cache,
                 )
             )
 
@@ -3928,8 +3949,14 @@ class GroupedMoEBlock(nn.Module):
         routed_expert_usage_ema_decay: float = 0.99,
         routed_expert_usage_ema_dead_threshold: float = 1.0e-6,
         use_cross_attn: bool = False,
+        sparse_expert_backend: str = "grouped_mm",
     ):
         super().__init__()
+        if sparse_expert_backend not in ("grouped_mm", "loop"):
+            raise ValueError(
+                "sparse_expert_backend must be grouped_mm or loop"
+            )
+        self.sparse_expert_backend = sparse_expert_backend
         self.d_model = d_model
         self.n_heads = n_heads
         self.num_fine_experts = num_fine_experts
@@ -4312,8 +4339,10 @@ class GroupedMoEBlock(nn.Module):
                 self.ema_routed_expert_usage_initialized.fill_(True)
             ema_usage = self.ema_routed_expert_usage
             ema_dead_ratio = (
-                ema_usage <= self.routed_expert_usage_ema_dead_threshold
-            ).to(torch.float32).mean()
+                (ema_usage <= self.routed_expert_usage_ema_dead_threshold)
+                .to(torch.float32)
+                .mean()
+            )
             self.last_ema_dead_expert_ratio.copy_(ema_dead_ratio)
             self.last_ema_max_expert_frac.copy_(ema_usage.max())
             if self.use_dynamic_bias and self.expert_bias_clip > 0.0:
@@ -4481,9 +4510,14 @@ class GroupedMoEBlock(nn.Module):
         scores_sorted = scores[perm]
 
         # Path B: High-Performance Grouped GEMM
-        output_sorted = self._compute_with_grouped_mm(
-            x_sorted, sorted_expert_ids
-        )
+        if self.sparse_expert_backend == "loop":
+            output_sorted = self._compute_with_loop_fallback(
+                x_sorted, sorted_expert_ids
+            )
+        else:
+            output_sorted = self._compute_with_grouped_mm(
+                x_sorted, sorted_expert_ids
+            )
 
         output_sorted = output_sorted * scores_sorted.unsqueeze(-1)
         inv_perm = torch.argsort(perm)
@@ -4588,6 +4622,10 @@ class GroupedMoEBlock(nn.Module):
         *,
         return_routing_debug: bool = False,
     ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        if self.num_fine_experts == 1024 and getattr(self, "require_router_x", False):
+            from holomotion.src.algo.supermimic.stage3 import torch_ffn
+
+            return torch_ffn(self, x, router_x, return_routing_debug=return_routing_debug)
         B, T, D = x.shape
         should_cache_router_distribution = (
             self.collect_routing_stats and self.collect_router_distribution
@@ -4597,10 +4635,12 @@ class GroupedMoEBlock(nn.Module):
         shared_out = self.shared_experts(x)
 
         # 2. Router (Gating)
+        if router_x is None and getattr(self, "require_router_x", False):
+            raise ValueError("SuperMimic routing requires the reference motion input")
         router_input = x if router_x is None else router_x
-        if router_input.shape != x.shape:
+        if router_input.shape[:-1] != x.shape[:-1]:
             raise ValueError(
-                "router_x shape must match x shape in compute_moe_ffn: "
+                "router_x must have the same batch and token dimensions as x: "
                 f"x={tuple(x.shape)}, router_x={tuple(router_input.shape)}"
             )
         if self.freeze_router:
@@ -4657,6 +4697,24 @@ class GroupedMoEBlock(nn.Module):
             if should_cache_router_distribution:
                 router_distribution = dense_distribution
 
+        if getattr(self, "stage2_entmax_target_k", 0):
+            from holomotion.src.algo.supermimic.stage2_entmax import torch_entmax_route
+
+            dense_distribution = torch_entmax_route(
+                logits_fp32, self.stage2_entmax_progress, self.stage2_entmax_target_k
+            )
+            topk_scores = dense_distribution.gather(-1, topk_idx)
+            if should_cache_router_distribution:
+                router_distribution = dense_distribution
+        if getattr(self, "stage2_measure_routing", False):
+            weights = topk_scores.detach().float()
+            active = (weights > 0).sum(dim=-1).float().mean()
+            top2 = weights.topk(2, dim=-1).values.sum(dim=-1)
+            self.stage2_stats = {
+                "router_active_nonshared_experts": active,
+                "router_zero_weight_fraction": 1.0 - active / self.num_fine_experts,
+                "router_top2_weight_mass": (top2 / weights.sum(dim=-1)).mean(),
+            }
         if self.collect_routing_stats:
             self.accumulate_routing_stats(topk_idx)
         if (
@@ -4683,6 +4741,10 @@ class GroupedMoEBlock(nn.Module):
         sparse_out = self._compute_sparse_experts(x, topk_idx, topk_scores)
 
         # 4. Combine
+        if getattr(self, "match_shared_dtype", False):
+            sparse_out = sparse_out.to(shared_out.dtype)
+        if (expert_scale := getattr(self, "routed_expert_output_scale", None)) is not None:
+            sparse_out = sparse_out * expert_scale
         output = shared_out + sparse_out
         output = self.mlp_dropout(output)
 
@@ -4746,7 +4808,7 @@ class ModernTransformerBlock(nn.Module):
         d_model: int,
         n_heads: int,
         n_kv_heads: int | None = None,
-        ff_mult: int = 4,
+        ff_mult: float = 4,
         use_qk_norm: bool = True,
         use_gated_attn: bool = True,
         gated_attn_type: str = "headwise",
@@ -4782,7 +4844,7 @@ class ModernTransformerBlock(nn.Module):
             self.cross_attn = None
         self.norm2 = RMSNorm(d_model)
         self.mlp = DeepseekV3MLP(
-            hidden_size=d_model, intermediate_size=d_model * ff_mult
+            hidden_size=d_model, intermediate_size=int(d_model * ff_mult)
         )
         self.mlp_dropout = (
             nn.Dropout(mlp_dropout) if mlp_dropout > 0.0 else nn.Identity()
@@ -5022,6 +5084,8 @@ class ModernAttention(nn.Module):
         v_cache: torch.Tensor,
         new_len: torch.Tensor,
         insert_pos: torch.Tensor,
+        *,
+        functional_cache: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Forward for single token with per-environment KV cache update.
 
@@ -5063,8 +5127,8 @@ class ModernAttention(nn.Module):
             .expand(B, 1, self.n_kv_heads, self.head_dim)
             .to(torch.int64)
         )
-        if torch.onnx.is_in_onnx_export():
-            # === ONNX 模式: Out-of-place (生成新 Tensor) ===
+        if functional_cache or torch.onnx.is_in_onnx_export():
+            # Keep earlier recurrent states immutable during model rollouts.
             k_cache = k_cache.scatter(1, idx, k_new.to(k_cache.dtype))
             v_cache = v_cache.scatter(1, idx, v_new.to(v_cache.dtype))
         else:

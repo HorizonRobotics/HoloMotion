@@ -1,0 +1,21 @@
+defaults:
+  sources.remote: sources/unitree_remote.yaml
+controller:
+  stand_walk:
+    library: assets/gaits/holomotion_stand_walk.yaml
+    max_vx: 0.25
+    max_vx_back: 0.15
+    max_vy: 0.15
+    max_wz: 0.3
+    accel: 0.3
+    yaw_accel: 0.6
+    yaw_lead: 0.35
+sources:
+  remote:
+    locomotion: true
+    bindings:
+      R1: stand
+announce:
+  phrases:
+    STAND: "进入摇杆控制模式"
+    HOLD_PREPARE: "正在回站"

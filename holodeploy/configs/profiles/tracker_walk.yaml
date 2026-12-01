@@ -1,0 +1,19 @@
+# Experimental: the selected tracker itself follows generated gait references.
+# Shared joystick profiles remain the supported operator entry until all motion
+# directions of the selected tracker pass simulation qualification.
+defaults:
+  sources.remote: sources/unitree_remote_joystick.yaml
+controller:
+  joystick: null
+  stand_walk:
+    library: assets/gaits/holomotion_stand_walk.yaml
+    max_vx: 0.25
+    max_vx_back: 0.15
+    max_vy: 0.15
+    max_wz: 0.3
+    accel: 0.3
+    yaw_accel: 0.6
+    yaw_lead: 0.35
+sources:
+  remote:
+    locomotion: true

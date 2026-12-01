@@ -18,6 +18,9 @@ class PolicyProgressSnapshots:
         clock,
         interval_minutes,
         budget_seconds,
+        *,
+        active_clock=None,
+        ema_parameters=None,
     ):
         if not math.isfinite(interval_minutes) or interval_minutes <= 0:
             raise ValueError("Snapshot interval must be finite and positive")
@@ -28,6 +31,8 @@ class PolicyProgressSnapshots:
             schedule,
         )
         self.clock = clock
+        self.active_clock = active_clock
+        self.ema_parameters = ema_parameters
         self.interval = interval_minutes * 60
         self.budget = budget_seconds
         self.next_index = 1
@@ -36,6 +41,11 @@ class PolicyProgressSnapshots:
 
     def _capture(self, target, label):
         started = self.clock()
+        elapsed = started
+        timing = {}
+        if self.active_clock is not None:
+            elapsed = self.active_clock()
+            timing = dict(active_training_s=elapsed)
         # Copy only actor parameters and buffers (including normalizers).
         # No replay, optimizer, simulator state, RNG draw or evaluation.
         state = {
@@ -58,7 +68,15 @@ class PolicyProgressSnapshots:
             label=label,
             target_seconds=target,
             training_wall_s=started,
+            **timing,
         )
+        if self.ema_parameters is not None:
+            # Frozen parameters and current buffers already live in state.
+            bundle["pi_ema"] = dict(state)
+            bundle["pi_ema"].update(
+                (name, value.detach().to("cpu", copy=True))
+                for name, value in self.ema_parameters().items()
+            )
         temporary = path.with_suffix(".pt.tmp")
         torch.save(bundle, temporary)
         temporary.replace(path)
@@ -69,10 +87,13 @@ class PolicyProgressSnapshots:
             label=label,
             target_seconds=target,
             training_wall_s=started,
-            late_by_seconds=max(0.0, started - target),
+            late_by_seconds=None
+            if target is None
+            else max(0.0, elapsed - target),
             vector_steps=schedule["vector_steps"],
             world_updates=schedule["world_updates"],
             actor_updates=schedule["actor_updates"],
+            **timing,
         )
         record["capture_finished_training_wall_s"] = self.clock()
         record["save_seconds"] = (
@@ -88,6 +109,11 @@ class PolicyProgressSnapshots:
                 budget_seconds=self.budget,
                 snapshots=self.records,
                 finished=self.finished,
+                **(
+                    {"clock": "active_training"}
+                    if self.active_clock is not None
+                    else {}
+                ),
             ),
         )
         return record
@@ -99,10 +125,13 @@ class PolicyProgressSnapshots:
 
     def due(self):
         # Targets use integer multiplication, avoiding cumulative interval drift.
-        elapsed = self.clock()
-        while self.next_index * self.interval < self.budget and (
-            self.next_index * self.interval <= elapsed
-        ):
+        elapsed = (self.active_clock or self.clock)()
+        while self.next_index * self.interval <= elapsed:
+            if (
+                self.budget is not None
+                and self.next_index * self.interval >= self.budget
+            ):
+                break
             target = self.next_index * self.interval
             self._capture(target, "periodic")
             self.next_index += 1

@@ -1,5 +1,7 @@
 # HoloSMPL Core Code
 
+English | [简体中文](README.zh-CN.md)
+
 `core/` contains source-independent logic shared by all datasets and devices:
 
 - `schema/`: canonical and formal HoloSMPL schema definitions.

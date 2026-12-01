@@ -1,0 +1,23 @@
+# HoloMotion v2.0 link-policy motion tracking (14-link pos + rot6d observation).
+# Observation / KV-cache / RoPE contract mirrors the v2.0 training schema
+# (`holomotion/src/motion_tracking/link_observation.py`, `link_actor_packing.py`).
+# 2.0 ONNX is uploaded to models/model_10500.onnx; `make models` links it in.
+# sha256 is pinned below (sha256sum of models/model_10500.onnx); override with
+# HOLOMOTION_V2_SHA256 if you re-export the ONNX.
+kind: holomotion_link
+name: holomotion_v2
+model: ${HOLOMOTION_V2_MODEL:-models/model_10500.onnx}
+sha256: ${HOLOMOTION_V2_SHA256:-b0681976135eed572d1d20aefc52ec65c149bdc636f2594a6436fa7136a3fc86}
+# Allowed on both the plain and backpack G1 robots (same 29-DoF asset order).
+compatible_robots: [unitree_g1_29dof, unitree_g1_29dof_backpack]
+control_hz: 50
+reference_fps: 50            # window spacing; CommandFrame.reference_dt must be 1/50 s
+rope_reset_margin: 64        # rollover at rope_max_seq_len - margin; retains KV history
+rope_theta: 10000.0          # pinned v2.0 export uses split-half RoPE with this base
+providers: ${HOLOMOTION_PROVIDERS:-cpu}
+intra_op_threads: 2
+allow_cpu_fallback: false
+require_pinned_sha256: true
+telemetry_obs: true          # true: record the 1378-D observation per tick (controller/obs)
+stand_height: 0.79           # static standing reference height (stand sub-mode)
+stand_blend_s: 1.0

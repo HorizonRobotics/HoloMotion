@@ -4,9 +4,6 @@ RUFF := ruff  # Assumes Ruff is installed locally
 PYTHON ?= python
 PYTEST := $(PYTHON) -m pytest -v
 TRAIN_TESTS := tests/
-UNITREE_TESTS := deployment/unitree_g1_ros2_29dof/tests/
-UNITREE_SRC := deployment/unitree_g1_ros2_29dof/src
-TELEOP_TESTS := deployment/holomotion_teleop/tests/
 COV := --cov=holomotion/src --cov-report=term-missing
 
 # Directory to lint/format - can be overridden with DIR=path
@@ -43,6 +40,3 @@ check:
 # Run all tests
 test:
 	OMNI_KIT_ACCEPT_EULA=YES $(PYTEST) $(TRAIN_TESTS)
-	PYTHONPATH=$(UNITREE_SRC):$${PYTHONPATH} \
-		OMNI_KIT_ACCEPT_EULA=YES $(PYTEST) $(UNITREE_TESTS)
-	OMNI_KIT_ACCEPT_EULA=YES $(PYTEST) $(TELEOP_TESTS)

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "holodeploy-rs"
+dynamic = ["version"]  # from rust/Cargo.toml workspace.package (single release version)
+description = "Rust core of holodeploy (controllers, runtime) as a Python extension"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24,<2.0"]
+
+[tool.maturin]
+# single native module `holodeploy_rs` (lib name in Cargo.toml)
+module-name = "holodeploy_rs"
+features = ["extension-module"]
+profile = "release"

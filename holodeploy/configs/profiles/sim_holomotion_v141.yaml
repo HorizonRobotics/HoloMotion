@@ -1,0 +1,31 @@
+# Official no-payload v1.4.1 model_16200 on the matching no-payload robot.
+defaults:
+  robot: robots/unitree_g1.yaml
+  controller: controllers/holomotion_v141.yaml
+  sources.clip: sources/holomotion_clip.yaml
+hal:
+  kind: mujoco
+  realtime: ${HOLODEPLOY_REALTIME:-false}
+  viewer: ${HOLODEPLOY_VIEWER:-false}
+guard:
+  hold_gains: ${HOLODEPLOY_HOLD_GAINS:-stand}
+controller:
+  require_pinned_sha256: false
+  telemetry_obs: ${HOLOMOTION_TELEMETRY_OBS:-false}
+runtime:
+  control_hz: 50
+  verbose: true
+sources:
+  script:
+    kind: scripted
+    role: human
+    steps:
+      - {t: 0.2, events: [standup]}
+      - {t: 3.5, events: [activate, episode_start]}
+arbiter:
+  mode: teleop
+  human_priority: [clip, script]
+recording:
+  enabled: true
+  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes_sim_holomotion
+  task: ${HOLODEPLOY_TASK:-sim_holomotion_v141}

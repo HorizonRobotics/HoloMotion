@@ -133,9 +133,9 @@ def resolve_smpl_models_root(
     config_paths: list[Path] = []
     if env_config is not None:
         config_paths.append(Path(env_config))
-    default_apex = Path(project_root) / "configs" / "env" / "apex.yaml"
-    if default_apex.exists():
-        config_paths.append(default_apex)
+    default_env_config = Path(project_root) / "configs" / "env" / "local.yaml"
+    if default_env_config.exists():
+        config_paths.append(default_env_config)
 
     for config_path in config_paths:
         config = load_config(config_path)

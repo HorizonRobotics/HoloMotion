@@ -1,0 +1,28 @@
+[package]
+name = "hd-infer"
+description = "holodeploy ONNX Runtime wrapper (port of python/holodeploy/inference/onnx_session.py)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+native-trt = ["dep:cxx", "dep:prost", "dep:serde_json", "dep:fs2"]
+
+[build-dependencies]
+cxx-build = "1"
+
+[dependencies]
+cxx = { version = "1", optional = true }
+prost = { version = "0.13", optional = true }
+serde_json = { workspace = true, optional = true }
+fs2 = { version = "0.4", optional = true }
+hd-core.workspace = true
+anyhow.workspace = true
+log.workspace = true
+# ONNX Runtime is loaded at run time (`load-dynamic`): see `ort_dylib_path()`.
+# `cuda` / `tensorrt` only compile in the EP bindings; nothing is linked.
+ort = { version = "=2.0.0-rc.13", default-features = false, features = ["load-dynamic", "cuda", "tensorrt"] }
+
+[dev-dependencies]
+tempfile = "3"

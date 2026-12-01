@@ -56,6 +56,7 @@ def evaluate_checkpoint(options, *, launched=None):
         output=options.output,
         device=options.device,
         profile=options.profile,
+        goal_stride=getattr(options, "goal_stride", 1),
     )
     policy = networks.Policy(
         mdp.obs_dim, 73 * options.goal_frames, options.hist
@@ -95,6 +96,9 @@ def evaluate_checkpoint(options, *, launched=None):
     torch.save(evaluator.last_trace, path)
     result.update(
         label="final",
+        goal_sampling=dict(
+            frames=options.goal_frames, stride=motion.goal_stride
+        ),
         rollout_file=path.name,
         rollout_sha256=fingerprint(path),
         checkpoint_sha256=fingerprint(checkpoint_path),

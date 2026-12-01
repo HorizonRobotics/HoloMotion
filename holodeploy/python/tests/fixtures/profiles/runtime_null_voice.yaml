@@ -1,0 +1,23 @@
+# TEST ONLY (python/tests/test_runtime_orchestration.py): runtime_null_process.yaml plus voice
+# announcements. The guard drives the null HAL (no DDS); a scripted standup -> STANDUP / HOLD keys from
+# holodeploy-rs over UDP to holodeploy-voice, which the test points at loopback DDS (HOLODEPLOY_VOICE=on,
+# --set hal.kind=unitree_hg hal.network_interface=lo; private network namespace, no voice service).
+defaults:
+  robot: robots/unitree_g1_backpack.yaml
+controller: {kind: hold, name: hold_test, control_hz: 50}
+hal:
+  kind: "null"
+guard:
+  mode: process
+  socket: ${HOLODEPLOY_GUARD_SOCKET:-}
+  event_log: ${HOLODEPLOY_DATA:-~/holodeploy_data}/guard/events.jsonl
+runtime:
+  control_hz: 50
+episode_server:
+  enabled: true
+  port: 18080
+sources:
+  script: {kind: scripted, role: human, steps: [{t: 1.0, events: [standup]}]}
+announce:
+  enabled: true
+  timeout_s: 0.3

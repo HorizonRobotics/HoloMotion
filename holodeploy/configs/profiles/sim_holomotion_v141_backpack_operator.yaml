@@ -1,0 +1,24 @@
+# Headless MuJoCo (G1 + backpack), HoloMotion v1.4.1 backpack tracking a LIVE Operator
+# XR headset through the HoloRetarget sidecar (docs/teleop/holomotion_vr_teleop.md):
+#   terminal A: HoloRetarget sidecar (SUB tcp://127.0.0.1:6003 body_poses, PUB tcp://*:6002 reference_qpos)
+#   terminal B: HOLODEPLOY_VIEWER=true .venv/bin/holodeploy run configs/profiles/sim_holomotion_v141_backpack_operator.yaml --backend rust
+# The script stands the robot up; headset left-click release in HOLD activates once the source is
+# ready (connected, body tracking valid, 13-frame reference window); left-click in ACTIVE requests HOLD; both sticks >0.3 s ESTOP.
+defaults:
+  - profiles/sim_holomotion_v141_backpack.yaml
+  - profiles/operator_holomotion.yaml
+runtime:
+  pace_lockstep: true            # live stream: simulated time follows the wall clock
+  activate_wait_s: 2.0
+  auto_record_on_activate: true  # one episode per activation
+sources:
+  script:
+    kind: scripted
+    role: human
+    steps:
+      - {t: 0.2, events: [standup]}
+arbiter:
+  mode: teleop
+  human_priority: [operator, script]
+recording:
+  task: ${HOLODEPLOY_TASK:-sim_holomotion_v141_backpack_operator}

@@ -93,6 +93,7 @@ def spec():
             device="cuda:0",
             max_vector_steps=12,
             hist=10,
+            goal_stride=1,
         ),
         source_sha256={"code": "a"},
         input_sha256={"data": "b"},
@@ -119,7 +120,18 @@ def test_resume_contract_allows_budgets_and_rejects_recipe_source_data_changes()
     current["arguments"].update(
         output="two", device="cuda:1", max_vector_steps=30
     )
+    current["arguments"].update(
+        policy_eval_ema=False, policy_eval_ema_decay=0.999
+    )
     validate_checkpoint(bundle, current)
+    enabled_ema = deepcopy(current)
+    enabled_ema["arguments"]["policy_eval_ema"] = True
+    with pytest.raises(ValueError, match="recipe.*policy_eval_ema"):
+        validate_checkpoint(bundle, enabled_ema)
+    wrong = deepcopy(current)
+    wrong["arguments"]["goal_stride"] = 2
+    with pytest.raises(ValueError, match="recipe.*goal_stride"):
+        validate_checkpoint(bundle, wrong)
     for field in (
         "source_sha256",
         "input_sha256",
@@ -206,3 +218,56 @@ def test_full_state_restore_keeps_adam_clock_replay_and_rng(monkeypatch):
         for index, state in original["state"].items():
             for name, value in state.items():
                 assert torch.equal(restored["state"][index][name], value)
+
+
+def test_policy_ema_checkpoint_preserves_raw_weights_and_resumes_shadow(
+    monkeypatch,
+):
+    from io import BytesIO
+
+    from holomotion.src.algo.supermimic.policy_ema import PolicyEMA
+
+    monkeypatch.setattr(
+        torch.cuda,
+        "get_rng_state",
+        lambda device: torch.tensor([7], dtype=torch.uint8),
+    )
+    monkeypatch.setattr(
+        torch.cuda, "set_rng_state", lambda state, device: None
+    )
+    first = make_learning_state()
+    learner = first[0]
+    assert "pi_ema" not in capture_learning_state(*first)
+
+    def update_actor(owner):
+        owner.opt_pi.zero_grad()
+        owner.pi(torch.ones(1, 2)).sum().backward()
+        owner.opt_pi.step()
+
+    learner.policy_ema = PolicyEMA(learner.pi, learner.opt_pi, 0.75)
+    update_actor(learner)
+    encoded = BytesIO()
+    torch.save(capture_learning_state(*first), encoded)
+    encoded.seek(0)
+    bundle = torch.load(encoded, weights_only=False)
+    assert not torch.equal(bundle["pi"]["weight"], bundle["pi_ema"]["weight"])
+
+    second = make_learning_state()
+    resumed = second[0]
+    resumed.policy_ema = PolicyEMA(resumed.pi, resumed.opt_pi, 0.75)
+    incomplete = dict(bundle)
+    del incomplete["pi_ema"]
+    with pytest.raises(ValueError, match="lacks policy evaluation EMA"):
+        restore_learning_state(incomplete, *second)
+    restore_learning_state(bundle, *second)
+    assert torch.equal(resumed.pi.weight, bundle["pi"]["weight"])
+    assert torch.equal(
+        resumed.policy_ema.shadow["weight"], bundle["pi_ema"]["weight"]
+    )
+    update_actor(learner)
+    update_actor(resumed)
+    assert torch.equal(resumed.pi.weight, learner.pi.weight)
+    assert torch.equal(
+        resumed.policy_ema.shadow["weight"],
+        learner.policy_ema.shadow["weight"],
+    )

@@ -1,0 +1,74 @@
+# REAL ROBOT, SHADOW MODE (non-actuating): HoloMotion v1.4.1 backpack (model_22000)
+# tracking an offline clip on the live robot state. The unitree_hg HAL creates NO
+# lowcmd publisher, runs no writer thread and never calls the MotionSwitcher;
+# would-be commands are recorded (joint_cmd/*). Mirrors real_g1_backpack_sonic_shadow.yaml.
+# Not run yet (no real-robot result exists for this controller).
+#
+#   UNITREE_NIC=enP2p1s0 holodeploy-rs preflight configs/profiles/real_g1_backpack_holomotion_shadow.yaml
+#   holodeploy-guard run configs/profiles/real_g1_backpack_holomotion_shadow.yaml           # terminal A
+#   UNITREE_NIC=enP2p1s0 holodeploy-rs run configs/profiles/real_g1_backpack_holomotion_shadow.yaml --duration 60
+#   curl -XPOST localhost:18081/events -d '{"event":"standup"}'   # ... then "activate"
+defaults:
+  robot: robots/unitree_g1_backpack.yaml
+  controller: controllers/holomotion_v141_backpack.yaml
+  sources.clip: sources/holomotion_clip.yaml
+  sources.remote: sources/unitree_remote.yaml
+hal:
+  kind: unitree_hg
+  network_interface: ${UNITREE_NIC:-enP2p1s0}
+  shadow: true
+  release_motion_mode: false
+  command_timeout_s: 0.06
+  remote_estop: true
+  estop_buttons: [[select], [L2, R2]]
+guard:
+  mode: process
+  socket: ${HOLODEPLOY_GUARD_SOCKET:-}
+  heartbeat_timeout_s: 0.1
+  hold_gains: stand              # same as the gantry profile (real_g1_backpack_holomotion_clip.yaml)
+  command_timeout_s: 0.06
+  event_log: ${HOLODEPLOY_DATA:-~/holodeploy_data}/guard/events.jsonl
+  # PICO e-stop read by the guard directly from HoloMotion Operator's shared memory
+  # (docs/rust.md "PICO e-stop"). OFF until verified on the Orin with a real headset;
+  # xr_service must share the host's /dev/shm (its container runs with --ipc host).
+  # pico_estop:
+  #   enabled: true
+  #   path: ${OPERATOR_XR_STATE_PATH:-/dev/shm/holomotion_operator_xr_state}
+  #   buttons: [R3]            # vendor R3 = main_node EMERGENCY_STOP (dual stick click -> 1 s pulse)
+  #   max_age_s: 0.5           # heartbeat age (writer beats every 5 ms); stale = report only
+controller:
+  providers: ${HOLOMOTION_PROVIDERS:-tensorrt}
+  require_pinned_sha256: true
+  allow_cpu_fallback: false
+runtime:
+  auto_record_on_activate: true
+  episode_postroll_s: 3.0           # keep recording 3 s after leaving ACTIVE
+  control_hz: 50
+  # the robot does not follow shadow commands; relax the activation gate
+  activate_max_error_rad: ${HOLODEPLOY_SHADOW_ACTIVATE_ERR:-3.0}
+  rt_priority: ${HOLODEPLOY_RT_PRIORITY:-0}
+  cpu_affinity: ${HOLODEPLOY_CPU_AFFINITY:-}
+sources:
+  remote:
+    locomotion: false
+arbiter:
+  mode: teleop
+  human_priority: [clip, remote]
+recording:
+  enabled: true
+  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes_shadow
+  task: ${HOLODEPLOY_TASK:-holomotion_shadow}
+  operator: ${USER:-operator}
+# Shadow runs do not collect data: robot stream off (collection: ..._holomotion_clip.yaml).
+robot_stream:
+  enabled: false
+  endpoint: "tcp://*:6012"
+episode_server:
+  enabled: true
+  port: 18081           # holodeploy-collect owns 18080 (PICO collection UI)
+  allow_motion_events: true   # shadow only: standup/activate over HTTP are harmless
+# Voice on the G1 loudspeaker (docs/rust.md "Voice announcements"): holodeploy-rs sends keys (FSM,
+# stand / teleop, refusals, VR, recording) over local UDP to holodeploy-voice, the only process besides
+# the guard on the robot DDS. Display only; phrases / speaker / volume are read by holodeploy-voice.
+announce:
+  enabled: true

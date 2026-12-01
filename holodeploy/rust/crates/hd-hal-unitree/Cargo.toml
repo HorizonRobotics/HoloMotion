@@ -1,0 +1,25 @@
+[package]
+name = "hd-hal-unitree"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Unitree hg (G1 / H1-2) low-level DDS HAL over the official unitree_sdk2 (C++ via cxx)"
+links = "unitree_sdk2"
+build = "build.rs"
+
+[dependencies]
+hd-core.workspace = true
+anyhow.workspace = true
+serde_yaml.workspace = true
+serde_json.workspace = true
+log.workspace = true
+cxx = "1.0"
+libc = "0.2"
+clap = { version = "4", features = ["derive"] }
+
+[[bin]]
+name = "holodeploy-voice"
+path = "src/bin/holodeploy-voice.rs"
+
+[build-dependencies]
+cxx-build = "1.0"

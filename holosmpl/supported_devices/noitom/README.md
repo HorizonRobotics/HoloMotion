@@ -1,5 +1,7 @@
 # Noitom BVH
 
+English | [简体中文](README.zh-CN.md)
+
 - Source type: capture-system export
 - Expected input: Noitom `.bvh` files
 - HoloSMPL source key: `noitom_bvh`

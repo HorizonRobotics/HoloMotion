@@ -1,0 +1,31 @@
+# MuJoCo simulation of the SuperMimic Transformer policy driven by a LIVE reference_qpos
+# ZMQ stream. Mirrors sim_supermimic_mlp_live.yaml; different controller.
+defaults:
+  robot: robots/unitree_g1.yaml
+  controller: controllers/supermimic_heft.yaml
+  sources.live: sources/supermimic_live.yaml
+hal:
+  kind: mujoco
+  realtime: true
+  viewer: false
+guard:
+  hold_torque_continuity: true
+  hold_gains: stand
+runtime:
+  hold_prepare_s: 3.0
+  control_hz: 50
+  verbose: true
+sources:
+  script:
+    kind: scripted
+    role: human
+    steps:
+      - {t: 0.2, events: [standup]}
+      - {t: 3.5, events: [activate, episode_start]}
+arbiter:
+  mode: teleop
+  human_priority: [live, script]
+recording:
+  enabled: true
+  root: ${SUPERMIMIC_RECORDINGS:-~/holodeploy_data/test_supermimic_holomotion/supermimic_live/episodes/heft}
+  task: supermimic_heft_live

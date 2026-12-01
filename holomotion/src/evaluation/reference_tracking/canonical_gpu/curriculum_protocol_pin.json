@@ -1,0 +1,12 @@
+{
+  "protocol": "deterministic_g1_curriculum_training_v1",
+  "model_serialization": "MuJoCo 3.16.0 MjModel.__getstate__ bytes, full model and options; model_assets/ relative mesh filenames",
+  "model_sha256": "1899c726bd82a355163151ad1542bcf8de60174a55a89e7612fcdbfe7f9f0966",
+  "model_profile": "paper G1 29dof, nq36/nv35/nu58, paired implicit and explicit actuators",
+  "cross_host_fingerprint_qualified": false,
+  "fresh_reference_baseline_required": true,
+  "actuator_model": "implicit_to_unitree_curriculum",
+  "actuator_update_period_s": 0.005,
+  "delay_steps": 0,
+  "erfi_enabled": false
+}

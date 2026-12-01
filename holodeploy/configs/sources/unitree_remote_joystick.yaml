@@ -1,0 +1,5 @@
+defaults:
+  - sources/unitree_remote.yaml
+locomotion: true
+bindings:
+  R1: stand

@@ -1,0 +1,19 @@
+defaults:
+  - profiles/real_g1_supermimic_transformer_clip.yaml
+controller:
+  kind: supermimic_session
+  name: supermimic_session
+  model: null
+  manifest: null
+  catalog: ${SUPERMIMIC_SESSION_CATALOG:-/holodeploy/state/supermimic-session/catalog.json}
+  initial_policy: ${SUPERMIMIC_SESSION_INITIAL:-transformer}
+sources:
+  clip:
+    kind: supermimic_session_clip
+    clip: null
+    sha256: null
+    catalog: ${SUPERMIMIC_SESSION_CATALOG:-/holodeploy/state/supermimic-session/catalog.json}
+    initial_policy: ${SUPERMIMIC_SESSION_INITIAL:-transformer}
+    menu_socket: ${SUPERMIMIC_SESSION_SOCKET:-/holodeploy/state/supermimic-session.sock}
+recording:
+  task: supermimic_session

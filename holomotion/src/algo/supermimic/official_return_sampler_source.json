@@ -1,0 +1,25 @@
+{
+  "repository": "https://github.com/HybridRobotics/supermimic",
+  "revision": "5efbf114e11f725c31d83e217be987c13c0e4ce2",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "path": "src/supermimic/runners/reset_sampling.py",
+      "sha256": "0d464c706af6d4ecd1fad1b9cab0a7f9fd325ea216bf2988545917aca7b6ce01"
+    },
+    {
+      "path": "src/supermimic/runners/supermimic_runner.py",
+      "sha256": "c19751a691cabfe579da973d9c384b7355c545292bdb7748155978a9d9d78d59"
+    }
+  ],
+  "adaptations": [
+    "Explicit native per-clip frame-to-bin mapping retains the existing reset lattice.",
+    "Native transition adapter retains timeout precedence and applies new weights after current resets.",
+    "Versioned state, pending recovery boundaries and deterministic-state fingerprints."
+  ],
+  "unchanged": [
+    "20-step bin-V bootstrapping: termination zero, clip-end mean-V, timeout/period next-bin V.",
+    "Per environment, episode and visited bin aggregation; capped old memory weight256.",
+    "Unseen bins read vmax; uniform0.5, focus0.4, cumulative focus-squared keep0.1."
+  ]
+}

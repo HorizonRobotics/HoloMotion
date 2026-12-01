@@ -9,6 +9,9 @@ velocity of the pelvis link frame, joint positions and velocities.
 
 from __future__ import annotations
 from dataclasses import dataclass
+from copy import copy
+
+from .release_objective import MAX_RATES, RELEASE_BODIES, body_groups, fk_bodies, release_objective
 
 import torch
 
@@ -54,6 +57,7 @@ MAX_STEP_REWARD = (4 * 1.0 + 2 * 0.5) * CONTROL_DT
 
 @dataclass
 class RewardCfg:
+    tracking_recipe: str = "native"
     body_pos_std: float = 0.3
     body_ori_std: float = 0.4
     body_linvel_std: float = 1.0
@@ -65,6 +69,9 @@ class RewardCfg:
     soft_limit_factor: float = 0.9
     term_height: float = 0.25
     term_tilt: float = 0.8
+    terminate_height: bool = True
+    terminate_tilt: bool = True
+    soft_termination_mode: str = "product"
 
 
 def flatten_state(S) -> torch.Tensor:
@@ -113,9 +120,26 @@ class MDP:
         cfg: RewardCfg = RewardCfg(),
         *,
         reference_orientation: bool = False,
+        actor_input: str = "supermimic",
+        actor_future_frames: int = 10,
     ):
         self.kin, self.motion, self.cfg = kin, motion, cfg
+        if (
+            type(cfg.terminate_height) is not bool
+            or type(cfg.terminate_tilt) is not bool
+        ):
+            raise ValueError("Termination switches must be booleans")
+        self.max_step_reward = MAX_STEP_REWARD
+        if cfg.tracking_recipe not in ("native", "supermimic_official"):
+            self.release_groups = tuple(torch.tensor(ids, dtype=torch.long, device=default_q.device)
+                                        for ids in body_groups(RELEASE_BODIES))
+            self.release_kin = copy(kin)
+            self.release_names = fk_bodies(cfg.tracking_recipe)
+            self.release_kin.tracked_idx = [kin.body_names.index(n) for n in self.release_names]
+            self.max_step_reward = MAX_RATES[cfg.tracking_recipe] * CONTROL_DT
         self.reference_orientation = reference_orientation
+        self.actor_input = actor_input
+        self.actor_future_frames = actor_future_frames
         self.obs_dim = OBS_DIM if reference_orientation else OBS_DIM - 6
         self.default_q = default_q
         mid, half = (kin.q_lo + kin.q_hi) / 2, (kin.q_hi - kin.q_lo) / 2
@@ -126,10 +150,60 @@ class MDP:
         dev = default_q.device
         self.obs_noise = OBS_NOISE[: self.obs_dim].to(dev)
         self.obs_scale = OBS_SCALE[: self.obs_dim].to(dev)
+        if actor_input == "original_moe":
+            from .moe_observation import prepare_reference
+
+            if actor_future_frames not in (4, 10):
+                raise ValueError(
+                    "The original MoE input supports 4 or 10 future frames"
+                )
+            if not hasattr(motion, "actor_ref_linear"):
+                prepare_reference(motion)
+            self.obs_dim = 134 + 47 * actor_future_frames
+            self.obs_noise = OBS_NOISE[:93].to(dev)
+            self.obs_scale = torch.ones(self.obs_dim, device=dev)
+        elif actor_input != "supermimic":
+            from .representation_observation import (
+                DIMS,
+                prepare_representation,
+            )
+
+            if actor_input not in DIMS:
+                raise ValueError(f"Unknown actor input: {actor_input}")
+            prepare_representation(motion, actor_input)
+            self.obs_dim = (93 if actor_input == "sm823_style" else 99) + DIMS[
+                actor_input
+            ] * actor_future_frames
+            self.obs_noise = OBS_NOISE[:93].to(dev)
+            self.obs_scale = torch.ones(self.obs_dim, device=dev)
 
     # ---------------- observation ----------------
     def obs(self, S, a_prev, xi, f) -> torch.Tensor:
         """Noise-free proprioceptive observation (+ reference-relative root orientation)."""
+        if self.actor_input == "original_moe":
+            from .moe_observation import observation
+
+            return observation(
+                S,
+                a_prev,
+                f,
+                self.motion,
+                self.default_q,
+                self.actor_future_frames,
+            )
+        if self.actor_input != "supermimic":
+            from .representation_observation import observation
+
+            return observation(
+                S,
+                a_prev,
+                f,
+                self.motion,
+                self.default_q,
+                self.actor_input,
+                self.actor_future_frames,
+                xi,
+            )
         p, R, v, w, q, qd = S
         Rt = R.transpose(-1, -2)
         dq0 = xi[..., 1:30]
@@ -146,29 +220,65 @@ class MDP:
         return torch.cat(parts, -1)
 
     def add_noise(self, o: torch.Tensor) -> torch.Tensor:
+        if self.actor_input == "original_moe":
+            from .moe_observation import add_sensor_noise
+
+            return add_sensor_noise(o, self.obs_noise)
+        if self.actor_input != "supermimic":
+            sample = (
+                2
+                * torch.rand(
+                    (*o.shape[:-1], 93), device=o.device, dtype=o.dtype
+                )
+                - 1
+            ) * self.obs_noise
+            return torch.cat((o[..., :93] + sample, o[..., 93:]), -1)
         return o + (2 * torch.rand_like(o) - 1) * self.obs_noise
 
     # ---------------- reward / termination ----------------
+    def release_labels(self, state, frame, action, previous, previous_qd, running_ref_height=None, applied_torque=None, heft_context=None):
+        ref = self.motion.ref_state(frame)
+        return release_objective(torch, self.cfg.tracking_recipe, self.release_names,
+                                 state, self.release_kin.forward(*state),
+                                 ref, self.release_kin.forward(*ref), action, previous,
+                                 previous_qd, self.soft_lo, self.soft_hi, groups=self.release_groups,
+                                 running_ref_height=running_ref_height, applied_torque=applied_torque,
+                                 heft_context=heft_context)
+
     def reward(self, S, f, a, a_prev, terms: bool = False):
         """Per-step reward (already multiplied by dt) comparing S with reference frame f."""
         c, m = self.cfg, self.motion
         p, R, v, w, q, qd = S
         bp, bR, bv, bw = self.kin.forward(p, R, v, w, q, qd)
         rp, rR = m.root_p[f], m.root_R[f]
+        # Compact references reconstruct all four body fields together.
+        if getattr(m, "compact_reference", False):
+            mbp, mbR, mbv, mbw = m.body_targets(f)
+        else:
+            mbp, mbR, mbv, mbw = (
+                m.body_p[f],
+                m.body_R[f],
+                m.body_v[f],
+                m.body_w[f],
+            )
+        if c.tracking_recipe == "supermimic_official":
+            from .supermimic_official import reward
+            result = reward(torch, S, (bp, bR, bv, bw), (mbp, mbR, mbv, mbw),
+                            a, a_prev, self.soft_lo, self.soft_hi, imagined=False)
+            return result if terms else result[0]
         # reference bodies re-anchored to the robot's root (xy + yaw), as in BeyondMimic
         dR = yaw_mat(R @ rR.transpose(-1, -2))
         anchor = torch.cat((p[..., :2], rp[..., 2:3]), -1)
         ref_bp = anchor.unsqueeze(-2) + (
             (
-                dR.unsqueeze(-3)
-                @ (m.body_p[f] - rp.unsqueeze(-2)).unsqueeze(-1)
+                dR.unsqueeze(-3) @ (mbp - rp.unsqueeze(-2)).unsqueeze(-1)
             ).squeeze(-1)
         )
-        ref_bR = dR.unsqueeze(-3) @ m.body_R[f]
+        ref_bR = dR.unsqueeze(-3) @ mbR
         e_pos = ((ref_bp - bp) ** 2).sum(-1).mean(-1)
         e_ori = rot_angle_sq(ref_bR, bR).mean(-1)
-        e_lv = ((m.body_v[f] - bv) ** 2).sum(-1).mean(-1)
-        e_av = ((m.body_w[f] - bw) ** 2).sum(-1).mean(-1)
+        e_lv = ((mbv - bv) ** 2).sum(-1).mean(-1)
+        e_av = ((mbw - bw) ** 2).sum(-1).mean(-1)
         e_rp = ((rp - p) ** 2).sum(-1)
         e_ro = rot_angle_sq(rR, R)
         r_track = (
@@ -202,7 +312,17 @@ class MDP:
         rp, rR = self.motion.root_p[f], self.motion.root_R[f]
         e_z = (rp[..., 2] - p[..., 2]).abs()
         e_tilt = (rR[..., 2, 2] - R[..., 2, 2]).abs()
-        return (e_z > self.cfg.term_height) | (e_tilt > self.cfg.term_tilt)
+        height = (
+            (e_z > self.cfg.term_height)
+            if self.cfg.terminate_height
+            else torch.zeros_like(e_z, dtype=torch.bool)
+        )
+        tilt = (
+            (e_tilt > self.cfg.term_tilt)
+            if self.cfg.terminate_tilt
+            else torch.zeros_like(e_tilt, dtype=torch.bool)
+        )
+        return height | tilt
 
     def soft_termination(
         self, S, f, tz: float = 0.02, tt: float = 0.04
@@ -212,9 +332,34 @@ class MDP:
         rp, rR = self.motion.root_p[f], self.motion.root_R[f]
         e_z = (rp[..., 2] - p[..., 2]).abs()
         e_tilt = (rR[..., 2, 2] - R[..., 2, 2]).abs()
-        alive = (1 - torch.sigmoid((e_z - self.cfg.term_height) / tz)) * (
-            1 - torch.sigmoid((e_tilt - self.cfg.term_tilt) / tt)
+        if self.cfg.soft_termination_mode == "normalized_max":
+            # Fixed physical thresholds, as in the official SuperMimic release.
+            if not (self.cfg.terminate_height or self.cfg.terminate_tilt):
+                return torch.zeros_like(e_z)
+            height_error = (
+                e_z / self.cfg.term_height
+                if self.cfg.terminate_height
+                else torch.zeros_like(e_z)
+            )
+            tilt_error = (
+                e_tilt / self.cfg.term_tilt
+                if self.cfg.terminate_tilt
+                else torch.zeros_like(e_tilt)
+            )
+            return torch.sigmoid(
+                (torch.maximum(height_error, tilt_error) - 1) / 0.05
+            )
+        height = (
+            (1 - torch.sigmoid((e_z - self.cfg.term_height) / tz))
+            if self.cfg.terminate_height
+            else torch.ones_like(e_z)
         )
+        tilt = (
+            (1 - torch.sigmoid((e_tilt - self.cfg.term_tilt) / tt))
+            if self.cfg.terminate_tilt
+            else torch.ones_like(e_tilt)
+        )
+        alive = height * tilt
         return 1 - alive
 
     def critic_features(self, S, f, xi) -> torch.Tensor:
@@ -254,6 +399,7 @@ def normalize_xi(xi: torch.Tensor) -> torch.Tensor:
             (xi[..., :1] - 0.75) / 0.45,
             xi[..., 1:30] / 0.01,
             xi[..., 30:33] / 0.05,
+            xi[..., 33:],
         ),
         -1,
     )

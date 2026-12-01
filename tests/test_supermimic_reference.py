@@ -142,7 +142,10 @@ def test_early_failure_keeps_the_unexecuted_tail_in_score_denominator():
         full_clip_scores(torch.tensor([0.1]), torch.tensor([0]))
 
 
-def test_reference_fit_then_policy_update_keeps_physics_model_frozen():
+@pytest.mark.parametrize("world_model", ["mlp", "dense_transformer"])
+def test_reference_fit_then_policy_update_keeps_physics_model_frozen(
+    world_model,
+):
     torch.manual_seed(4)
     kin, motion = fixture_motion()
     task = MDP(kin, motion, torch.zeros(29))
@@ -181,6 +184,7 @@ def test_reference_fit_then_policy_update_keeps_physics_model_frozen():
         no_critic=False,
         critic_minibatches=2,
         critic_epochs=1,
+        world_model=world_model,
     )
     learner = ReferenceLearner(args, motion, task, replay)
     learner.pi.obs_norm.update(torch.randn(16, 93) * 0.1)
@@ -286,3 +290,131 @@ def test_imagination_microbatches_keep_noise_gradients_and_one_logical_update(
         assert torch.equal(split.wm.state_dict()[key], value)
     assert all(p.requires_grad for p in split.wm.parameters())
     assert all(p.requires_grad for p in split.critic.parameters())
+
+
+def test_heft_policy_ema_preserves_raw_learning_across_routed_stage():
+    kin, motion = fixture_motion()
+    task = MDP(
+        kin,
+        motion,
+        torch.zeros(29),
+        actor_input="heft_style",
+        actor_future_frames=4,
+    )
+    replay = ReplayBuffer(16, 2, "cpu")
+    for index in range(12):
+        frame = torch.tensor([index, index + 1])
+        replay.add(
+            dict(
+                s=flatten_state(motion.ref_state(frame)),
+                s1=flatten_state(motion.ref_state(frame + 1)),
+                a=torch.full((2, 29), 0.01),
+                a_prev=torch.zeros(2, 29),
+                xi=torch.zeros(2, 33),
+                r=torch.ones(2) * 0.1,
+                f=frame,
+                ep_step=torch.full((2,), index),
+                done=torch.zeros(2, dtype=torch.bool),
+            )
+        )
+    args = dict(
+        device="cpu",
+        actor="shared_transformer",
+        actor_input="heft_style",
+        kv_reuse=True,
+        critic_model="dense_transformer",
+        goal_frames=4,
+        hist=3,
+        horizon=2,
+        lr=4e-4,
+        compile=False,
+        wm_window=2,
+        wm_batch=2,
+        pi_batch=2,
+        gamma=0.99,
+        lam=0.95,
+        no_critic=False,
+        critic_minibatches=2,
+        critic_epochs=1,
+        policy_eval_ema_decay=0.75,
+    )
+
+    def make_learner(ema):
+        torch.manual_seed(17)
+        return ReferenceLearner(
+            SimpleNamespace(**args, policy_eval_ema=ema), motion, task, replay
+        )
+
+    raw, candidate = make_learner(False), make_learner(True)
+    assert raw.policy_ema is None
+    assert candidate.policy_ema.shadow
+
+    def run_update(learner):
+        torch.manual_seed(85)
+        world = learner.wm_update()
+        policy = learner.policy_update()
+        return world, policy, torch.random.get_rng_state()
+
+    observation = torch.ones(2, task.obs_dim)
+    goal = motion.goal(torch.arange(2), 4)
+    for routed in (False, True):
+        if routed:
+            raw.enter_routed_stage()
+            candidate.enter_routed_stage()
+            assert set(candidate.policy_ema.shadow) == {
+                name
+                for name, parameter in candidate.pi.named_parameters()
+                if parameter.requires_grad
+            }
+            assert len(candidate.policy_ema.shadow) == 3
+        ema = candidate.policy_ema
+        before = {name: value.clone() for name, value in ema.shadow.items()}
+        for name, value in before.items():
+            assert torch.equal(value, raw.pi.state_dict()[name])
+
+        expected, actual = run_update(raw), run_update(candidate)
+        for lhs, rhs in zip(expected[:2], actual[:2], strict=True):
+            for left, right in zip(lhs, rhs, strict=True):
+                torch.testing.assert_close(left, right, rtol=0, atol=0)
+        assert torch.equal(expected[2], actual[2])
+        for name in ("wm", "pi", "critic", "opt_wm", "opt_pi", "opt_v"):
+            torch.testing.assert_close(
+                getattr(raw, name).state_dict(),
+                getattr(candidate, name).state_dict(),
+                rtol=0,
+                atol=0,
+            )
+        for name, value in before.items():
+            expected_average = value.lerp(
+                candidate.pi.state_dict()[name], 0.25
+            )
+            torch.testing.assert_close(ema.shadow[name], expected_average)
+        assert any(
+            not torch.equal(before[k], value)
+            for k, value in ema.shadow.items()
+        )
+        assert any(
+            not torch.equal(candidate.pi.state_dict()[k], value)
+            for k, value in ema.shadow.items()
+        )
+
+        if not routed:
+            candidate.pi.obs_norm.update(observation)
+            candidate.pi.goal_norm.update(goal)
+            raw.pi.obs_norm.update(observation)
+            raw.pi.goal_norm.update(goal)
+        with torch.no_grad():
+            raw_action = raw.pi.rollout_action(observation, goal)
+            candidate_action = candidate.pi.rollout_action(observation, goal)
+        assert torch.equal(raw_action, candidate_action)
+        rollout = candidate.pi._rollout
+        evaluation = ema.evaluation_policy(candidate.pi)
+        assert evaluation._rollout is None
+        with torch.no_grad():
+            evaluation.rollout_action(observation, goal)
+        assert candidate.pi._rollout is rollout
+        for name, value in evaluation.state_dict().items():
+            if name not in ema.shadow:
+                assert torch.equal(value, candidate.pi.state_dict()[name])
+            else:
+                assert torch.equal(value, ema.shadow[name])

@@ -48,12 +48,7 @@ def _tensors(message):
     """Include sparse tensors, nested graphs and local-function attributes."""
     import onnx
 
-    if isinstance(message, onnx.TensorProto):
-        yield message
-    for descriptor, value in message.ListFields():
-        if descriptor.type == descriptor.TYPE_MESSAGE:
-            for child in value if descriptor.is_repeated else (value,):
-                yield from _tensors(child)
+    yield from _messages(message, onnx.TensorProto)
 
 
 def check_contract(graph):
@@ -157,5 +152,11 @@ def _messages(message, kinds):
         yield message
     for descriptor, value in message.ListFields():
         if descriptor.type == descriptor.TYPE_MESSAGE:
-            for child in value if descriptor.is_repeated else (value,):
+            # Protobuf 5 exposes cardinality through label.
+            repeated = (
+                descriptor.is_repeated
+                if hasattr(descriptor, "is_repeated")
+                else descriptor.label == descriptor.LABEL_REPEATED
+            )
+            for child in value if repeated else (value,):
                 yield from _messages(child, kinds)

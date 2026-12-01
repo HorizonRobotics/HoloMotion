@@ -1,5 +1,7 @@
 # LaFAN1
 
+English | [简体中文](README.zh-CN.md)
+
 - Source type: public dataset
 - Download: https://github.com/ubisoft/ubisoft-laforge-animation-dataset/blob/master/lafan1/lafan1.zip
 - Expected input: extracted LaFAN1 `.bvh` files

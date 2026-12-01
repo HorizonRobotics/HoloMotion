@@ -1,0 +1,31 @@
+{
+  "repository": "https://github.com/nico-bohlinger/xmimic",
+  "commit": "54860e100251fa80143627565568d5e6b0ff2c2b",
+  "license": "MIT",
+  "paper": "https://nico-bohlinger.github.io/papers/2026_xmimic_xsoma.pdf",
+  "rotation_source_sha256": "ec1049298f6c599bcc706f2d2cc37d2c1123e4fac98ac51ff70fb0cab8625398",
+  "runtime": {
+    "jax": "0.7.2",
+    "jaxlib": "0.7.2"
+  },
+  "adapted_components": [
+    "JAX/XLA whole learned-model losses and automatic differentiation",
+    "fast.py:wm_update_presampled deferred recurrent Linear weight/bias gradients",
+    "rot.py batched elementwise rotation mathematics"
+  ],
+  "fixed_native_components": [
+    "HEFT observations and one-layer512D GQA/SwiGLU shared/routed actor",
+    "Dense transformer critic and unstructured3x2048 world model",
+    "Native mixed Unitree/implicit-PD MuJoCo Warp physics",
+    "Native replay, RNG, curriculum, normalization, frozen-shared stage and evaluator",
+    "Native Torch Adam and checkpoint state dictionaries"
+  ],
+  "scope": "Task-preserving single-GPU XLA learner adaptation; not the unmodified official MLP task or multi-GPU scheduling",
+  "qualification": "CPU tests do not replace native BF16 calibration, complete native execution, or full-budget matched evaluation.",
+  "native_rotation_log_adapter": {
+    "forward": "Preserve released values and small-angle branch decision",
+    "backward": "Match native Torch finite zero-angle Jacobian without differentiating norm(0) in an inactive branch",
+    "official_snapshot_unchanged": true,
+    "boundary_gate": "Identity and near-zero values/Jacobians; perfect-prediction masked WM gradients exactly zero and finite"
+  }
+}

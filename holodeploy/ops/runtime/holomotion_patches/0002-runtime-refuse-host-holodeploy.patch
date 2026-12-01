@@ -1,0 +1,35 @@
+HoloMotion body start refuses while holodeploy host processes run (proposal, HoloMotion HEAD 124de3a3).
+Apply in ~/ws/holomotion with: git apply <this file>
+
+--- a/deployment/runtimes/unitree_v14/runtime.sh
++++ b/deployment/runtimes/unitree_v14/runtime.sh
+@@ -220,6 +220,19 @@
+   with_asset_verify_lock check_conflicts
+ }
+ 
++# holodeploy (CONTROL_BACKEND=holodeploy) runs its body controller as host processes,
++# invisible to the container checks above. Body starts only: cameras run beside it.
++check_host_holodeploy_processes() {
++  local matches
++  matches="$(pgrep -af 'holodeploy-(guard|rs) run' || true)"
++  if [[ -n "$matches" ]]; then
++    echo "Refusing to start v1.4 body: holodeploy controller running on the host" >&2
++    printf '%s\n' "$matches" >&2
++    echo "Stop it first: ~/.cache/holodeploy/current/ops/runtime/holodeploy_runtime.sh stop-owned" >&2
++    return 3
++  fi
++}
++
+ check_owned_control_processes() {
+   local matches
+   container_running || return 0
+@@ -1145,6 +1158,9 @@
+   fi
+   check_owned_control_processes || code=$?
+   if [[ "$code" -eq 0 ]]; then
++    check_host_holodeploy_processes || code=$?
++  fi
++  if [[ "$code" -eq 0 ]]; then
+     prepare_tensorrt_engine_cache || code=$?
+   fi
+   if [[ "$code" -eq 0 ]] && ! is_true "${UNITREE_V14_DRY_RUN:-true}"; then

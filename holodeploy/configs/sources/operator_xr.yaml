@@ -1,0 +1,36 @@
+# Operator XR SDK 1.x; Rust backend only. No external PICO manager.
+kind: operator_xr
+role: human
+session:
+  name: ${HD_ROBOT_NAME:-holodeploy}   # shown next to the IP in the headset (e.g. Susan)
+  pose_port: 63901
+  discovery_port: 63900
+  pose_udp_port: 63902
+  telemetry_port: 63903
+  streams: [head, controllers, body]  # body is opt-in in the SDK
+coordinate_space: godot_world       # current Operator tracking source; reject mismatches
+timeout_s: 0.2                      # input/individual tracking sample timeout, not guard timeout
+mapper:
+  dt: 0.02
+  max_speed: 0.8
+  yaw_rate: 1.2
+  deadzone: 0.1
+
+controls: collection
+teleop_stream:
+  enabled: true
+  endpoint: ${OPERATOR_SKELETON_ENDPOINT:-tcp://127.0.0.1:6003}
+  mode: bind
+  topic: body_poses
+  heartbeat_hz: 10
+# Robot-side headset UI, contracts/operator_blueprint.md / docs/teleop/operator_xr.md "Headset UI":
+# controller lamps, status bar (mode | policy step rate | REC timer · episode), outcome and
+# refusal prompts, task menu. Display + collection task metadata only; published from its
+# own thread, never from the control loop.
+blueprint:
+  enabled: true
+  collection: auto                  # auto | on (make record) | off (make run); ops/deploy.py sets it
+  collect_url: http://127.0.0.1:${HD_COLLECT_PORT:-18080}   # local holodeploy-collect (tasks_file catalog)
+  publish_hz: 2.0                   # timer / rate refresh; mode, phase, prompts publish at once
+  rate_low_hz: 45                   # measured policy step rate below this paints the bar red
+  task_menu: select                 # select (menu_select dialog) | rows (menu_item rows, headset APKs without menu_select)

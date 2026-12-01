@@ -1,0 +1,14 @@
+# REAL ROBOT, SHADOW MODE (non-actuating): HoloMotion v2.0 VR teleop (Operator XR headset ->
+# HoloRetarget sidecar -> reference windows) on the live robot state. Inherits the
+# no-lowcmd shadow HAL of real_g1_holomotion_v2_shadow.yaml.
+#   holodeploy-guard run configs/profiles/real_g1_holomotion_v2_operator_shadow.yaml           # terminal A
+#   UNITREE_NIC=enP2p1s0 holodeploy-rs run configs/profiles/real_g1_holomotion_v2_operator_shadow.yaml
+defaults:
+  - profiles/real_g1_holomotion_v2_shadow.yaml
+  - profiles/operator_holomotion_v2.yaml
+sources:
+  remote:
+    bindings:
+      A: stand                     # as the real operator profile
+recording:
+  task: ${HOLODEPLOY_TASK:-holomotion_v2_vr_teleop_shadow}
