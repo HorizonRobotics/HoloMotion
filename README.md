@@ -42,7 +42,7 @@ HoloMotion-1 uses a reference-conditioned MoE Transformer to track diverse human
 - <a name="holomotion-15"></a>**Faster:** Sequence-level training and KV-cache inference support efficient learning and real-time control. A three-stage recipe trains a shared generalist, learns residual specialists in parallel, and fits a global router and residual gate. At inference, each step runs the shared expert and two selected specialists.
 - **Stronger:** HoloMotion-1 demonstrated zero-shot tracking, including on two in-house datasets, and transferred to real robots without fine-tuning. On public datasets, HoloMotion-1.5 reaches **90.36% success** on held-out HumanTracker and full-motion XY-aligned errors of **25.88 mm** on LAFAN1 and **17.66 mm** on BONES-SEED.
 
-[Technical report](https://arxiv.org/abs/2611.39976) · [Pretrained checkpoint](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v1.5.0) · [Training](docs/holomotion_1_5_training.md) · [Evaluation](holomotion/scripts/evaluation/official_benchmarks.md) · [Deployment](holodeploy/docs/controller/holomotion_1_5_deployment.md)
+[Pretrained checkpoint](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v1.5.0) · [Training](docs/holomotion_1_5_training.md) · [Evaluation](holomotion/scripts/evaluation/official_benchmarks.md) · [Deployment](holodeploy/docs/controller/holomotion_1_5_deployment.md)
 
 <p align="center">
   <img src="assets/media/holomotion-1.5-overview.png" alt="HoloMotion-1.5 stagewise training and sparse Transformer inference" width="100%">
@@ -57,7 +57,7 @@ HoloMotion-1 uses a reference-conditioned MoE Transformer to track diverse human
 
 HoloMotion-2 is in release preparation; real-robot gait and tracking quality are still being refined, especially for pelvis-only control. Validation coverage varies across modes.
 
-[Technical report](https://horizonrobotics.github.io/robot_lab/holomotion_2/assets/technical-report.pdf) · [Pretrained checkpoint](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [Training](docs/train_motion_tracking.md) · [Evaluation](docs/evaluate_motion_tracking.md) · [Deployment](holodeploy/docs/controller/holomotion_v2_deploy.en.md)
+[Pretrained checkpoint](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [Training](docs/train_motion_tracking.md) · [Evaluation](docs/evaluate_motion_tracking.md) · [Deployment](holodeploy/docs/controller/holomotion_v2_deploy.en.md)
 
 <p align="center">
   <img src="assets/media/holomotion-2-framework.png" alt="HoloMotion-2 framework with dense-to-sparse flow distillation and differentiable world-model policy optimization" width="100%">

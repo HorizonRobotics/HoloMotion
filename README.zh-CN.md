@@ -42,7 +42,7 @@ HoloMotion-1 使用以参考动作为条件的 MoE Transformer，在人形机器
 - <a name="holomotion-15"></a>**更快：**序列级训练与 KV-cache 推理支持高效学习和实时控制。三阶段训练先学习共享通才，再并行训练残差专家，最后拟合全局路由和残差门控。每步推理只运行共享专家和两个选中的残差专家。
 - **更强：**HoloMotion-1 在含两套自建数据的评测中验证了零样本跟踪，并直接迁移到真机。HoloMotion-1.5 在公开的 HumanTracker 留出测试集上达到 **90.36% 成功率**，在 LAFAN1 和 BONES-SEED 上的全程 XY 对齐误差分别为 **25.88 mm** 和 **17.66 mm**。
 
-[技术报告](https://arxiv.org/abs/2611.39976) · [预训练权重](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v1.5.0) · [训练](docs/holomotion_1_5_training.zh-CN.md) · [评测](holomotion/scripts/evaluation/official_benchmarks.md) · [部署](holodeploy/docs/controller/holomotion_1_5_deployment.zh-CN.md)
+[预训练权重](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v1.5.0) · [训练](docs/holomotion_1_5_training.zh-CN.md) · [评测](holomotion/scripts/evaluation/official_benchmarks.md) · [部署](holodeploy/docs/controller/holomotion_1_5_deployment.zh-CN.md)
 
 <p align="center">
   <img src="assets/media/holomotion-1.5-overview.png" alt="HoloMotion-1.5 的三阶段训练与稀疏 Transformer 推理" width="100%">
@@ -57,7 +57,7 @@ HoloMotion-1 使用以参考动作为条件的 MoE Transformer，在人形机器
 
 HoloMotion-2 正在准备发布；真机步态与跟踪质量仍在改进，尤其是仅骨盆控制。不同模式的验证覆盖范围不同。
 
-[技术报告](https://horizonrobotics.github.io/robot_lab/holomotion_2/assets/technical-report.pdf) · [预训练权重](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [训练](docs/train_motion_tracking.zh-CN.md) · [评测](docs/evaluate_motion_tracking.zh-CN.md) · [部署](holodeploy/docs/controller/holomotion_v2_deploy.md)
+[预训练权重](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [训练](docs/train_motion_tracking.zh-CN.md) · [评测](docs/evaluate_motion_tracking.zh-CN.md) · [部署](holodeploy/docs/controller/holomotion_v2_deploy.md)
 
 <p align="center">
   <img src="assets/media/holomotion-2-framework.png" alt="HoloMotion-2 框架，包含从稠密到稀疏的流蒸馏与可微世界模型策略优化" width="100%">
