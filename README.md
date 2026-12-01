@@ -4,13 +4,13 @@ English | [简体中文](README.zh-CN.md)
 
 <img src="assets/media/holomotion_logo_text.jpg" alt="HoloMotion Logo" width="600"/>
 
-[![HoloMotion-2 Homepage](https://img.shields.io/badge/HoloMotion--2-Homepage-006CFF?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik04IDEgMSA3aDJ2N2g0VjloMnY1aDRWN2gyeiIvPjwvc3ZnPg%3D%3D)](https://horizonrobotics.github.io/robot_lab/holomotion_2/) [![HoloMotion-2 technical report (PDF)](https://img.shields.io/badge/HoloMotion--2-PDF-B31B1B?logo=adobeacrobatreader&logoColor=white)](https://horizonrobotics.github.io/robot_lab/holomotion_2/assets/technical-report.pdf) [![HuggingFace](https://img.shields.io/badge/-HuggingFace-3B4252?style=flat&logo=huggingface&logoColor=)](https://huggingface.co/collections/HorizonRobotics/holomotion) [![Docker Hub](https://img.shields.io/badge/Docker_Hub-2496ED?style=flat&logo=docker&logoColor=white)](https://hub.docker.com/r/horizonrobotics/holomotion/tags) [![Bilibili](https://img.shields.io/badge/Bilibili-FB7299?logo=bilibili&logoColor=white)](https://space.bilibili.com/650643249)
+[![HoloMotion-2 Homepage](https://img.shields.io/badge/HoloMotion--2-Homepage-006CFF?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik04IDEgMSA3aDJ2N2g0VjloMnY1aDRWN2gyeiIvPjwvc3ZnPg%3D%3D)](https://horizonrobotics.github.io/robot_lab/holomotion_2/) [![HoloMotion-2 technical report (PDF)](https://img.shields.io/badge/HoloMotion--2-PDF-B31B1B?logo=adobeacrobatreader&logoColor=white)](https://arxiv.org/pdf/2611.41643) [![HuggingFace](https://img.shields.io/badge/-HuggingFace-3B4252?style=flat&logo=huggingface&logoColor=)](https://huggingface.co/collections/HorizonRobotics/holomotion) [![Docker Hub](https://img.shields.io/badge/Docker_Hub-2496ED?style=flat&logo=docker&logoColor=white)](https://hub.docker.com/r/horizonrobotics/holomotion/tags) [![Bilibili](https://img.shields.io/badge/Bilibili-FB7299?logo=bilibili&logoColor=white)](https://space.bilibili.com/650643249)
 
 </div>
 
 # Latest News
 
-- [2026.12.1] The updated [**HoloMotion-2** technical report](https://horizonrobotics.github.io/robot_lab/holomotion_2/assets/technical-report.pdf) presents a single policy for single-point, multi-point, and full-body control, with a SuperMimic-based training implementation coming soon.
+- [2026.12.1] The updated [**HoloMotion-2** technical report](https://arxiv.org/pdf/2611.41643) presents a single policy for single-point, multi-point, and full-body control, with a SuperMimic-based training implementation coming soon.
 
 - [2026.11.30] **[HoloMotion-1.5](https://arxiv.org/abs/2611.39976)** pairs SuperMimic-inspired updates with a new three-stage recipe to train a 0.4B sparse MoE Transformer for humanoid motion tracking on **10,000+ hours of motion data** in **under 100 GPU-hours**.
 
@@ -102,14 +102,17 @@ Research teams use HoloMotion to execute generated motions, add skills such as p
 
 ### HoloMotion-2
 
-Cite the [HoloMotion-2 technical report](https://horizonrobotics.github.io/robot_lab/holomotion_2/assets/technical-report.pdf) when using its unified command-following policy or training method.
+Cite the [HoloMotion-2 technical report](https://arxiv.org/abs/2611.41643) when using its unified command-following policy or training method.
 
 ```bibtex
 @misc{liu2026holomotion2,
   title = {{HoloMotion-2} Technical Report},
   author = {Liu Liu and Xihan Ma and Lulu Cao and Xuyuan Miao and Bo Zhang and Zhengchen Wu and Min Du and Kaihui Wang and Yucheng Wang and Zhizhong Su},
   year = {2026},
-  url = {https://horizonrobotics.github.io/robot_lab/holomotion_2/assets/technical-report.pdf}
+  eprint = {2611.41643},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.RO},
+  url = {https://arxiv.org/abs/2611.41643}
 }
 ```
 
