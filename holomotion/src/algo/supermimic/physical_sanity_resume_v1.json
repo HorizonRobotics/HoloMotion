@@ -1,7 +1,7 @@
 {
   "repair_class": "physics_sample_guard_v1",
   "allowed_parent_changed_file_sha256": {
-    "holomotion/scripts/training/train_supermimic.py": [
+    "holomotion/scripts/training/holomotion_1_5_runner.py": [
       "03a2ed3c942d577cc1fc2267ff087b3d30547cf9fc4d1604305d2a032ade448a"
     ],
     "holomotion/src/algo/supermimic/backends.py": [

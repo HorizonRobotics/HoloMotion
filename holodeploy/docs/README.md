@@ -13,9 +13,8 @@
 | [HoloMotion-2 从零部署](controller/holomotion_v2_deploy_from_scratch.md) / [English](controller/holomotion_v2_deploy_from_scratch.en.md) | Orin JP5 安装、构建与同步 |
 | [HoloMotion-2 本体部署](controller/holomotion_v2_deploy.md) / [English](controller/holomotion_v2_deploy.en.md) | 模型、FK、状态切换、预检与验收边界 |
 | [Orin 本体运行时](controller/holomotion_orchestration.zh-CN.md) | 当前会话入口、进程管理、授权与停止 |
-| [SuperMimic HEFT 控制器](controller/supermimic_heft.zh-CN.md) | HoloMotion-1.5 与早期 HEFT 策略的导出、模型检查和仿真 |
-| [SuperMimic 原始基线](controller/supermimic_hour1.md) | MLP/Transformer 导出、离线/实时参考接口与验证边界 |
-| [HoloMotion-1（1.4.1 版） 控制器](controller/holomotion_v141.zh-CN.md) | 保留的无负载控制器接口与参考仿真，不是默认 HoloMotion-2 部署 |
+| [HoloMotion-1.5 部署](controller/holomotion_1_5_deployment.zh-CN.md) | 模型下载、Operator 真机遥操与预检 |
+| [HoloBoxing](../../holoboxing/README.zh-CN.md) | 拳击策略训练与赛事评测 |
 
 ## 遥操作
 

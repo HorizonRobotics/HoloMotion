@@ -2,7 +2,7 @@ English | [简体中文](holomotion_vr_teleop.zh-CN.md)
 
 # HoloMotion whole-body VR teleoperation
 
-Current v2 deployment uses an Operator XR headset, the HoloRetarget sidecar and the `holomotion_link` controller. The retained v1.4.1 `holomotion_motion` controller shares the reference transport but has a different observation contract. This guide describes the shared input/mode behavior; [v2 deployment](../controller/holomotion_v2_deploy.en.md) defines the robot acceptance boundary. The SuperMimic live wrapper has separate window and loss behavior: see [SuperMimic](../controller/supermimic_hour1.en.md).
+Current v2 deployment uses an Operator XR headset, the HoloRetarget sidecar and the `holomotion_link` controller. The retained v1.4.1 `holomotion_motion` controller shares the reference transport but has a different observation contract. This guide describes the shared input/mode behavior; [v2 deployment](../controller/holomotion_v2_deploy.en.md) defines the robot acceptance boundary. The SuperMimic live wrapper has separate window and loss behavior: see SuperMimic.
 
 ```text
 headset <-> Operator SDK <-> holodeploy-rs (operator_xr, mode: holomotion)

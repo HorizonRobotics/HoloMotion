@@ -32,6 +32,6 @@ ControllerInfo 静态记录整个模型池加 walker 的权重哈希；每次开
 不实现任意文件热加载、自动行走回中心或自动开始下一舞蹈；现场人员走回中心、选模型、按 A。
 原单模型和实时遥操启动脚本不变。新功能不自动同步到机器人，不默认启动任何真实动作。
 
-- [用户操作](../../docs/controller/supermimic_session.md)
+- 用户操作
 - [version-1 本地协议](../../contracts/supermimic_session_menu.md)
 - 本次验证

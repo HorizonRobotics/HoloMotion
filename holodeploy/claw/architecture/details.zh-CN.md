@@ -19,7 +19,7 @@ Operator XR -> HoloRetarget -> qpos ZMQ --+-> 13-row reference window
 
 参考数组使用机器人关节顺序，根四元数为 wxyz。文件与 XR wire 格式可能使用 xyzw；转换应在 loader/adapter 中完成，不能隐式更改 controller 约定。形状、有限数、帧身份、采样与就绪检查都属于此边界。
 
-v2 的 1378 维观测使用仓库中的训练 FK 导出与动作入口 yaw 对齐。v1.4.1 构造的是不同的 604 维观测。模型 metadata、权重与递归状态布局必须匹配所选 controller。参见 [v1.4.1](../../docs/controller/holomotion_v141.zh-CN.md) 和 [v2](../../docs/controller/holomotion_v2_deploy.md)。
+v2 的 1378 维观测使用仓库中的训练 FK 导出与动作入口 yaw 对齐。v1.4.1 构造的是不同的 604 维观测。模型 metadata、权重与递归状态布局必须匹配所选 controller。参见 v1.4.1 和 [v2](../../docs/controller/holomotion_v2_deploy.md)。
 
 ## 运行时所有权与支持路径
 

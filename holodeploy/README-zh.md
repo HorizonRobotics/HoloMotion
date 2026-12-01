@@ -8,7 +8,7 @@
 ## 模型支持
 
 - **HoloMotion-2：**参见[快速开始](docs/quickstart.md)和[HoloMotion-2 部署指南](docs/controller/holomotion_v2_deploy.md)。
-- **HoloMotion-1.5：**参见 [1,024 专家模型导出与检查指南](docs/controller/supermimic_heft.zh-CN.md#holomotion-15-最终策略)。
+- **HoloMotion-1.5：**参见 [1,024 专家模型导出与检查指南](docs/controller/holomotion_1_5_deployment.zh-CN.md)。
 
 ## 当前支持范围
 

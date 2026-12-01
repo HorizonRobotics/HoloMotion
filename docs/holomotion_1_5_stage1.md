@@ -10,7 +10,7 @@ Tracking failure uses the torso up-vector's vertical component. Clip ends and
 episode time limits are separate timeouts. The actor tracks four future
 reference poses using joint positions and velocities, root angular velocity,
 projected gravity, and its previous action. Actor,
-Critic and world-model updates use the native SuperMimic trainer.
+Critic and world-model updates use the HoloMotion-1.5 trainer.
 
 Supply the six-library asynchronous HDF5 manifest with `reset_weight: 2` for
 LAFAN1 and `reset_weight: 1` for each other library. The loader normalizes the

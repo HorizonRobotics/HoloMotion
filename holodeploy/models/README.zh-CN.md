@@ -34,7 +34,7 @@ HOLOMOTION_V2_MODEL=/absolute/path/model_10500.onnx make models
 无负载控制器使用 `models/holomotion_v141/model_16200.onnx`。
 同一链接工具通过 `HOLOMOTION_V141_DIR` 选择包含 `exported/model_16200.onnx` 的目录。
 运行时覆盖项为 `HOLOMOTION_V141_MODEL` 和 `HOLOMOTION_V141_SHA256`。
-参阅[控制器约定](../docs/controller/holomotion_v141.zh-CN.md)。
+参阅控制器约定。
 历史链接分支不会改变当前的 v2 部署默认值。
 
 真实机器人 TensorRT 引擎必须与部署模型、硬件和运行时匹配。

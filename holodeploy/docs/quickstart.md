@@ -72,9 +72,6 @@ HOLODEPLOY_VIEWER=true HOLODEPLOY_REALTIME=true make sim
 不要把它换成真实 HAL 来复用。`make sim-smoke` 为 11 秒无窗口检查，观察更长时间和停止
 过渡时应使用明确的时长及对应场景。日志没有 fault 不等于机器人没有倒地。
 
-HoloMotion-1（1.4.1 版） 的无负载参考 profile 仍保留，见 [控制器说明](controller/holomotion_v141.md)；
-其模型、观测和实验结果不能作为 HoloMotion-2 验收证据。
-
 ## 5. Orin JP5 真机部署
 
 - [从零部署（中文）](controller/holomotion_v2_deploy_from_scratch.md) /

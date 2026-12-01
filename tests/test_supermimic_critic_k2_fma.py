@@ -9,7 +9,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from holomotion.scripts.training.train_supermimic import build_parser
+from holomotion.scripts.training.holomotion_1_5_runner import build_parser
 from holomotion.src.algo.supermimic.config import (
     CRITIC_K2_FMA_CONTRACT, SuperMimicConfig,
     validate_critic_k2_fma_contract, validate_critic_k2_fma_backend,

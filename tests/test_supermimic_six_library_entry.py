@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from holomotion.scripts.training import train_supermimic_six_library as entry
+from holomotion.scripts.training import holomotion_1_5_recipe as entry
 
 
 def catalog(tmp_path, *, names=None, probability=1 / 6):
@@ -253,7 +253,7 @@ def test_print_config_and_real_execution_use_same_native_config(
 def test_real_parser_retains_async_defaults_and_rejects_invalid_choices(
     tmp_path,
 ):
-    from holomotion.scripts.training.train_supermimic import build_parser
+    from holomotion.scripts.training.holomotion_1_5_runner import build_parser
 
     parser = build_parser()
     required = arguments(tmp_path)

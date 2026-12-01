@@ -110,7 +110,7 @@ def test_jax_torch_value_gradient_parity(height, tilt):
 
 
 def test_cli_option_and_rejected_config():
-    from holomotion.scripts.training.train_supermimic import build_parser
+    from holomotion.scripts.training.holomotion_1_5_runner import build_parser
     from holomotion.src.algo.supermimic.config import SuperMimicConfig
 
     parser = build_parser()

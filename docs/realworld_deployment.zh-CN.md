@@ -4,7 +4,7 @@
 
 部署实现位于仓库根目录的 [holodeploy/](../holodeploy/README-zh.md)。它提供 G1 29 自由度运行时、参考源、控制器检查、guard、工作站仿真和 Orin 部署流程。
 
-- **HoloMotion-1.5：**使用 [1,024 专家模型导出与检查指南](../holodeploy/docs/controller/supermimic_heft.zh-CN.md#holomotion-15-最终策略)。
+- **HoloMotion-1.5：**使用 [1,024 专家模型导出与检查指南](../holodeploy/docs/controller/holomotion_1_5_deployment.zh-CN.md)。
 - **HoloMotion-2：**先阅读[工作站快速入门](../holodeploy/docs/quickstart.md)，再阅读 [HoloMotion-2 中文部署指南](../holodeploy/docs/controller/holomotion_v2_deploy.md)或[英文版](../holodeploy/docs/controller/holomotion_v2_deploy.en.md)。
 - **实时遥操：**阅读 [Orin 进程与参考流指南](../holodeploy/docs/controller/holomotion_orchestration.zh-CN.md)。
 

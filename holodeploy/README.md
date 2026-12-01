@@ -9,7 +9,7 @@ workstation MuJoCo uses the Rust controller through a Python simulator HAL.
 ## Supported models
 
 - **HoloMotion-2:** use the [HoloMotion-2 quickstart](docs/quickstart.en.md) and [deployment guide](docs/controller/holomotion_v2_deploy.en.md).
-- **HoloMotion-1.5:** use the [1,024-expert model export and check guide](docs/controller/supermimic_heft.md#holomotion-15-final-policy).
+- **HoloMotion-1.5:** use the [1,024-expert model export and check guide](docs/controller/holomotion_1_5_deployment.md).
 
 ## Supported workflow
 

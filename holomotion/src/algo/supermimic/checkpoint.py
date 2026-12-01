@@ -31,7 +31,7 @@ RESUME_OVERRIDES = {
 FORMAT = "supermimic_episode_boundary_v1"
 
 MIGRATION_FILES = {
-    "holomotion/scripts/training/train_supermimic.py",
+    "holomotion/scripts/training/holomotion_1_5_runner.py",
     "holomotion/src/algo/supermimic/checkpoint.py",
     "holomotion/src/algo/supermimic/config.py",
     "holomotion/src/algo/supermimic/frozen_moe.py",
@@ -95,8 +95,8 @@ def compatible_host_layout_sources(previous, current):
 
 
 FINETUNE_SOURCE_FILES = {
-    "holomotion/scripts/training/train_supermimic.py",
-    "holomotion/scripts/training/train_supermimic_six_library.py",
+    "holomotion/scripts/training/holomotion_1_5_runner.py",
+    "holomotion/scripts/training/holomotion_1_5_recipe.py",
     "holomotion/src/algo/supermimic/config.py",
     "holomotion/src/algo/supermimic/training.py",
     "holomotion/src/algo/supermimic/checkpoint.py",

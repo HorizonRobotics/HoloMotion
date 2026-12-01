@@ -13,9 +13,8 @@ This directory covers installation, simulation and operation for the current bod
 | [HoloMotion-2 deployment from scratch](controller/holomotion_v2_deploy_from_scratch.en.md) | Orin JP5 installation, build and synchronization |
 | [HoloMotion-2 body deployment](controller/holomotion_v2_deploy.en.md) | Models, FK, state transitions, preflight and acceptance boundaries |
 | [Orin body runtime](controller/holomotion_orchestration.md) | Current session entrypoints, process management, authorization and shutdown |
-| [SuperMimic HEFT controller](controller/supermimic_heft.md) | Export, model checks and simulation for HoloMotion-1.5 and earlier HEFT policies |
-| [SuperMimic original baselines](controller/supermimic_hour1.en.md) | MLP/Transformer export, offline and live-reference interfaces and validation boundaries |
-| [HoloMotion-1 (release 1.4.1) controller](controller/holomotion_v141.md) | Retained no-payload controller interface and reference simulation; HoloMotion-2 remains the default deployment |
+| [HoloMotion-1.5 deployment](controller/holomotion_1_5_deployment.md) | Model downloads, preflight, and live Operator teleoperation |
+| [HoloBoxing](../../holoboxing/README.md) | Boxing policy training and competition evaluation |
 
 ## Teleoperation
 

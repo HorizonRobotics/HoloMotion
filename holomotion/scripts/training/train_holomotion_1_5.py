@@ -6,8 +6,8 @@ import json
 import math
 from pathlib import Path
 
-from holomotion.scripts.training.train_supermimic import build_parser
-from holomotion.scripts.training.train_supermimic_six_library import (
+from holomotion.scripts.training.holomotion_1_5_runner import build_parser
+from holomotion.scripts.training.holomotion_1_5_recipe import (
     SIX_LIBRARY_ARGS,
     SIX_LIBRARY_NAMES,
     SPECIALIZATION_LIBRARIES,

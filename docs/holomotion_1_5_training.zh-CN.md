@@ -8,7 +8,7 @@ G1 参考轨迹分片的位置。使用 `--manifest` 指定本地清单，把其
 
 | 阶段 | 数据与采样 | 起点 |
 | --- | --- | --- |
-| Stage 1 通才 | LAFAN1、遥操作、AMASS、BONES-SEED、ChingMu MotionDecode 和 MotionMillion。LAFAN1 权重为 2，其余为 1。 | 按 [Stage 1 配方](supermimic_stage1.md) 从头训练，保留完整 checkpoint 和策略导出。 |
+| Stage 1 通才 | LAFAN1、遥操作、AMASS、BONES-SEED、ChingMu MotionDecode 和 MotionMillion。LAFAN1 权重为 2，其余为 1。 | 按 [Stage 1 配方](holomotion_1_5_stage1.md) 从头训练，保留完整 checkpoint 和策略导出。 |
 | Stage 2 专家 | 加入 OmniHuMo，LAFAN1 和 BONES-SEED 使用公开 G1 参考轨迹。按下述方式划分 32 组。 | 各组用同一个冻结的 Stage 1 策略和归一化统计，训练 32 个残差专家，有效训练两小时。 |
 | Stage 3 全局路由 | 七库按库等概率采样。 | 顺序一致地组装专家和本地 Router，蒸馏后训练全局 Router，有效训练一小时。 |
 | Stage 3 残差门控 | Stage 1 的六个库。报告所用模型中，LAFAN1 的采样概率为 1/3，其余各为 2/15。 | 从全局 Router checkpoint 开始，冻结 Router 和专家，只训练 gate，有效训练两小时。 |
@@ -41,7 +41,7 @@ Python 3.11 环境和 CUDA 依赖。用仓库自带的 G1 网格准备 URDF，
 在相邻的 `*.teachers.json` 文件中，将动作名映射到专家组编号 0–31。
 Router 从通才完整 checkpoint 开始，Gate 从 Router 的完整 checkpoint 开始。
 最终模型为 Gate 的 `checkpoint_final.policy.pt`，可按
-[HoloDeploy 导出说明](../holodeploy/docs/controller/supermimic_heft.md)准备部署。
+[HoloDeploy 导出说明](../holodeploy/docs/controller/holomotion_1_5_deployment.md)准备部署。
 
 ## 评测最终模型
 

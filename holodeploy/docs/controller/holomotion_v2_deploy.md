@@ -19,7 +19,7 @@ HoloMotion-2 link policy；STAND 改用独立的基准 SuperMimic Transformer �
 离线 clip 用 `A` 返回动作；`B` 回 HOLD，`L1` 阻尼和原急停按键不变。
 
 这不是 Unitree 原生运控交接；需要同时加载并预检两套模型，不能只替换启动脚本。
-限速、独立模型路径和现场检查见 [公共摇杆说明](supermimic_hour1.md#公共摇杆行走真机待验收)。
+机器人容器通过 `HOLODEPLOY_JOYSTICK_MODEL` 和 `HOLODEPLOY_JOYSTICK_MANIFEST` 单独配置行走模型和清单。两套模型都须通过 SHA-256 与 GPU 后端预检。首次真机测试按本页吊架与现场停止流程执行。
 目前有短时 MuJoCo 验证，未完成真机行走验收；背包 profile 不自动启用。
 
 ## FK 与坐标系

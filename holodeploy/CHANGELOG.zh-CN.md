@@ -10,7 +10,7 @@
 
 - 部署实现位于仓库根目录 `holodeploy/`，包含 G1 29 自由度本体运行时、独立 guard、Unitree HAL 和工作站 MuJoCo 路径。
 - HoloMotion v2.0 使用 link-policy 部署路径。保留的 v1.4.1 控制器单独说明，用于参考和仿真。
-- SuperMimic HEFT 适配器提供校验源码哈希的导出流程、模型/参考检查和配套训练配方。精确参考产物与验证范围见[控制器指南](docs/controller/supermimic_heft.zh-CN.md)。
+- SuperMimic HEFT 适配器提供校验源码哈希的导出流程、模型/参考检查和配套训练配方。精确参考产物与验证范围见[控制器指南](docs/controller/holomotion_1_5_deployment.zh-CN.md)。
 - 当前运行时提供离线 clip，以及 Operator XR → HoloRetarget → 参考窗口链路的文档。运行时状态记录与历史采集/重放服务有不同范围。
 
 ### 文档与产物

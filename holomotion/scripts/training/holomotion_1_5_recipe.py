@@ -17,7 +17,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from holomotion.scripts.training.train_supermimic import build_parser
+from holomotion.scripts.training.holomotion_1_5_runner import build_parser
 from holomotion.src.algo.supermimic.baseline_config import BASELINE_RECIPE_ARGS
 from holomotion.src.algo.supermimic.config import SuperMimicConfig
 from holomotion.src.env.reference_tracking.release_objective import (

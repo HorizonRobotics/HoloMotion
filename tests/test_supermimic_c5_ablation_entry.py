@@ -2,7 +2,7 @@
 import json
 import pytest
 import torch
-from holomotion.scripts.training import train_supermimic_six_library as entry
+from holomotion.scripts.training import holomotion_1_5_recipe as entry
 from holomotion.src.algo.supermimic.buffer import ReplayBuffer
 from holomotion.src.algo.supermimic.transformer import SharedTransformerPolicy
 

@@ -88,7 +88,7 @@ def test_real_training_rate_block_is_constant_and_matches_parent_floor():
     assert blink_learning_rate(100000,100000,.0004)==.00012
 
 def test_native_cli_accepts_reviewed_constant_ft(tmp_path):
-    from holomotion.scripts.training import train_supermimic_six_library as entry
+    from holomotion.scripts.training import holomotion_1_5_recipe as entry
     m=tmp_path/"manifest.json"
     m.write_text(json.dumps(dict(async_dataset_groups=[dict(name=n,clip_prefix=n+"::",reset_probability=1/6)for n in entry.SIX_LIBRARY_NAMES])))
     robot=tmp_path/"robot.urdf";robot.touch()
@@ -102,7 +102,7 @@ def test_native_cli_accepts_reviewed_constant_ft(tmp_path):
 
 @pytest.mark.parametrize("resume,mode",[(False,"constant"),(True,"blink_lr")])
 def test_manifest_flag_cannot_silently_apply_without_constant_resume(tmp_path,resume,mode):
-    from holomotion.scripts.training import train_supermimic_six_library as entry
+    from holomotion.scripts.training import holomotion_1_5_recipe as entry
     manifest=tmp_path/"manifest.json"
     manifest.write_text(json.dumps(dict(async_dataset_groups=[dict(name=n,clip_prefix=n+"::",reset_probability=1/6)for n in entry.SIX_LIBRARY_NAMES])))
     robot=tmp_path/"robot.urdf";robot.touch()

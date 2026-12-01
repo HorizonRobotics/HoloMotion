@@ -1,42 +1,18 @@
-[English](supermimic_heft.md) | 简体中文
+[English](holomotion_1_5_deployment.md) | 简体中文
 
-# SuperMimic HEFT 风格 Transformer
+# HoloMotion-1.5 部署
 
-此适配器面向使用 `heft_style` 观测、50 Hz 连续四个未来帧和流式 key/value cache 的共享 Transformer。它与已有 SuperMimic 604 维控制器分别实现。历史长度与模型哈希来自导出 checkpoint 的 manifest。
+## 使用 Pico Operator 真机遥操
 
-## 导出并准备 clip
-
-使用与 checkpoint 关联的精确训练源码快照。导出会检查全部已记录源码哈希、checkpoint 哈希、架构、输入布局、历史长度及关节顺序。Checkpoint 和导出产物存放在仓库外。
+按 [Orin 安装与配置指南](../../ops/hdeploy/README.md)准备部署目录。在机器人上进入该目录后，先运行预检、模型检查和只读遥操，再按指南启动正式会话。
 
 ```bash
-python holodeploy/scripts/export_supermimic_heft.py \
-  --checkpoint /path/to/checkpoint_final.pt \
-  --expected-sha256 <checkpoint-sha256> \
-  --source-root /path/to/pinned/training-source \
-  --clips-dir /path/to/50hz-motion-npz \
-  --output /path/to/artifact
+./operator-live --check
+./operator-live --model-check
+./operator-live --shadow
+# Start the live session after completing the on-site checks.
+./operator-live
 ```
-
-Clip 必须含 SDK 顺序的 29 个关节、root xyz、xyzw 四元数和显式 50 Hz 采样率。若提供关节名，必须与模型匹配。导出写出 `policy.onnx`、`manifest.json` 和预处理 clip。配置参考源时固定 prepared clip 的 SHA-256。不能替换成 604 维参考或改变帧间隔。
-
-## 无动作检查与仿真
-
-构建工作站运行时和 Rust bindings 后，将 `SUPERMIMIC_HEFT_MODEL`、`SUPERMIMIC_HEFT_MANIFEST`、`SUPERMIMIC_CLIP`、`SUPERMIMIC_CLIP_SHA256` 指向导出文件。启动仿真 profile 前执行以下无动作检查：
-
-```bash
-cd holodeploy
-.venv/bin/holodeploy validate configs/profiles/sim_supermimic_heft.yaml
-.venv/bin/holodeploy model-check configs/controllers/supermimic_heft.yaml --robot robots/unitree_g1.yaml
-.venv/bin/holodeploy preflight configs/profiles/sim_supermimic_heft.yaml
-```
-
-Clip 与实时仿真 profile 分别为 `sim_supermimic_heft.yaml`、`sim_supermimic_heft_live.yaml`。实时源保留现有 22 帧监督窗口，并单独输出连续四个未来帧。源过期时请求 HOLD；重新激活要求新鲜参考。已有模型身份、guard 和急停检查继续生效。
-
-模型导出与软件测试不构成目标设备或真机验收。任何机器人动作前，应针对所选 checkpoint、动作与参考源分别完成仿真和目标运行时验证。真机 profile 的存在不代表现场动作已经验收。
-
-Linux MuJoCo Python binding 已在 ONNX Runtime 1.23.2 上验证。测试环境中的 ONNX Runtime 1.22.1 在进程退出时崩溃。将 `ORT_DYLIB_PATH` 设为预期运行库。
-
-实际 clip、shadow 和 operator 入口为 `real_g1_supermimic_heft_*`。公共摇杆模式见[行走与 replay 说明](joystick_replay.zh-CN.md)；同一 tracker 的步态跟踪仍使用独立实验仿真入口。
 
 ## HoloMotion-1.5 最终策略
 
@@ -46,11 +22,11 @@ Linux MuJoCo Python binding 已在 ONNX Runtime 1.23.2 上验证。测试环境�
 `checkpoint_final.policy.pt`，运行以下命令生成 ONNX 和部署清单。
 
 ```bash
-python holodeploy/scripts/export_supermimic_heft.py --holomotion-1-5 \
+python holodeploy/scripts/export_holomotion_1_5.py --holomotion-1-5 \
   --checkpoint "$policy" --expected-sha256 "$policy_sha256" \
   --source-root "$PWD" --output "$artifact_dir" --clips-dir "$clips_dir"
 
-python holodeploy/scripts/verify_supermimic_heft.py \
+python holodeploy/scripts/verify_holomotion_1_5.py \
   --checkpoint "$policy" --source-root "$PWD" --artifact "$artifact_dir"
 ```
 
@@ -84,7 +60,7 @@ HoloRetarget 发布 50 Hz G1 `reference_qpos` 轨迹。Rust 实时源只打包
 ```bash
 trtexec --onnx="$artifact_dir/policy.onnx" --noTF32 --memPoolSize=workspace:512 \
   --saveEngine="$artifact_dir/policy.fp32.trt" --buildOnly
-python3 holodeploy/scripts/benchmark_supermimic_heft_tensorrt.py \
+python3 holodeploy/scripts/benchmark_holomotion_1_5_tensorrt.py \
   "$artifact_dir/policy.fp32.trt" "$artifact_dir/replay.npz" --atol 1e-4
 ```
 

@@ -85,7 +85,7 @@ def test_jitted_jax_matches_torch_gradient_at_ceiling_and_both_sides():
 
 
 def test_value_ceiling_cli_is_opt_in(tmp_path):
-    from holomotion.scripts.training.train_supermimic import build_parser
+    from holomotion.scripts.training.holomotion_1_5_runner import build_parser
     from holomotion.src.algo.supermimic.config import SuperMimicConfig
 
     manifest, robot = tmp_path / "manifest.json", tmp_path / "robot.urdf"

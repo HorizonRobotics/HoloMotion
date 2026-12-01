@@ -18,7 +18,7 @@ group orders its three entries as LAFAN1, teleoperation and AMASS.
 
 | Phase | Data and sampling | Starting point |
 | --- | --- | --- |
-| Stage 1 generalist | LAFAN1, teleoperation, AMASS, BONES-SEED, ChingMu MotionDecode and MotionMillion. Weight LAFAN1 by 2 and each other library by 1. | Train from scratch with the [Stage 1 recipe](supermimic_stage1.md). Keep both the training checkpoint and its policy export. |
+| Stage 1 generalist | LAFAN1, teleoperation, AMASS, BONES-SEED, ChingMu MotionDecode and MotionMillion. Weight LAFAN1 by 2 and each other library by 1. | Train from scratch with the [Stage 1 recipe](holomotion_1_5_stage1.md). Keep both the training checkpoint and its policy export. |
 | Stage 2 specialists | Add OmniHuMo. Use the published G1 references of LAFAN1 and BONES-SEED. Partition into the 32 groups below. | Train 32 residual experts per group for two active hours. Use the same frozen Stage 1 policy and normalization for every group. |
 | Stage 3 global router | Seven libraries, sampled uniformly by library. | Assemble the Stage 2 expert bank and local routers in the same group order. Distill the global router and train it for one active hour. |
 | Stage 3 residual gate | The six Stage 1 libraries. For the reported checkpoint, LAFAN1 has probability 1/3 and the other five each have probability 2/15. | Start from the global-router checkpoint. Freeze the router and experts and fit the gate for two active hours. |
@@ -123,7 +123,7 @@ all groups and pick clips of at least 45 frames. The trainer samples four
 interior frames per clip to distill the router.
 
 The final checkpoint export is `runs/gate/checkpoint_final.policy.pt`. Use
-the [HoloDeploy export guide](../holodeploy/docs/controller/supermimic_heft.md)
+the [HoloDeploy export guide](../holodeploy/docs/controller/holomotion_1_5_deployment.md)
 for deployment preparation.
 
 ## Evaluate the final policy

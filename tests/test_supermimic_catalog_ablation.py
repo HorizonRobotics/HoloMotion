@@ -1,7 +1,7 @@
 """Explicit leave-one-library-out declarations, without changing defaults."""
 import json
 import pytest
-from holomotion.scripts.training import train_supermimic_six_library as entry
+from holomotion.scripts.training import holomotion_1_5_recipe as entry
 
 @pytest.mark.parametrize("excluded", entry.SIX_LIBRARY_NAMES)
 def test_explicit_catalog(tmp_path, excluded):

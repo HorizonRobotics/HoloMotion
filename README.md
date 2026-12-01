@@ -42,7 +42,7 @@ HoloMotion-1 uses a reference-conditioned MoE Transformer to track diverse human
 - <a name="holomotion-15"></a>**Faster:** Sequence-level training and KV-cache inference support efficient learning and real-time control. A three-stage recipe trains a shared generalist, learns residual specialists in parallel, and fits a global router and residual gate. At inference, each step runs the shared expert and two selected specialists.
 - **Stronger:** The tracker generalizes to unseen motions and transfers to real robots without task-specific fine-tuning, as documented in the [HoloMotion-1 Technical Report](https://arxiv.org/abs/2605.15336). The three-stage policy reaches **90.36% success** on held-out HumanTracker, with full-motion XY-aligned errors of **25.88 mm** on LAFAN1 and **17.66 mm** on BONES-SEED.
 
-[Training](docs/holomotion_1_5_training.md) · [Evaluation](holomotion/scripts/evaluation/official_benchmarks.md) · [HoloDeploy](holodeploy/docs/controller/supermimic_heft.md#holomotion-15-final-policy)
+[Training](docs/holomotion_1_5_training.md) · [Evaluation](holomotion/scripts/evaluation/official_benchmarks.md) · [HoloDeploy](holodeploy/docs/controller/holomotion_1_5_deployment.md)
 
 <p align="center">
   <img src="assets/media/holomotion-1.5-overview.png" alt="HoloMotion-1.5 stagewise training and sparse Transformer inference" width="100%">

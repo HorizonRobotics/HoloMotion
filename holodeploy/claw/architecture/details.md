@@ -31,7 +31,7 @@ sampling and readiness checks are part of the boundary.
 For v2, the 1378-dimensional observation uses the checked-in training-FK export
 and motion-entry yaw alignment. v1.4.1 builds a different 604-dimensional
 observation. Model metadata, weights and recurrent-state layouts must match the
-selected controller. See [v1.4.1](../../docs/controller/holomotion_v141.md) and
+selected controller. See v1.4.1 and
 [v2](../../docs/controller/holomotion_v2_deploy.en.md).
 
 ## Runtime ownership and supported paths

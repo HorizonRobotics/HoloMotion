@@ -1,63 +1,18 @@
-English | [简体中文](supermimic_heft.zh-CN.md)
+English | [简体中文](holomotion_1_5_deployment.zh-CN.md)
 
-# SuperMimic HEFT-style Transformer
+# Deploy HoloMotion-1.5
 
-This adapter targets a shared Transformer using `heft_style` observations,
-four consecutive future frames at 50 Hz, and a streaming key/value cache. It
-is separate from the existing SuperMimic 604-dimensional controller. The
-history length and model hash come from the exported checkpoint manifest.
+## Live teleoperation with Pico Operator
 
-## Export and prepare a clip
-
-Use the exact training source snapshot associated with the checkpoint. Export
-checks every recorded source hash, the checkpoint hash, architecture, input
-layout, history and joint order. The checkpoint and exported artifacts stay
-outside the repository.
+Follow the [Orin installation and configuration guide](../../ops/hdeploy/README.md). From the installed directory on the robot, run the preflight, model check, and read-only teleoperation check before starting the live session.
 
 ```bash
-python holodeploy/scripts/export_supermimic_heft.py \
-  --checkpoint /path/to/checkpoint_final.pt \
-  --expected-sha256 <checkpoint-sha256> \
-  --source-root /path/to/pinned/training-source \
-  --clips-dir /path/to/50hz-motion-npz \
-  --output /path/to/artifact
+./operator-live --check
+./operator-live --model-check
+./operator-live --shadow
+# Start the live session after completing the on-site checks.
+./operator-live
 ```
-
-The clip must have 29 SDK-ordered joints, root xyz and xyzw quaternion, and
-an explicit 50 Hz rate. If joint names are present they must match the model.
-The export writes `policy.onnx`, `manifest.json` and prepared clips. Pin the
-prepared clip's SHA-256 when configuring the source. Do not substitute a
-604-dimensional reference or change the frame spacing.
-
-## No-action checks and simulation
-
-After the workspace runtime and Rust bindings are built, set
-`SUPERMIMIC_HEFT_MODEL`, `SUPERMIMIC_HEFT_MANIFEST`, `SUPERMIMIC_CLIP` and
-`SUPERMIMIC_CLIP_SHA256` to the exported files. Use the following no-action
-checks before starting the simulation profile:
-
-```bash
-cd holodeploy
-.venv/bin/holodeploy validate configs/profiles/sim_supermimic_heft.yaml
-.venv/bin/holodeploy model-check configs/controllers/supermimic_heft.yaml --robot robots/unitree_g1.yaml
-.venv/bin/holodeploy preflight configs/profiles/sim_supermimic_heft.yaml
-```
-
-The clip and live simulation profiles are `sim_supermimic_heft.yaml` and
-`sim_supermimic_heft_live.yaml`. The live source retains the existing 22-frame
-supervision window and emits the four consecutive future frames separately.
-A stale source requests HOLD; reactivation requires a fresh reference. The
-existing model identity, guard and emergency-stop checks remain in force.
-
-Model export and software tests do not establish target-device or robot
-acceptance. Validate the selected checkpoint, motion and reference source in
-simulation and on the target runtime before any robot action. Real clip, shadow and operator profiles are provided as `real_g1_supermimic_heft_*`.
-Use the [walking/replay guide](joystick_replay.md) for the shared joystick mode;
-the experimental same-tracker walking profiles are simulation entries.
-
-The Linux MuJoCo Python binding was validated with ONNX Runtime 1.23.2.
-ONNX Runtime 1.22.1 crashed at process shutdown in the tested environment.
-Set `ORT_DYLIB_PATH` to the intended runtime library.
 
 ## HoloMotion-1.5 final policy
 
@@ -67,11 +22,11 @@ The gated 1,024-expert model uses the `holomotion_1_5` controller.
 Export the evaluated `checkpoint_final.policy.pt` and verify the result.
 
 ```bash
-python holodeploy/scripts/export_supermimic_heft.py --holomotion-1-5 \
+python holodeploy/scripts/export_holomotion_1_5.py --holomotion-1-5 \
   --checkpoint "$policy" --expected-sha256 "$policy_sha256" \
   --source-root "$PWD" --output "$artifact_dir" --clips-dir "$clips_dir"
 
-python holodeploy/scripts/verify_supermimic_heft.py \
+python holodeploy/scripts/verify_holomotion_1_5.py \
   --checkpoint "$policy" --source-root "$PWD" --artifact "$artifact_dir"
 ```
 
@@ -113,7 +68,7 @@ builder's FP32 mode and workspace limit:
 ```bash
 trtexec --onnx="$artifact_dir/policy.onnx" --noTF32 --memPoolSize=workspace:512 \
   --saveEngine="$artifact_dir/policy.fp32.trt" --buildOnly
-python3 holodeploy/scripts/benchmark_supermimic_heft_tensorrt.py \
+python3 holodeploy/scripts/benchmark_holomotion_1_5_tensorrt.py \
   "$artifact_dir/policy.fp32.trt" "$artifact_dir/replay.npz" --atol 1e-4
 ```
 

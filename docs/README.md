@@ -8,7 +8,7 @@ Start from the [project README](../README.md). The tables below link the current
 | --- | --- |
 | Workstation dependencies | [Environment setup](environment_setup.md) |
 | Motion preparation | [HoloSMPL](../holosmpl/README.md), [HoloRetarget](../holoretarget/README.md), [retargeting workflow](motion_retargeting.md), [file formats](./holomotion_motion_file_spec.md) |
-| HoloMotion-1.5 | [Three-stage training](holomotion_1_5_training.md), [benchmark evaluation](../holomotion/scripts/evaluation/official_benchmarks.md), [deployment](../holodeploy/docs/controller/supermimic_heft.md#holomotion-15-final-policy) |
+| HoloMotion-1.5 | [Three-stage training](holomotion_1_5_training.md), [benchmark evaluation](../holomotion/scripts/evaluation/official_benchmarks.md), [deployment](../holodeploy/docs/controller/holomotion_1_5_deployment.md) |
 | HoloMotion-2 command following | [Training](train_motion_tracking.md), [simulation and evaluation](evaluate_motion_tracking.md), [deployment](../holodeploy/docs/controller/holomotion_v2_deploy.en.md) |
 | Deployment | [HoloDeploy](../holodeploy/README.md), [deployment overview](realworld_deployment.md), [runtime user guides](../holodeploy/docs/README.en.md) |
 | Boxing | [HoloBoxing](../holoboxing/README.md) |

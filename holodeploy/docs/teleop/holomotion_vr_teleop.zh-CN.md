@@ -2,7 +2,7 @@
 
 # HoloMotion 全身 VR 遥操作
 
-当前 v2 部署使用 Operator XR 头显、HoloRetarget sidecar 和 `holomotion_link` 控制器。保留的 v1.4.1 `holomotion_motion` 控制器共用参考传输，但观测契约不同。本页描述共享输入/模式行为；[v2 部署](../controller/holomotion_v2_deploy.md)定义真机验收边界。SuperMimic 实时 wrapper 有独立窗口与掉线行为，见 [SuperMimic](../controller/supermimic_hour1.md)。
+当前 v2 部署使用 Operator XR 头显、HoloRetarget sidecar 和 `holomotion_link` 控制器。保留的 v1.4.1 `holomotion_motion` 控制器共用参考传输，但观测契约不同。本页描述共享输入/模式行为；[v2 部署](../controller/holomotion_v2_deploy.md)定义真机验收边界。SuperMimic 实时 wrapper 有独立窗口与掉线行为，见 SuperMimic。
 
 ```text
 headset <-> Operator SDK <-> holodeploy-rs (operator_xr, mode: holomotion)

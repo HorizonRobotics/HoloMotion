@@ -96,7 +96,7 @@ def test_last_frame_failure_is_not_a_common_success():
 
 
 def test_cli_selects_single_pass_evaluator():
-    from holomotion.scripts.training.train_supermimic import build_parser
+    from holomotion.scripts.training.holomotion_1_5_runner import build_parser
     from holomotion.src.algo.supermimic.backends import evaluator_class
 
     args = build_parser().parse_args(

@@ -36,7 +36,7 @@ Do not disable model verification for robot deployment.
 The no-payload controller uses `models/holomotion_v141/model_16200.onnx`.
 `HOLOMOTION_V141_DIR` selects a directory containing `exported/model_16200.onnx`
 for the same linker. Runtime overrides are `HOLOMOTION_V141_MODEL` and
-`HOLOMOTION_V141_SHA256`. See [the controller contract](../docs/controller/holomotion_v141.md).
+`HOLOMOTION_V141_SHA256`. See the controller contract.
 Historical linking branches do not change the current v2 deployment default.
 
 Real-robot TensorRT engines must match the deployed model, hardware and runtime.

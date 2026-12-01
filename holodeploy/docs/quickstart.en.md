@@ -56,8 +56,6 @@ HOLODEPLOY_VIEWER=true HOLODEPLOY_REALTIME=true make sim
 
 Both commands default to `sim_holomotion_v2.yaml`. This profile automatically performs standup and activation inside simulation; preserve its simulation HAL. `make sim-smoke` is an 11-second headless check. Use an explicit duration and relevant scenario to observe longer runs and stopping transitions. A fault-free log does not establish that the robot remained upright.
 
-The HoloMotion-1 (release 1.4.1) no-payload reference profile is retained; see its [controller guide](controller/holomotion_v141.md). Its model, observations and experimental results do not establish HoloMotion-2 acceptance.
-
 ## 5. Orin JP5 robot deployment
 
 - [Deployment from scratch](controller/holomotion_v2_deploy_from_scratch.en.md): device preparation, builds, synchronization and installation.

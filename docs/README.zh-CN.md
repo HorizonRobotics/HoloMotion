@@ -8,7 +8,7 @@
 | --- | --- |
 | 工作站依赖 | [环境安装](environment_setup.zh-CN.md) |
 | 动作准备 | [HoloSMPL](../holosmpl/README.zh-CN.md)、[HoloRetarget](../holoretarget/README.zh-CN.md)、[重定向流程](motion_retargeting.zh-CN.md)、[文件格式](holomotion_motion_file_spec.zh-CN.md) |
-| HoloMotion-1.5 | [三阶段训练](holomotion_1_5_training.zh-CN.md)、[三套榜单评测](../holomotion/scripts/evaluation/official_benchmarks.md)、[部署](../holodeploy/docs/controller/supermimic_heft.zh-CN.md#holomotion-15-最终策略) |
+| HoloMotion-1.5 | [三阶段训练](holomotion_1_5_training.zh-CN.md)、[三套榜单评测](../holomotion/scripts/evaluation/official_benchmarks.md)、[部署](../holodeploy/docs/controller/holomotion_1_5_deployment.zh-CN.md) |
 | HoloMotion-2 指令跟随 | [训练](train_motion_tracking.zh-CN.md)、[仿真与评测](evaluate_motion_tracking.zh-CN.md)、[部署](../holodeploy/docs/controller/holomotion_v2_deploy.md) |
 | 部署 | [HoloDeploy](../holodeploy/README-zh.md)、[部署概览](realworld_deployment.zh-CN.md)、[运行时用户指南](../holodeploy/docs/README.md) |
 | 拳击 | [HoloBoxing](../holoboxing/README.zh-CN.md) |

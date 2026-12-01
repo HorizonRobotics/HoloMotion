@@ -8,7 +8,7 @@ from holomotion.src.env.reference_tracking.stationary_compact_reference import (
     StationaryCompactReference, _CanonicalBodyBuilder, BODY_FIELDS,
 )
 from holomotion.src.algo.supermimic.config import SuperMimicConfig, CRITIC_K2_FMA_CONTRACT
-from holomotion.scripts.training.train_supermimic import build_parser
+from holomotion.scripts.training.holomotion_1_5_runner import build_parser
 
 class StationaryContract(unittest.TestCase):
     def test_public_opt_in_and_config(self):

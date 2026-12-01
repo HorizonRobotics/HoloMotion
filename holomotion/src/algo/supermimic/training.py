@@ -107,7 +107,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
     repository = Path(__file__).resolve().parents[4]
     source_paths = [
         repository / "holomotion/src/env/unitree_actuator_parameters.py",
-        repository / "holomotion/scripts/training/train_supermimic.py",
+        repository / "holomotion/scripts/training/holomotion_1_5_runner.py",
         Path(__file__),
         *sorted((repository / "holomotion/src/algo/supermimic").rglob("*")),
         *sorted(

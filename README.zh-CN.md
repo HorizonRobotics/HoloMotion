@@ -42,7 +42,7 @@ HoloMotion-1 使用以参考动作为条件的 MoE Transformer，在人形机器
 - <a name="holomotion-15"></a>**更快：**序列级训练与 KV-cache 推理支持高效学习和实时控制。三阶段训练先学习共享通才，再并行训练残差专家，最后拟合全局路由和残差门控。每步推理只运行共享专家和两个选中的残差专家。
 - **更强：**跟踪器无需针对任务微调即可泛化到未见动作并迁移到真机，详见 [HoloMotion-1 技术报告](https://arxiv.org/abs/2605.15336)。三阶段训练得到的策略在未见的 HumanTracker 动作上达到 **90.36% 成功率**，在 LAFAN1 和 BONES-SEED 上的全程 XY 对齐误差分别为 **25.88 mm** 和 **17.66 mm**。
 
-[训练](docs/holomotion_1_5_training.zh-CN.md) · [评测](holomotion/scripts/evaluation/official_benchmarks.md) · [部署](holodeploy/docs/controller/supermimic_heft.zh-CN.md#holomotion-15-最终策略)
+[训练](docs/holomotion_1_5_training.zh-CN.md) · [评测](holomotion/scripts/evaluation/official_benchmarks.md) · [部署](holodeploy/docs/controller/holomotion_1_5_deployment.zh-CN.md)
 
 <p align="center">
   <img src="assets/media/holomotion-1.5-overview.png" alt="HoloMotion-1.5 的三阶段训练与稀疏 Transformer 推理" width="100%">

@@ -9,7 +9,7 @@ import pytest
 import torch
 from torch import nn
 
-from holomotion.scripts.training.train_supermimic import build_parser
+from holomotion.scripts.training.holomotion_1_5_runner import build_parser
 from holomotion.src.algo.supermimic.baseline_config import BASELINE_ARGS
 from holomotion.src.algo.supermimic.checkpoint import (
     FORMAT,

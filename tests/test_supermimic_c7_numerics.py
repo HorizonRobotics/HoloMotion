@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import torch
 from holomotion.src.algo.supermimic.config import SuperMimicConfig
-from holomotion.scripts.training.train_supermimic import build_parser
+from holomotion.scripts.training.holomotion_1_5_runner import build_parser
 
 
 @pytest.mark.parametrize(
