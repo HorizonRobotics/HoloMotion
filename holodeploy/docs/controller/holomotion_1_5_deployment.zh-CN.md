@@ -4,14 +4,14 @@
 
 ## 使用 Pico Operator 真机遥操
 
-按 [Orin 安装与配置指南](../../ops/hdeploy/README.md)准备部署目录。在机器人上进入该目录后，先运行预检、模型检查和只读遥操，再按指南启动正式会话。
+按 [Orin 安装与配置指南](holomotion_1_5_orin.md)准备部署目录。在机器人上进入该目录后，先运行预检、模型检查和只读遥操，再按指南启动正式会话。
 
 ```bash
-./operator-live --check
-./operator-live --model-check
-./operator-live --shadow
+./holodeploy-teleop --check
+./holodeploy-teleop --model-check
+./holodeploy-teleop --shadow
 # Start the live session after completing the on-site checks.
-./operator-live
+./holodeploy-teleop
 ```
 
 ## HoloMotion-1.5 最终策略
@@ -40,7 +40,7 @@ python holodeploy/scripts/verify_holomotion_1_5.py \
 
 ### Pico Operator
 
-Orin JP5 请按[干净构建和安装指南](../../ops/hdeploy/README.md)部署，
+Orin JP5 请按[干净构建和安装指南](holomotion_1_5_orin.md)部署，
 完成模型和只读检查。Operator 发送 `pico_bd_24` 人体骨架。
 HoloRetarget 发布 50 Hz G1 `reference_qpos` 轨迹。Rust 实时源只打包
 `holomotion_1_5_reference_v1`，四个偏移与训练相同。导出的 Actor 将

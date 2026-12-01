@@ -9,6 +9,6 @@ mkdir -- "$base"
 mkdir -p "$base/payload" "$base/site" "$base/models/tracker" "$base/models/joystick" "$base/home" "$base/state"
 paths=(bin lib configs ops/runtime ops/scripts/authorize.sh assets/gaits payload-upstream-commit payload-holomotion-commit binaries.sha256)
 tar -C "$source_dir" -cf - "${paths[@]}" | tar -xm -C "$base/payload" -f -
-install -m 0755 "$source_dir/ops/hdeploy/operator-live" "$base/operator-live"
-install -m 0644 "$source_dir/ops/hdeploy/operator.env.example" "$base/site/operator.env.example"
+install -m 0755 "$source_dir/ops/orin/holodeploy-teleop" "$base/holodeploy-teleop"
+install -m 0644 "$source_dir/ops/orin/operator.env.example" "$base/site/operator.env.example"
 printf 'Installed under %s; configure site/operator.env and supply the model bundles.\n' "$base"

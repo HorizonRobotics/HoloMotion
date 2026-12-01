@@ -65,9 +65,9 @@ case "$action" in
     --status) [[ "$#" == 1 ]]; exec bash "$runtime" status ;;
     --check|--shadow|--model-check) [[ "$#" == 1 ]] ;;
     run) [[ "$#" == 0 && -t 0 && -t 1 ]] ;;
-    *) echo 'Usage: operator-live [--check | --model-check | --shadow | --status]' >&2; exit 2 ;;
+    *) echo 'Usage: holodeploy-teleop [--check | --model-check | --shadow | --status]' >&2; exit 2 ;;
 esac
-if [[ "${HDEPLOY_IN_SESSION:-}" == 1 ]]; then
+if [[ "${HOLODEPLOY_IN_SESSION:-}" == 1 ]]; then
     run_inside
     exit
 fi
@@ -104,9 +104,9 @@ case "$action" in run) tty=(-it);; --shadow) [[ ! -t 0 ]] || tty=(-it);; esac
 exec docker run --rm "${tty[@]}" --label holodeploy.owner=orin-jp5 \
     --runtime runc --network host --pid host --ipc host --read-only --cap-drop ALL \
     --cpuset-cpus "$session" --user "$(id -u):$(id -g)" --group-add "$(getent group video | cut -d: -f3)" \
-    "${devices[@]}" -e HOME=/holodeploy/home -e HDEPLOY_IN_SESSION=1 -v "$base:$base" \
+    "${devices[@]}" -e HOME=/holodeploy/home -e HOLODEPLOY_IN_SESSION=1 -v "$base:$base" \
     -v "$base/home:/holodeploy/home" -v "$identity/passwd:/etc/passwd:ro" -v "$identity/group:/etc/group:ro" \
     -v "$base/gpu-libs:/opt/host-gpu:ro" -v /usr/lib/aarch64-linux-gnu:/host_gpu:ro \
     -v /usr/lib/aarch64-linux-gnu/tegra:/host-tegra:ro -v /usr/local/cuda-11.4:/host-cuda:ro \
     --tmpfs /tmp -w "$payload" --entrypoint /usr/bin/taskset \
-    "$HOLODEPLOY_IMAGE" -c "$entry_cpus" "$base/operator-live" "$@"
+    "$HOLODEPLOY_IMAGE" -c "$entry_cpus" "$base/holodeploy-teleop" "$@"

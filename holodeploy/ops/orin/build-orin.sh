@@ -10,7 +10,7 @@ test -s "$UNITREE_SDK2_ROOT/lib/aarch64/libunitree_sdk2.a"
 # Build into this checkout's own output directory. Cargo registry caches may be shared.
 export CARGO_TARGET_DIR="$PWD/.target"
 features=hd-app/unitree,hd-app/xr,hd-app/holomotion,hd-infer/native-trt
-jobs="${HDEPLOY_BUILD_JOBS:-4}"
+jobs="${HOLODEPLOY_BUILD_JOBS:-4}"
 cargo test --manifest-path rust/Cargo.toml --release --locked -j "$jobs" -p hd-app \
     --no-default-features --features "$features" --lib supermimic_live
 cargo build --manifest-path rust/Cargo.toml --release --locked -j "$jobs" \

@@ -15,7 +15,7 @@ The quaternion convention is WXYZ and the formulas mirror
 `holomotion/src/motion_tracking/link_observation.py` exactly (the same formulas
 the Rust port uses), so this is an independent cross-check of the port.
 
-Run (hdeploy venv has numpy, no torch needed):
+Run (a Python environment has numpy, no torch needed):
     <venv>/bin/python scripts/verify_holomotion_link_obs.py
 """
 

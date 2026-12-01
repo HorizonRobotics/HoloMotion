@@ -4,14 +4,14 @@ English | [简体中文](holomotion_1_5_deployment.zh-CN.md)
 
 ## Live teleoperation with Pico Operator
 
-Follow the [Orin installation and configuration guide](../../ops/hdeploy/README.md). From the installed directory on the robot, run the preflight, model check, and read-only teleoperation check before starting the live session.
+Follow the [Orin installation and configuration guide](holomotion_1_5_orin.md). From the installed directory on the robot, run the preflight, model check, and read-only teleoperation check before starting the live session.
 
 ```bash
-./operator-live --check
-./operator-live --model-check
-./operator-live --shadow
+./holodeploy-teleop --check
+./holodeploy-teleop --model-check
+./holodeploy-teleop --shadow
 # Start the live session after completing the on-site checks.
-./operator-live
+./holodeploy-teleop
 ```
 
 ## HoloMotion-1.5 final policy
@@ -43,7 +43,7 @@ Use `configs/controllers/holomotion_1_5.yaml` for model checks and the
 
 ### Pico Operator
 
-For Orin JP5, follow the [clean build and install guide](../../ops/hdeploy/README.md)
+For Orin JP5, follow the [clean build and install guide](holomotion_1_5_orin.md)
 and run its model and shadow checks. Operator sends
 the `pico_bd_24` body skeleton. HoloRetarget publishes the 50 Hz G1
 `reference_qpos` trajectory. The Rust live source packs only

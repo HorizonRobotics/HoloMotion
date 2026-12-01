@@ -2,7 +2,7 @@
 set -euo pipefail
 ops="$(cd -- "$(dirname -- "$0")" && pwd)"
 own="$(cd -- "$ops/../.." && pwd)"
-[[ "$#" == 2 ]] || { echo "Usage: $0 <HDeploy git checkout> <new source directory>" >&2; exit 2; }
+[[ "$#" == 2 ]] || { echo "Usage: $0 <pinned upstream deployment checkout> <new source directory>" >&2; exit 2; }
 upstream="$1"
 dest="$2"
 revision=568b48c7062ed2e9da7dd4a432497b705baacce4
@@ -31,10 +31,10 @@ cd "$dest"
 git apply --check "$ops/holomotion-1.5.patch"
 git apply "$ops/holomotion-1.5.patch"
 python3 scripts/trim.py --drop collect,hand,sonic,py
-install -m 0644 "$ops/Cargo.hdeploy.lock" rust/Cargo.lock
-install -d ops/hdeploy
-install -m 0755 "$ops/operator-live" ops/hdeploy/operator-live
-install -m 0644 "$ops/operator.env.example" ops/hdeploy/operator.env.example
+install -m 0644 "$ops/Cargo.orin.lock" rust/Cargo.lock
+install -d ops/orin
+install -m 0755 "$ops/holodeploy-teleop" ops/orin/holodeploy-teleop
+install -m 0644 "$ops/operator.env.example" ops/orin/operator.env.example
 printf '%s\n' "$revision" >payload-upstream-commit
 git -C "$own" rev-parse HEAD >payload-holomotion-commit
-printf 'Prepared HDeploy %s in %s\n' "$revision" "$dest"
+printf 'Prepared HoloDeploy Orin source from upstream %s in %s\n' "$revision" "$dest"
