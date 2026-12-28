@@ -42,6 +42,7 @@ def test_every_deployment_makefile_has_help_version_and_the_session(tmp_path, ma
     make = deployment(tmp_path, makefile)
     r = make()
     assert r.returncode == 0 and "make run" in r.stdout, r.stderr
+    assert "record" not in r.stdout
     assert "v-test" in make("version").stdout
     for action in ("run", "stop", "status"):
         r = make(action)
@@ -66,5 +67,6 @@ def test_workspace_makefile_lists_the_checkout_workflows(tmp_path):
     shutil.copy(ROOT / "ops/makefiles/Makefile.workspace", tmp_path / "Makefile")
     r = subprocess.run(["make", "-s", "--no-print-directory", "help"], cwd=tmp_path, capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
-    for target in ("setup", "test", "sync", "build", "run", "record", "rust-py", "orin-sync"):
+    assert "record" not in r.stdout
+    for target in ("setup", "test", "sync", "build", "run", "rust-py", "orin-sync"):
         assert f"  {target} " in r.stdout, (target, r.stdout)

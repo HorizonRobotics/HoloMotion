@@ -13,7 +13,7 @@ xr = ["dep:operator-xr"]
 hd-protocol.workspace = true
 hd-core.workspace = true
 hd-adapters.workspace = true
-# Unpublished Operator local main@7a93291 (b971ba2 + Blueprint menu_select), immutable source snapshot (see SOURCE.json).
+# Operator XR source and local test changes: third_party/operator-xr/SOURCE.json
 operator-xr = { path = "../../third_party/operator-xr/rust/crates/operator", optional = true }
 anyhow.workspace = true
 serde.workspace = true

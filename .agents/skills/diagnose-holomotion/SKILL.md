@@ -112,6 +112,9 @@ Use the `holomotion-train-interpreter` skill for training-environment Python. Us
 - Never operate the robot or bypass deployment safety checks without explicit confirmation.
 - Do not ask users to publish private data, credentials, checkpoints, or machine-specific paths.
 
+When CPU tests extract a GPU environment method, execute its actual source imports.
+Do not inject production globals that can hide missing imports; run undefined-name checks before cluster dispatch.
+
 ## Report
 
 Report:

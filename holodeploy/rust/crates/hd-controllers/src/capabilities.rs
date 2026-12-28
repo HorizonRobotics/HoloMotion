@@ -18,7 +18,11 @@ pub fn builtin_capabilities(robot: &RobotSpec, cfg: &Value) -> Result<Controller
             inputs.push(ActionSpec::joint_reference(robot, 0, dt));
         }
         "hold" => {}
-        "supermimic_mlp" | "supermimic_transformer" | "supermimic_heft" | "holomotion_1_5" | "supermimic_session" => {
+        "supermimic_mlp"
+        | "supermimic_transformer"
+        | "supermimic_heft"
+        | "holomotion_1_5"
+        | "supermimic_session" => {
             ensure!(hz == 50., "SuperMimic requires 50 Hz");
             let mut spec = ActionSpec::joint_reference(robot, 1, dt);
             spec.channels.push("root".into());
@@ -62,6 +66,17 @@ pub fn builtin_capabilities(robot: &RobotSpec, cfg: &Value) -> Result<Controller
             ensure!(
                 fps.is_finite() && fps > 0.,
                 "reference_fps must be positive and finite"
+            );
+            let mut spec = ActionSpec::joint_reference(robot, 13, dt);
+            spec.reference_dt_ns = Some((1e9 / fps).round() as i64);
+            spec.channels.push("root".into());
+            inputs.push(spec);
+        }
+        "holomotion_v21_flow" => {
+            let fps = cfg.f64_or("reference_fps", 50.);
+            ensure!(
+                (hz - 50.).abs() < 1e-6 && (fps - 50.).abs() < 1e-6,
+                "HoloMotion v2.1 Flow requires 50 Hz control_hz and 50 Hz reference_fps"
             );
             let mut spec = ActionSpec::joint_reference(robot, 13, dt);
             spec.reference_dt_ns = Some((1e9 / fps).round() as i64);

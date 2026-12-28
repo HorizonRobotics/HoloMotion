@@ -23,22 +23,20 @@ ops/makefiles/Makefile.operator-holomotion-g1
 | 在机器人部署根目录执行 | 范围 |
 | --- | --- |
 | `make prepare` | 准备、retarget 检查、只读 preflight 和运行时依赖检查；无本体动作 |
-| `make prepare MODE=record` | 为状态录制模式准备；仍无本体动作 |
 | `make policy-check` | 带 PASSIVE 门控的受控 shadow/无 writer policy 检查 |
 | `make retarget-check` | 参考侧检查，不启动本体控制 |
 | `make status` / `make version` | 检查归属本会话的进程/部署身份 |
 | `make run` | **真机本体 VR**，要求现场确认与交互 START |
-| `make record` | **真机本体 VR 加运行时状态 episode**，授权要求相同 |
 | `make start` | `make run` 的兼容别名 |
 | `make stop` | 操作者使机器人进入安全状态后，停止本会话 |
 
-`run` 与 `record` 二选一，不能并行叠加。当前入口只启动本体会话所需服务。
+当前入口只启动本体会话所需服务。
 
 ## Profile 构造
 
 `ops/orin_jp5_session.py` 基于 `configs/profiles/orin_jp5_holomotion_v2_operator.yaml` 生成本体 overlay。模型由 `configs/controllers/holomotion_v2.yaml` 与部署环境选择。正常 policy 周期为 20 ms，输出为 29 个关节目标。
 
-会话显式关闭外部手部/采集服务和视频流。Record 模式启用 `recording.enabled` 与 `runtime.auto_record_on_activate`，不会启用旧采集图。不要用旧环境变量覆盖来启动已移除服务。
+会话显式关闭外部手部/采集服务和视频流。不要用旧环境变量覆盖来启动已移除服务。
 
 实时链路为 Operator XR 身体输入 → HoloRetarget → 50 Hz `reference_qpos` → motion window → v2 控制器。运行时等待配置的 sidecar 就绪并执行参考/激活门控。源不可用或过期时应诊断原因，不能绕过门控。
 
@@ -56,7 +54,7 @@ ops/makefiles/Makefile.operator-holomotion-g1
 
 ## 停止与故障边界
 
-`holodeploy-guard` 拥有机器人 FSM 和 HAL writer。`holodeploy-rs` 经 guard IPC 发送策略输出，不直接连接硬件。模型故障、IPC/心跳故障、命令过期和面向硬件的 watchdog 是独立保护路径。见[运行时架构](../../claw/architecture/details.md)。
+`holodeploy-guard` 拥有机器人 FSM 和 HAL writer。`holodeploy-rs` 经 guard IPC 发送策略输出，不直接连接硬件。模型故障、IPC/心跳故障、命令过期和面向硬件的 watchdog 是独立保护路径。
 
 常规 v2 HOLD 请求先执行配置的有界 STAND 准备，再交接 guard。STAND 仍进行 policy 推理；Guard HOLD 不进行。急停、damping 与故障不会等待正常过渡。
 

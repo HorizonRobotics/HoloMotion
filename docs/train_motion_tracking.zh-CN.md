@@ -21,7 +21,7 @@ class B,C,D,E normal
 
 ## 1. 从零训练 HoloMotion-2
 
-使用唯一的 HoloMotion-2 配方：`holomotion/config/training/motion_tracking/motion_tracking_v2_0_0.yaml`。它组合共享的 PPO、机器人、观测、奖励、地形和网络配置组；这些可复用配置组不是独立实验配方。
+使用唯一的 HoloMotion-2 配方：`holomotion/config/training/motion_tracking/ppo/isaaclab.yaml`。它组合共享的 PPO、机器人、观测、奖励、地形和网络配置组；这些可复用配置组不是独立实验配方。
 
 该配方使用粗糙地形、8,192 个环境、8,192 条 clip 的动作缓存、五帧未来参考、六种命名稀疏控制模式、世界坐标跟踪奖励、自适应来源采样（S1）和同动作失败重放（S2）。每个数据来源都可用于每种命名模式。分布式进程数由 Accelerate 决定，YAML 不固定某种 GPU 拓扑。
 
@@ -56,19 +56,19 @@ robot:
 配置数据后，在仓库根目录运行：
 
 ```shell
-bash holomotion/scripts/training/train_motion_tracking.sh
+bash holomotion/scripts/training/train_ppo_isaaclab.sh
 ```
 
-脚本默认使用 `motion_tracking_v2_0_0`。除非显式设置 `NUM_ENVS`，否则保留配方中的环境数。CUDA 设备决定本地 Accelerate 拓扑；多节点训练使用自己的分布式启动器。仍可传入环境变量与 Hydra 覆盖参数：
+脚本默认使用 `training/motion_tracking/ppo/isaaclab`。除非显式设置 `NUM_ENVS`，否则保留配方中的环境数。CUDA 设备决定本地 Accelerate 拓扑；多节点训练使用自己的分布式启动器。仍可传入环境变量与 Hydra 覆盖参数：
 
 ```shell
 CUDA_VISIBLE_DEVICES=0,1 NUM_ENVS=4096 \
-  bash holomotion/scripts/training/train_motion_tracking.sh \
+  bash holomotion/scripts/training/train_ppo_isaaclab.sh \
   experiment_name=my_training_run base_dir=logs
 
 # Print the command without starting training.
 HOLOMOTION_TRAIN_DRY_RUN=1 \
-  bash holomotion/scripts/training/train_motion_tracking.sh
+  bash holomotion/scripts/training/train_ppo_isaaclab.sh
 ```
 
 配方每 500 次迭代保存一次。迭代从零编号，因此 `num_learning_iterations: 18001` 包括保存 `model_18000`。默认关闭体积较大的诊断 motion-key 和完整窗口分数转储；来源/重放指标与采样 checkpoint 状态仍启用。
@@ -95,7 +95,7 @@ run/
 恢复相同训练设置：
 
 ```bash
-bash holomotion/scripts/training/train_motion_tracking.sh \
+bash holomotion/scripts/training/train_ppo_isaaclab.sh \
   checkpoint=/path/to/run/model_500.pt \
   ++algo.config.checkpoint_load_mode=resume
 ```
@@ -103,7 +103,7 @@ bash holomotion/scripts/training/train_motion_tracking.sh \
 恢复会还原迭代和兼容的优化器状态，并要求匹配的数据源自适应采样状态。适配新数据集时，先配置数据根和来源概率，再选择微调：
 
 ```bash
-bash holomotion/scripts/training/train_motion_tracking.sh \
+bash holomotion/scripts/training/train_ppo_isaaclab.sh \
   checkpoint=/path/to/run/model_500.pt \
   ++algo.config.checkpoint_load_mode=finetune \
   experiment_name=my_finetune
@@ -125,8 +125,8 @@ bash holomotion/scripts/training/train_motion_tracking.sh \
 source train.env
 CUDA_VISIBLE_DEVICES=0,1 "$Train_CONDA_PREFIX/bin/accelerate" launch \
   --multi_gpu --main_process_port=29501 \
-  holomotion/src/training/train.py \
-  --config-name=training/motion_tracking/motion_tracking_v2_0_0 \
+  holomotion/src/training/train_ppo_isaaclab.py \
+  --config-name=training/motion_tracking/training/motion_tracking/ppo/isaaclab \
   headless=true experiment_name=my_training_run
 ```
 

@@ -33,6 +33,8 @@ pub mod supermimic_session;
 pub mod providers;
 pub mod replay;
 pub mod signals;
+#[cfg(feature = "holomotion")]
+pub mod walk_check;
 pub mod zmq_reference;
 
 use std::path::PathBuf;

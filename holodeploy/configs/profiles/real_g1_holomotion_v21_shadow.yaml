@@ -1,0 +1,53 @@
+# REAL ROBOT, SHADOW MODE (non-actuating): HoloMotion v2.1 Flow-BFM policy
+# tracking an offline clip on the live robot state without creating a lowcmd writer.
+defaults:
+  robot: robots/unitree_g1.yaml
+  controller: controllers/holomotion_v21.yaml
+  sources.clip: sources/holomotion_clip.yaml
+  sources.remote: sources/unitree_remote.yaml
+hal:
+  kind: unitree_hg
+  network_interface: ${UNITREE_NIC:-enP2p1s0}
+  shadow: true
+  release_motion_mode: false
+  command_timeout_s: 0.06
+  remote_estop: true
+  estop_buttons: [[select], [L2, R2]]
+guard:
+  mode: process
+  socket: ${HOLODEPLOY_GUARD_SOCKET:-}
+  heartbeat_timeout_s: 0.1
+  hold_gains: stand
+  command_timeout_s: 0.06
+  event_log: ${HOLODEPLOY_DATA:-~/holodeploy_data}/guard/events.jsonl
+controller:
+  providers: ${HOLOMOTION_PROVIDERS:-tensorrt}
+  require_pinned_sha256: true
+  allow_cpu_fallback: false
+runtime:
+  auto_record_on_activate: true
+  episode_postroll_s: 3.0
+  control_hz: 50
+  activate_max_error_rad: ${HOLODEPLOY_SHADOW_ACTIVATE_ERR:-3.0}
+  rt_priority: ${HOLODEPLOY_RT_PRIORITY:-0}
+  cpu_affinity: ${HOLODEPLOY_CPU_AFFINITY:-}
+sources:
+  remote:
+    locomotion: false
+arbiter:
+  mode: teleop
+  human_priority: [clip, remote]
+recording:
+  enabled: true
+  root: ${HOLODEPLOY_DATA:-~/holodeploy_data}/episodes_shadow
+  task: ${HOLODEPLOY_TASK:-holomotion_v21_shadow}
+  operator: ${USER:-operator}
+robot_stream:
+  enabled: false
+  endpoint: "tcp://*:6012"
+episode_server:
+  enabled: true
+  port: 18081
+  allow_motion_events: true
+announce:
+  enabled: true

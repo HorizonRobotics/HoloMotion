@@ -1,0 +1,13 @@
+# @package _global_
+
+defaults:
+- /env/observations/motion_tracking/link_common
+- _self_
+obs:
+  critic_n_fut_frames: ${eval:'len(${link_observation.critic_frame_offsets})'}
+env:
+  config:
+    commands:
+      ref_motion:
+        params:
+          n_fut_frames: ${eval:'max(max(${link_observation.frame_offsets}), max(${link_observation.critic_frame_offsets}))'}

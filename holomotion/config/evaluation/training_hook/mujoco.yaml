@@ -1,0 +1,9 @@
+# @package mujoco_eval
+
+defaults:
+- /evaluation/mujoco/common@_here_
+- _self_
+enabled: false
+model_type: holomotion
+robot_xml_path: null
+motion_npz_path: null

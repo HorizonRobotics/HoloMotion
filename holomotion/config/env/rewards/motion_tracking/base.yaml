@@ -1,0 +1,6 @@
+# @package _global_
+
+defaults:
+- /env/rewards/motion_tracking/root
+- /env/rewards/motion_tracking/body_position: root_relative
+- _self_

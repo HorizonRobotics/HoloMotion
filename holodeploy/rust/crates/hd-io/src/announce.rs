@@ -90,6 +90,6 @@ mod tests {
     fn config_disabled_by_default_and_loopback_only() {
         assert!(UdpAnnouncer::from_value(&serde_yaml::from_str("{}").unwrap()).unwrap().is_none());
         assert!(UdpAnnouncer::from_value(&serde_yaml::from_str("{enabled: true}").unwrap()).unwrap().is_some());
-        assert!(UdpAnnouncer::new("10.0.0.1:18090").is_err());
+        assert!(UdpAnnouncer::new("192.0.2.1:18090").is_err());
     }
 }

@@ -124,7 +124,7 @@ Rust 源码变化后必须重编 Python 扩展，旧扩展不能验证新代码�
 
 ```bash
 make rust-py
-HOLODEPLOY_DATA=/tmp/holodeploy-v2-sim .venv/bin/holodeploy run configs/profiles/sim_holomotion_v2.yaml --duration 6
+HOLODEPLOY_DATA=./holodeploy-v2-sim .venv/bin/holodeploy run configs/profiles/sim_holomotion_v2.yaml --duration 6
 ```
 
 `make sim`、`make sim-smoke` 默认选择 HoloMotion-2；`make session` 只接受 MuJoCo/null HAL，不会自动附加
@@ -140,7 +140,7 @@ HOLODEPLOY_DATA=/tmp/holodeploy-v2-sim .venv/bin/holodeploy run configs/profiles
 
 ```bash
 cargo run --release --manifest-path rust/Cargo.toml -p hd-retarget-sidecar -- \
-  --config configs/retarget/holoretarget.yaml
+  --config configs/retarget/holoretarget_v21.yaml
 ```
 
 另一个终端完成预检并启动仿真，再把头显连接到工作站的 `holodeploy-v2-sim` 会话：
@@ -198,7 +198,7 @@ make prepare
 `make policy-check` 保留 shadow/no-writer 分类和 PASSIVE 检查，使用 HoloMotion-2 profile。
 
 **以下是真机动作入口，不属于无动作检查；仅在操作者现场确认吊架、控制权和急停后运行：**
-`make run` 为本体 VR；`make record` 增加运行时状态 episode。
+`make run` 为本体 VR。
 `make start` 是 `make run` 的别名。所有动作入口保留交互 START、控制权交接、guard、watchdog、
 远程急停和 `--confirm-real`；未通过准备或授权不会启动本体。`make stop` 只停止 owned session。
 本次代码处理不代表真机已验证，未运行任何真机动作命令。

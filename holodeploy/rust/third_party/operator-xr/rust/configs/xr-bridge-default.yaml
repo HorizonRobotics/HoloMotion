@@ -1,0 +1,68 @@
+# xr-bridge default configuration.
+#
+# This uses the shared YAML shape. `adapter_link` is the bridge/adapter
+# boundary connection; `bridge` owns only XR-facing network and video settings.
+
+adapter_link: {}
+  # Where the robot-adapter's boundary protocol is reachable.
+  # Either a Unix domain socket (`uds:/path`) or TCP (`tcp:host:port`).
+  # Use the SDK default endpoint.
+
+bridge:
+  # Human-readable service name advertised over mDNS / UDP discovery.
+  name: "xr-bridge"
+
+  # ── XR-facing network ports (the side that talks to the headset) ──
+  # TCP port for the command/pose channel (Hello handshake + DeviceCommand in +
+  # Telemetry out + clock sync).
+  pose_port: 63901
+  # TCP port for the H.264 video stream.
+  video_port: 12345
+  # UDP port for discovery beacons. The bridge sends subnet broadcasts by default.
+  discovery_port: 63900
+  # Optional headset WiFi IPs for networks that block broadcast/multicast.
+  # discovery_unicast_targets:
+  #   - 192.0.2.42
+  # UDP port for the high-frequency pose data plane (drop-old by seq).
+  pose_udp_port: 63902
+  # TCP port for the dedicated telemetry stream.
+  telemetry_port: 63903
+
+  # ── Video relay ──
+  # Isaac Sim runs an RTSP server co-located with the bridge and exposes three
+  # streams. The bridge pulls each (ffmpeg stream-copy, no transcode) and
+  # relays it to the headset over the existing XR video wire protocol. A feed
+  # may alternatively use `command: [program, arg, ...]` when a trusted local
+  # helper already writes Annex-B H.264/H.265 to stdout. Configure exactly one
+  # of `rtsp_url` or `command` per feed.
+  # Remove or empty this block to run the bridge without video.
+  #
+  # `codec` declares what the upstream RTSP stream carries: "h264" (default) or
+  # "hevc". The bridge never transcodes — this only selects the matching ffmpeg
+  # bitstream filter / muxer for the copy and tells the headset which decoder
+  # (video/avc vs video/hevc) to spin up. It must match what the publisher
+  # actually encodes.
+  video:
+    feeds:
+      - name: wrist_left
+        rtsp_url: "rtsp://127.0.0.1:8554/wrist_left"
+        tcp_port: 12345
+        width: 1280
+        height: 720
+        fps: 30
+        transport: tcp
+        codec: h264
+      - name: wrist_right
+        rtsp_url: "rtsp://127.0.0.1:8554/wrist_right"
+        tcp_port: 12346
+        width: 1280
+        height: 720
+        fps: 30
+        transport: tcp
+      - name: head
+        rtsp_url: "rtsp://127.0.0.1:8554/head"
+        tcp_port: 12347
+        width: 1280
+        height: 720
+        fps: 30
+        transport: tcp

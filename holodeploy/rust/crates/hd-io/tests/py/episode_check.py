@@ -1,7 +1,7 @@
 """Read Rust-written episodes with the Python loader + DAgger dataset builder and
 compare the key set / dtypes with what Python ControlLoop._record would write."""
+import argparse
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -9,9 +9,19 @@ import numpy as np
 from holodeploy.collection.recorder import _flatten, load_episode
 from holodeploy.core.codec import frame_to_arrays, state_to_arrays
 from holodeploy.core.types import CommandFrame, LocomotionCommand, Pose, RemoteState, RobotState
-from holodeploy.dagger.dataset import build_dataset
 
-root, out = sys.argv[1], sys.argv[2]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("root")
+parser.add_argument("out")
+args = parser.parse_args()
+try:
+    from holodeploy.dagger.dataset import build_dataset
+except ModuleNotFoundError as exc:
+    if exc.name not in {"holodeploy.dagger", "holodeploy.dagger.dataset"}:
+        raise
+    parser.error("Dataset verification requires holodeploy.dagger.dataset, unavailable in this build.")
+
+root, out = args.root, args.out
 n = 29
 vr = {k: Pose(np.zeros(3, np.float32), np.array([1, 0, 0, 0], np.float32)) for k in ("left_wrist", "right_wrist", "head")}
 cmd = CommandFrame(mode="teleop", vr_3point=vr, locomotion=LocomotionCommand(1), joint_reference=np.ones((3, n), np.float32))

@@ -16,7 +16,7 @@
 #   clips    workstation -> robot: ~/holodeploy_data/holomotion_clips/*.npz
 #   verify   robot: hashes, binaries, ONNX Runtime providers, clock
 #   retarget (optional, not in the default list) workstation -> robot: HoloRetarget sidecar
-#            wheels + holoretarget.tgz (thor_bootstrap.sh <dev> retarget-deps); robot:
+#            wheels + holoretarget.tgz; robot:
 #            .venv-retarget, ~/hd_deps/holoretarget, Warp kernel cache via --warmup-only
 #            (GPU only, non-actuating; ~75 s the first time) -- docs/teleop/holoretarget_sidecar.md
 #   collect  (optional) robot, read-only: collection hardware / permission report for
@@ -28,7 +28,7 @@
 #
 # Env: THOR_DIR (build dir on the dev Thor, default holodeploy-hm141),
 #      ROBOT_DIR (install dir on the robot, default ws/holodeploy),
-#      HD_DEPS (workstation deps from thor_bootstrap.sh deps, default /tmp/hd_thor_deps),
+#      HD_DEPS (workstation deps offline bundle, default /tmp/hd_thor_deps),
 #      ROBOT_DEPS (robot deps dir, home-relative, default hd_deps),
 #      RETARGET_WARMUP=0 skips the GPU kernel warm-up of the retarget step (busy robot),
 #      ROBOT_DATA (robot data dir, home-relative, default holodeploy_data; clips go there).
@@ -81,7 +81,7 @@ step_backup() {
 
 step_files() {
   "${SSH[@]}" "$DEV" "cd ~/$DEVDIR/rust/target/release && test -x holodeploy-rs && test -x holodeploy-guard && test -x holodeploy-collect && test -x holodeploy-hand && test -x holodeploy-cam && test -x holodeploy-retarget-rs" \
-    || { echo "files: no release build in $DEV:~/$DEVDIR (run thor_bootstrap.sh build first)" >&2; exit 1; }
+    || { echo "files: no release build in $DEV:~/$DEVDIR (build release binaries first)" >&2; exit 1; }
   relay "$DEVDIR/rust/target/release" "$RDIR/bin" holodeploy-rs holodeploy-guard holodeploy-collect holodeploy-hand holodeploy-cam holodeploy-retarget-rs
   relay "$DEVDIR/rust/third_party/unitree_sdk2/thirdparty/lib/aarch64" "$RDIR/lib/aarch64" libddsc.so libddsc.so.0 libddscxx.so libddscxx.so.0
   relay "$DEVDIR" "$RDIR" configs ops scripts docs python assets AGENTS.md models/README.md
@@ -95,7 +95,7 @@ step_files() {
 }
 
 step_venv() {
-  [[ -d "$DEPS/wheels" ]] || { echo "venv: $DEPS/wheels missing (ops/scripts/thor_bootstrap.sh <host> deps)" >&2; exit 1; }
+  [[ -d "$DEPS/wheels" ]] || { echo "venv: $DEPS/wheels missing (set HD_DEPS to the offline bundle directory)" >&2; exit 1; }
   push "$DEPS" "$RDEPS" wheels
   "${SSH[@]}" "$ROBOT" "set -e; cd ~/$RDIR
     $MKVENV .venv ~/$RDEPS/wheels --system-site-packages
@@ -139,7 +139,7 @@ step_verify() {
 
 step_retarget() {
   [[ -d "$DEPS/retarget_wheels" && -f "$DEPS/holoretarget.tgz" ]] \
-    || { echo "retarget: run ops/scripts/thor_bootstrap.sh <dev_thor> retarget-deps first" >&2; exit 1; }
+    || { echo "retarget: expected retarget_wheels/ and holoretarget.tgz under $DEPS" >&2; exit 1; }
   push "$DEPS" "$RDEPS" retarget_wheels holoretarget.tgz
   "${SSH[@]}" "$ROBOT" "set -e; cd ~/$RDIR
     $MKVENV .venv-retarget ~/$RDEPS/retarget_wheels
@@ -161,7 +161,7 @@ step_collect() {
       [ -e \$f ] && echo \"\$f: \$(cat \$f) (1 is best; udev rule in docs/controller/holomotion_orchestration.md)\"
     done
     echo '--- holodeploy-cam list'; [ -x bin/holodeploy-cam ] && bin/holodeploy-cam list 2>&1 | head -80 || echo 'bin/holodeploy-cam missing (step files)'
-    root=\${HD_COLLECT_ROOT:-/data/holobrain}; d=\$root
+    root=\${HD_COLLECT_ROOT:-\$HOME/$RDATA/collect}; d=\$root
     while [ ! -e \$d ]; do d=\$(dirname \$d); done
     if [ -w \$d ]; then echo \"collection root \$root: ok (\$(df -h --output=avail \$d | tail -1 | tr -d ' ') free)\"
     else echo \"collection root \$root: NOT writable -> sudo mkdir -p \$root && sudo chown \$(id -un) \$root (or HD_COLLECT_ROOT=<dir>)\"; fi

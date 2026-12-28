@@ -1,0 +1,44 @@
+# @package _global_
+
+modules:
+  actor:
+    obs_norm:
+      enabled: true
+      epsilon: 1.0e-08
+      update_method: ema
+      ema_momentum: 0.0001
+      update_at_train: true
+      update_at_eval: false
+      enable_clipping: true
+      clip_range: 10.0
+      sync_interval_steps: 4
+    obs_schema:
+      flattened_obs:
+        seq_len: ${obs.context_length}
+      flattened_obs_fut:
+        seq_len: ${obs.n_fut_frames}
+    output_dim: robot_action_dim
+  critic:
+    type: MLP
+    obs_norm:
+      enabled: true
+      epsilon: 1.0e-08
+      update_method: ema
+      ema_momentum: 0.0001
+      update_at_train: true
+      update_at_eval: false
+      enable_clipping: true
+      clip_range: 10.0
+      sync_interval_steps: 4
+    hidden_norm: rmsnorm
+    layer_config:
+      hidden_dims:
+      - 2048
+      - 2048
+      - 2048
+      - 2048
+      activation: SiLU
+    obs_schema:
+      flattened_obs:
+        seq_len: 1
+    output_dim: 1

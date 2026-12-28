@@ -2,12 +2,12 @@
 
     holodeploy-retarget --config configs/retarget/holoretarget.yaml
     holodeploy-retarget --warmup-only          # build the Warp kernel cache (install step)
-    holodeploy-retarget --status-file /tmp/holodeploy/retarget.status.json
+    holodeploy-retarget --status-file ./retarget.status.json
 
 Exit codes: 0 clean stop (SIGTERM / SIGINT / --duration), 3 fatal init error (status
 file state "error": no CUDA device, holoretarget or its assets missing, bad config,
 ZMQ port in use), 1 unexpected crash.
-    HOLORETARGET_ROOT=~/ws/loco-manip/robot-locomanip/third_party/HoloMotion holodeploy-retarget
+    HOLORETARGET_ROOT=/path/to/HoloMotion holodeploy-retarget
 """
 
 from __future__ import annotations

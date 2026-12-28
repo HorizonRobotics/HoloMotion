@@ -24,6 +24,15 @@ from holoboxing.evaluation.resources import ResourceTree
 from holoboxing.evaluation.runtime.model_contract import sha256
 
 
+OBSERVATION_SOURCES = (
+    "holomotion/src/core/__init__.py",
+    "holomotion/src/core/representation/__init__.py",
+    "holomotion/src/core/representation/link_observation/__init__.py",
+    "holomotion/src/core/representation/link_observation/actor_packing.py",
+    "holomotion/src/core/representation/link_observation/link_observation.py",
+)
+
+
 def git(*arguments):
     return subprocess.check_output(
         ["git", "-C", str(ROOT), *arguments], text=True
@@ -113,15 +122,8 @@ def prepare_context(
         ROOT / "holoboxing/evaluation/frozen-model.json",
         "app/holoboxing/evaluation/frozen-model.json",
     )
-    for name in (
-        "__init__.py",
-        "link_actor_packing.py",
-        "link_observation.py",
-    ):
-        copy(
-            ROOT / "holomotion/src/motion_tracking" / name,
-            Path("app/holomotion/src/motion_tracking") / name,
-        )
+    for name in OBSERVATION_SOURCES:
+        copy(ROOT / name, Path("app") / name)
     for name in ("LICENSE", "NOTICE"):
         copy(ROOT / name, Path("app") / name)
     for source in (ROOT / "holoboxing/evaluation/viewer").rglob("*"):

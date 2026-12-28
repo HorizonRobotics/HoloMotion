@@ -12,7 +12,7 @@ import torch
 import warp as wp
 
 from holomotion.src.env.reference_tracking.robot import G1_JOINT_NAMES
-from holomotion.src.env.unitree_actuator_parameters import (
+from holomotion.src.core.robot.unitree_actuator_parameters import (
     UNITREE_G1_PARAMETERS,
 )
 

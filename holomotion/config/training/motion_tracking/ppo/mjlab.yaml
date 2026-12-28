@@ -1,0 +1,19 @@
+# @package _global_
+
+# MJLab PPO launch topology, diagnostics and export verification.
+defaults:
+- isaaclab
+- /robot/unitree/G1/29dof/mjlab_assets
+- override /env: motion_tracking/mjlab
+- _self_
+algo:
+  _target_: holomotion.src.algo.ppo.ppo_tf_mjlab.MjlabPPOTF
+mjlab:
+  diagnostic_profile: production
+  iteration_audit:
+    enabled: false
+    interval: 1
+  total_gpus: 8
+  gpus_per_worker: 8
+  dry_run: false
+  verify_export_parity: true

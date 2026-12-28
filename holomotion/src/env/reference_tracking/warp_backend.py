@@ -10,7 +10,7 @@ import time
 
 import mujoco
 import mujoco_warp as mjw
-from holomotion.src.algo.supermimic.reference_retirement import (
+from holomotion.src.data.reference.retirement import (
     eligible_reset_probabilities,
 )
 from .evaluation_horizon import step_done as evaluation_step_done
@@ -692,7 +692,7 @@ class WarpTrackingBackend:
             self.reset(ids)
         sampler = getattr(self, "reset_sampler", None)
         if sampler is not None and not getattr(self, "paired_sampler_owner", False):
-            from holomotion.src.algo.supermimic.official_return_sampler import (
+            from holomotion.src.data.reference.sampling.official_return_sampler import (
                 record_native_transition,
             )
 

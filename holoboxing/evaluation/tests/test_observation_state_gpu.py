@@ -9,6 +9,10 @@ import os
 import unittest
 from types import SimpleNamespace
 
+for dependency in ('warp', 'mujoco'):
+    if importlib.util.find_spec(dependency) is None:
+        raise unittest.SkipTest(f"Install {dependency} to run this evaluation test")
+
 import mujoco
 import numpy as np
 import warp as wp

@@ -7,7 +7,7 @@ if [[ "$ACTION" == compare ]]; then
     exit 2
 fi
 cd "${HOLODEPLOY_ROOT:-/workspace}"
-PROFILE=configs/profiles/real_g1_holomotion_v2_shadow.yaml
+PROFILE="${HOLODEPLOY_SHADOW_PROFILE:-configs/profiles/real_g1_holomotion_v2_shadow.yaml}"
 RS="$PWD/bin/holodeploy-rs"
 GUARD="$PWD/bin/holodeploy-guard"
 PY="${HOLODEPLOY_JP5_PYTHON:-/opt/venv/bin/python}"
@@ -44,7 +44,7 @@ PY
     "$RS" --version
     "$GUARD" --version
     ;;
-model-check) exec "$RS" model-check configs/controllers/holomotion_v2.yaml --robot robots/unitree_g1.yaml --print-sha ;;
+model-check) exec "$RS" model-check "${HOLODEPLOY_CONTROLLER_CONFIG:-configs/controllers/holomotion_v2.yaml}" --robot robots/unitree_g1.yaml --print-sha ;;
 profile-info) exec "$RS" profile-info "$PROFILE" ;;
 preflight) exec "$RS" preflight "$PROFILE" ;;
 shadow)

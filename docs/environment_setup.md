@@ -1,11 +1,12 @@
-# Environment Setup
+# Environment Setup (v2.0 IsaacLab & Retargeting)
 
 English | [简体中文](environment_setup.zh-CN.md)
 
 Run the commands below from the HoloMotion repository root. This environment
-supports motion conversion, training, and MuJoCo evaluation. Using a pretrained
-policy in simulation does not require running training. Robot deployment uses
-the separate [Docker workflow](realworld_deployment.md).
+supports motion conversion, **v2.0 PPO (IsaacLab)** training, and v2.0 MuJoCo
+evaluation. For **HoloMotion v2.1 (Prior6 + Flow, native MJLab)**, use the
+dedicated [v2.1 Environment Setup](v2.1/environment.md) instead (no IsaacLab
+required). Robot deployment uses the separate [Docker workflow](realworld_deployment.md).
 
 ## Step 1: Setup Conda
 
@@ -89,6 +90,8 @@ thirdparties/
 
 ## Step 3: Create the Conda Environment
 
+### 3.1 IsaacLab training and v2.0 evaluation
+
 Create the `holomotion_train` Conda environment using the dependency files in
 this checkout's `environments/` directory. These files are also used by the
 HoloMotion-2 training and evaluation entry points. The editable package install in
@@ -116,6 +119,12 @@ Install `smplx` into the conda environment:
 conda run -n holomotion_train python -m pip install -e thirdparties/smplx
 ```
 
+### 3.2 Native MJLab training (v2.1 Flow or native PPO Teacher)
+
+Native MJLab uses an isolated Python 3.11 environment pinned by
+`environments/requirements_mjlab.lock` and must not be installed over IsaacLab.
+Follow [v2.1 Environment Setup](v2.1/environment.md).
+
 ## Step 4: Configure the Training Environment Variables
 
 HoloMotion uses `train.env` to export the training environment variables used by shell entry scripts. Source it to verify that `Train_CONDA_PREFIX` points to the Conda environment created above:
@@ -125,4 +134,11 @@ source train.env
 "$Train_CONDA_PREFIX/bin/python" -c 'import sys; print(sys.executable)'
 ```
 
+An explicit `CUDA_HOME` is preserved. Otherwise `train.env` uses an installed
+`nvcc` from PATH or the selected Conda environment. With no compiler, it leaves
+toolkit discovery to the consuming library instead of assigning a guessed path.
+
 The scripts under `holomotion/scripts` source this file to locate the training environment. Do not create or configure a host-side deployment Conda environment. Robot deployment is Docker-only; the deployment image provides its own environment as described in [Real-World Deployment](./realworld_deployment.md).
+
+Maintainers preparing a public archive should follow the
+[open-source release checks](open_source_release_check.md).

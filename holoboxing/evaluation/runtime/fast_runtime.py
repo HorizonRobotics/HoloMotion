@@ -7,14 +7,14 @@ from pathlib import Path
 import numpy as np
 import torch
 import warp as wp
-from holomotion.src.motion_tracking.link_observation import (
+from holomotion.src.core.representation.link_observation.link_observation import (
     quat_apply_wxyz as rotate,
     quat_conjugate_wxyz as conjugate,
     quat_multiply_wxyz as multiply,
     LinkObservationInput,
     build_link_observation,
 )
-from holomotion.src.motion_tracking.link_actor_packing import (
+from holomotion.src.core.representation.link_observation.actor_packing import (
     pack_link_actor_observation,
 )
 from .observation_fk import CurrentObservationFK

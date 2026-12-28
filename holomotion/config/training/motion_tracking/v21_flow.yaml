@@ -1,0 +1,31 @@
+schema_version: 1
+recipe: flow_distillation/recipe.yaml
+rl_recipe: mbrl/recipe.yaml
+bc: flow_distillation/bc.yaml
+dagger: flow_distillation/dagger.yaml
+rl_common: mbrl/run.yaml
+rl_base: mbrl/periodic_push.yaml
+rl_finetune: mbrl/reset_perturbation.yaml
+dagger_rounds: 4
+collection:
+  bc:
+    num_envs: 256
+    cache_clips: 1024
+    max_reference_clips: 0
+    episode_steps: 128
+    max_seconds: 43200
+    writer_workers: 2
+    writer_pending: 16
+    train_steps_per_rank: 2500000
+    val_steps_per_rank: 25000
+  dagger:
+    num_envs: 64
+    cache_clips: 64
+    max_reference_clips: 0
+    episode_steps: 128
+    max_seconds: 43200
+    writer_workers: 2
+    writer_pending: 16
+    dagger_steps_per_rank: 125000
+    learner_prefix_min: 10
+    learner_prefix_max: 50

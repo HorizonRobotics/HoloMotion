@@ -1,12 +1,13 @@
-# Composition fragment: Operator XR headset -> HoloMotion v2.0 VR teleop
+# Composition fragment: Operator XR headset -> HoloMotion v2.0/v2.1 VR teleop
 # (docs/teleop/holomotion_vr_teleop.md). Same HoloRetarget pipeline as v1.4.1:
 # the native operator_xr source runs in `mode: holomotion`, publishes the raw
 # pico_bd_24 skeleton (ZMQ PUB, topic body_poses) to the HoloRetarget sidecar and
 # assembles the sidecar's reference_qpos stream into 13-frame windows for the
-# holomotion_link controller. Replaces any inherited clip / zmq_reference / PICO source.
-# Walking is provided by the real profile's shared joystick controller.
+# active HoloMotion controller. Replaces any inherited clip / zmq_reference / PICO source.
 defaults:
   - profiles/operator_source.yaml
+retarget:
+  config: configs/retarget/holoretarget_v21.yaml
 sources:
   clip: null
   ref: null

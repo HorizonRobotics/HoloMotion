@@ -67,10 +67,11 @@ class BenchmarkWorlds(WarpTrackingBackend):
                 guard.after_substep(i)
 
 
+from holomotion.src.env.reference_tracking.reset_options import _reset_options
+
+
 class BenchmarkBatch:
     def __init__(self, reference_model, motion, mdp, num_envs, *, args, **options):
-        from holomotion.src.algo.supermimic.backends import _reset_options
-
         manifest = Path(args.benchmark_plants)
         layout = PlantAllocation.read(manifest, num_envs)
         plants = [BenchmarkPlant.from_config(path) for path in layout.profiles]
@@ -136,7 +137,7 @@ class BenchmarkBatch:
             w.enable_transition_graph()
 
     def step(self, action):
-        from holomotion.src.algo.supermimic.official_return_sampler import record_native_transition
+        from holomotion.src.data.reference.sampling.official_return_sampler import record_native_transition
 
         if self.domain_samples[0] >= 350 * self.worlds[0].N and not self.medium_graphs_ready:
             self.medium_graphs_ready = True

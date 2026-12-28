@@ -1,0 +1,9 @@
+reward_alignment: native14_contact_omitted
+tracking_objective: saved_native
+imagined_contact_mode: omit
+training_task_overrides:
+  remove_reward_terms:
+  - root_pos_xy_tracking_exp
+  - root_lin_vel_tracking_rel_ratio_exp
+  - root_ang_vel_tracking_rel_ratio_exp
+  - root_pos_rel_z_tracking_exp

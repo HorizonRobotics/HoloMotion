@@ -1,0 +1,22 @@
+# @package _global_
+
+defaults:
+- /env/observations/motion_tracking/link_common
+- _self_
+obs:
+  obs_groups:
+    unified:
+      additional_atomic_obs_list:
+      - actor_link_effective_mask:
+          func: link_command_term
+          params:
+            name: effective_mask
+            actor: true
+env:
+  config:
+    commands:
+      ref_motion:
+        params:
+          n_fut_frames: ${eval:'max(${link_observation.frame_offsets})'}
+link_observation:
+  include_future_link_mask: true

@@ -1,0 +1,7 @@
+training_task_overrides:
+  termination_thresholds:
+    global_keybodylink_pos_far: 0.5
+  remove_termination_terms:
+  - anchor_ref_z_far
+  - ref_gravity_projection_far
+  - joint_vel_out_of_manual_limit

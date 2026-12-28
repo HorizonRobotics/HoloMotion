@@ -113,7 +113,7 @@ def cmd_model_check(args) -> int:
     from holodeploy.core.config import expand_env, load_yaml
 
     config = expand_env(load_yaml(args.config))
-    if (config.get('controller') or config).get('kind') in ('holomotion_link', 'supermimic_mlp', 'supermimic_transformer', 'supermimic_heft', 'holomotion_1_5'):
+    if (config.get('controller') or config).get('kind') in ('holomotion_link', 'holomotion_v21_flow', 'supermimic_mlp', 'supermimic_transformer', 'supermimic_heft', 'holomotion_1_5'):
         argv = ['model-check', args.config, '--robot', args.robot]
         if args.print_sha:
             argv.append('--print-sha')
@@ -184,7 +184,7 @@ def _port_free(port: int) -> bool:
 def cmd_preflight(args) -> int:
     """Non-actuating checks. Never publishes a LowCmd."""
     cfg = _profile(args)
-    if (cfg.get('controller') or {}).get('kind') in ('holomotion_link', 'supermimic_mlp', 'supermimic_transformer', 'supermimic_heft', 'holomotion_1_5'):
+    if (cfg.get('controller') or {}).get('kind') in ('holomotion_link', 'holomotion_v21_flow', 'supermimic_mlp', 'supermimic_transformer', 'supermimic_heft', 'holomotion_1_5'):
         argv = ['preflight', args.profile]
         for entry in args.set:
             argv.extend(['--set', entry])

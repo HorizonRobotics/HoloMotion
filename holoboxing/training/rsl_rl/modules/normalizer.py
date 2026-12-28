@@ -7,9 +7,7 @@
 
 from __future__ import annotations
 
-from holomotion.src.modules.network_modules import (
-    EmpiricalNormalization as HoloMotionNormalization,
-)
+from holomotion.src.models.layers.normalization import EmpiricalNormalization as HoloMotionNormalization
 
 
 class EmpiricalNormalization(HoloMotionNormalization):

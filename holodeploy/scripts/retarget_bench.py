@@ -2,7 +2,7 @@
 """Benchmark HoloRetarget for the sidecar on this machine (GPU required).
 
     HOLORETARGET_ROOT=<dir with holoretarget/> python scripts/retarget_bench.py \\
-        python/tests/fixtures/retarget/stand_wave_squat_72hz.npz --seconds 60 --out /tmp/bench.npz \\
+        python/tests/fixtures/retarget/stand_wave_squat_72hz.npz --seconds 60 --out ./bench.npz \\
         [--compare other_machine.npz]
 
 Deterministic input: tick k (50 Hz) retargets the newest fixture sample at t = k/50

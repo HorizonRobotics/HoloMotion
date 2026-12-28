@@ -72,7 +72,7 @@ fn lowcmd_crc_matches_python() {
     assert_eq!(lowcmd_crc(&p), 0x2dd4_f6c8);
 }
 
-/// Python: see `/tmp/hd_vec.py` in the port notes; LowState_ with
+/// Python: see `hd_vec.py` in the port notes; LowState_ with
 /// version [3,7], mode_machine 4, tick 123456, imu quat [.9,.1,-.2,.3] ...,
 /// motor i: mode i%3, q .1i, dq -.01i, ddq .5, tau .2i, temp [30+i,31+i], vol 24.5,
 /// sensor [i,2i], motorstate 7i, reserve [1,2,3,i]; wireless_remote 0..40,

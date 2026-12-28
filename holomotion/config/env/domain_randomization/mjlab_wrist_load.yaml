@@ -1,0 +1,16 @@
+# @package _global_
+
+defaults:
+- /env/domain_randomization/medium
+- _self_
+domain_rand:
+  wrist_load:
+    enabled: true
+    mode: startup
+    params:
+      body_names:
+      - left_wrist_pitch_link
+      - right_wrist_pitch_link
+      mass_range:
+      - 0.0
+      - 0.4

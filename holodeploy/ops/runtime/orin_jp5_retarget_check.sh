@@ -8,7 +8,8 @@ mkdir -p "$STATE_DIR" "$LOG_ROOT"
 LOG_DIR="$LOG_ROOT/retarget-probe-$$"
 mkdir -p "$LOG_DIR"
 retarget_impl_ok
-RT_CONFIG="$HOLODEPLOY_ROOT/configs/retarget/holoretarget.yaml"
+probe_profile="${HOLODEPLOY_BODY_PROFILE:-${HOLODEPLOY_OPERATOR_PROFILE:-configs/profiles/orin_jp5_holomotion_v2_operator.yaml}}"
+retarget_decide "$probe_profile"
 # Separate input/output from all production ports and other probes.
 RETARGET_ARGS="${RETARGET_ARGS:+$RETARGET_ARGS }--skeleton-endpoint ipc://$STATE_DIR/in --reference-endpoint ipc://$STATE_DIR/out --stats-json $LOG_DIR/stats.json"
 cleanup() {

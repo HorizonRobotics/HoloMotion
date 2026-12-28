@@ -1,0 +1,26 @@
+defaults:
+  - profiles/real_g1_holomotion_v21_clip.yaml
+  - profiles/operator_source.yaml
+sources:
+  clip: null
+  ref:
+    kind: zmq_reference
+    role: human
+    endpoint: tcp://127.0.0.1:6002
+    mode: connect
+    topic: reference_qpos
+    fps: 50
+    stale_after_s: 0.6
+    max_gap_fill: 5
+    blend_in_s: 1.0
+  remote:
+    locomotion: false
+  operator:
+    mode: buttons
+    teleop_stream: {enabled: false}
+    blueprint: {enabled: false}
+arbiter:
+  mode: teleop
+  human_priority: [ref, operator, remote]
+recording:
+  task: ${HOLODEPLOY_TASK:-holomotion_v21_replay}

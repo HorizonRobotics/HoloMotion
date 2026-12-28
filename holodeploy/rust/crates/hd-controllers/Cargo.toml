@@ -45,3 +45,7 @@ required-features = ["holomotion"]
 [[example]]
 name = "supermimic_rollover_check"
 required-features = ["onnx"]
+
+[[example]]
+name = "holomotion_v21_compare"
+required-features = ["holomotion"]

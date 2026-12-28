@@ -5,7 +5,11 @@ English | [简体中文](README.zh-CN.md)
 Model weights and generated inference caches are local artifacts, not Git content.
 Commands below run from `holodeploy` with the workspace Makefile.
 
-## Current v2 model
+## v2.1 · Prior6 + Flow5
+
+See [model downloads and file layouts](../../docs/v2.1/models.md). The default path is `models/holomotion_v21/flow5.onnx`. For other exports, follow [model setup](../docs/controller/holomotion_v21_deploy.en.md#model) to set paths and hashes.
+
+## v2.0 · PPO
 
 - Controller: `configs/controllers/holomotion_v2.yaml`, `kind: holomotion_link`.
 - Default model: `models/model_10500.onnx`.

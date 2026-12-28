@@ -1,0 +1,54 @@
+# @package _global_
+
+algo:
+  _target_: holomotion.src.algo.ppo.ppo.PPO
+  _recursive_: false
+  config:
+    use_kv_cache: true
+    init_at_random_ep_len: true
+    num_steps_per_env: 32
+    num_learning_epochs: 3
+    num_mini_batches: 4
+    clip_param: 0.2
+    gamma: 0.99
+    lam: 0.95
+    value_loss_coef: 1.0
+    entropy_coef: 0.005
+    anneal_entropy: false
+    zero_entropy_point: 1.0
+    max_grad_norm: 1.0
+    use_clipped_value_loss: true
+    desired_kl: 0.01
+    init_noise_std: 1.0
+    optimizer_type: AdamW
+    schedule: adaptive
+    actor_learning_rate: 0.0003
+    critic_learning_rate: 0.0005
+    adaptive_lr:
+      adapt_critic: false
+      lr_scaler: 1.2
+      kl_high_factor: 2.0
+      kl_low_factor: 0.5
+      min_learning_rate: 1.0e-06
+      max_learning_rate: 1.0
+    distributed_update:
+      mode: scalable
+      lr_scale:
+        mode: sqrt_world_size
+        reference_world_size: 1
+        max_scale: null
+      kl_early_stop:
+        enabled: true
+        signal: window_mean
+        window_size: 3
+        factor: 1.8
+        min_updates: 1
+    normalize_advantage_per_mini_batch: false
+    global_advantage_norm: true
+    module_dict:
+      actor: ${modules.actor}
+      critic: ${modules.critic}
+    symmetry_loss:
+      enabled: false
+      coef: 0.1
+      dof_sign_by_name: ${robot.dof_sign_by_name}

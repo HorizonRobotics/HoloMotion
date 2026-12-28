@@ -1,0 +1,4 @@
+# @package robot.motion.reference_mirror
+# Native MJLab root+DOF training loader only; validation is never mirrored.
+enabled: true
+probability: 0.5

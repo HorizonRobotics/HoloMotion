@@ -13,6 +13,7 @@ Usage (repository root)::
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -26,7 +27,7 @@ sys.path.insert(0, str(REPO / "python"))
 from holodeploy.controllers.base import create_controller  # noqa: E402
 from holodeploy.core.types import CommandFrame, RobotState  # noqa: E402
 from holodeploy.robots.spec import load_robot  # noqa: E402
-from holodeploy.teleop.sonic_manager import vr_from_arrays  # noqa: E402
+from holodeploy.teleop.vr import vr_from_arrays  # noqa: E402
 
 OUT = HERE / "data"
 
@@ -78,6 +79,7 @@ def scenarios(g1):
 
 
 def main():
+    argparse.ArgumentParser(description=__doc__).parse_args()
     g1 = load_robot("robots/unitree_g1_backpack.yaml")
     OUT.mkdir(parents=True, exist_ok=True)
     for name, cfg, in_dim, out_dim, meta in scenarios(g1):

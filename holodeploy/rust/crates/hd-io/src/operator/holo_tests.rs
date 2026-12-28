@@ -20,7 +20,7 @@ fn golden_msg() -> SkeletonMsg {
     }
 }
 
-/// Golden packet written by robot-locomanip `holomotion_wire.pack_numpy_message` (and
+/// Golden packet written by the reference implementation of `holomotion_wire.pack_numpy_message` (and
 /// identical to scripts/holomotion_zmq_publish.py `pack_numpy_message`) for the same
 /// payload (field order as in the table of `holo.rs`).
 #[test]
@@ -707,4 +707,24 @@ fn sticks_drive_the_stand_walk_velocity() {
     set(&mut pad, "right", "primary_click", 1.0);
     r.pad = Some(pad);
     assert_eq!(vel(&r.plain(0.34, true, 1)), [0.0; 3]);
+}
+
+#[test]
+fn xr_lateral_profile() {
+    let cfg: serde_yaml::Value = serde_yaml::from_str(include_str!("../../../../../configs/profiles/real_g1_holomotion_v21_operator.yaml")).unwrap();
+    let mut rig = Rig::new();
+    let mut op = OperatorConfig { mode: "holomotion".into(), ..OperatorConfig::default() };
+    op.mapper = cfg["sources"]["operator"]["mapper"].clone();
+    op.holomotion.blend_in_s = 0.0;
+    rig.s = OperatorState::new("operator", op).unwrap();
+    rig.s.notify_fsm("HOLD");
+    let mut r = Rig::primed_with(rig);
+    r.s.notify_fsm("STAND");
+    for (i, x) in [-1.0, 0.0, 1.0].into_iter().enumerate() {
+        let mut pad = snapshot(1, 1).frame.controllers.clone();
+        pad.left.as_mut().unwrap().input.values.insert("primary_x".into(), x);
+        r.pad = Some(pad);
+        let v = r.plain(0.30 + 0.02 * i as f64, true, 1).frame.unwrap().velocity.unwrap();
+        assert_eq!(v, [0.0, (-x * 0.6) as f32 as f64, 0.0]);
+    }
 }

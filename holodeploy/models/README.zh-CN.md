@@ -5,7 +5,11 @@
 模型权重和生成的推理缓存是本地产物，不属于 Git 内容。
 以下命令在 `holodeploy` 目录中通过工作区 Makefile 运行。
 
-## 当前 v2 模型
+## v2.1 · Prior6 + Flow5
+
+请先查看[模型下载与文件说明](../../docs/v2.1/models.md)。默认路径为 `models/holomotion_v21/flow5.onnx`。其他导出文件请按[模型配置说明](../docs/controller/holomotion_v21_deploy.md#model)设置路径和哈希。
+
+## v2.0 · PPO
 
 - 控制器：`configs/controllers/holomotion_v2.yaml`，`kind: holomotion_link`。
 - 默认模型：`models/model_10500.onnx`。

@@ -10,7 +10,7 @@ runs the motion ONNX (onnxruntime CPU) with the KV-cache loop of the tag's
 
 Needs torch + warp (Warp runs on the CPU here) + onnxruntime, e.g.
 
-    ~/ws/loco-manip/robot-locomanip/.venv-simple-main/bin/python scripts/holomotion_golden.py \
+    python scripts/holomotion_golden.py \
         --holomotion ~/ws/holomotion --model models/holomotion_v141/model_16200.onnx
 
 Scenarios (20 steps each):

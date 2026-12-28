@@ -1,0 +1,47 @@
+schema_version: 1
+student:
+  history_steps: 10
+  horizon: 5
+  command_frames: 5
+  policy_hz: 50
+  num_actions: 29
+  num_links: 14
+  proprio_dim: 93
+  state_dim: 199
+  goal_dim: 142
+  modes:
+  - VR-3
+  - VR-5
+  - WholeBody-14
+  solver_steps: 5
+  model:
+    $include: ../../../models/policies/sparse_moe_flow_prior6.yaml
+  learning_rate: 2.0e-05
+  validation_prior_diagnostics: true
+  target_profile_probabilities:
+  - 0.2
+  - 0.6
+  - 0.2
+collection:
+  backend: mjlab_mujoco_warp
+  reward_termination_actuation: saved_native_task
+  sparse_condition_schema: actual_pelvis_temporal_goals_v1
+  localization_noise_m: 0.01
+  unloaded_robot: true
+dagger:
+  method: student_prefix_then_consecutive_teacher_takeover
+  teacher_future_steps: 20
+  learner_prefix_schedule: []
+  rounds: 1
+  new_teacher_frames_per_round: 1000000
+  execution: posterior
+  student_conditioning: prior
+teacher:
+  iteration: 6500
+  saved_config: /path/to/teacher/config.yaml
+  actor_directory: /path/to/teacher/actor
+  expected_actor_bytes: null
+  expected_saved_config_sha256: null
+  expected_actor_sha256: null
+dataset:
+  $include: ../dataset.yaml

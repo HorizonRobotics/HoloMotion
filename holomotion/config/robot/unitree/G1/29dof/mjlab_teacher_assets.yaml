@@ -1,0 +1,8 @@
+# @package _global_
+
+# G1 mesh and collision representation used by the MJLab teacher recipe.
+mjlab:
+  mesh_dir: assets/robots/unitree/G1/meshes
+  unitree_collision_excludes: true
+  simple_collision:
+    enabled: true

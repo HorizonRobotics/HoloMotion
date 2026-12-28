@@ -1,0 +1,7 @@
+# @package _global_
+
+# PPO Teacher preset built on the shared MJLab 14-point task contract.
+defaults:
+- /training/motion_tracking/mjlab_task_base
+- override /env/domain_randomization: mjlab_wrist_load
+- _self_

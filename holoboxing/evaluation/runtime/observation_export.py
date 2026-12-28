@@ -550,7 +550,7 @@ def export_observations(assets, lower_directory, output, *, cuda_check=False):
             )
             reports.append(report)
             print(json.dumps(report), flush=True)
-        from holomotion.src.motion_tracking.link_actor_packing import (
+        from holomotion.src.core.representation.link_observation.actor_packing import (
             link_actor_layout,
         )
 
@@ -584,9 +584,9 @@ def export_observations(assets, lower_directory, output, *, cuda_check=False):
         sources.extend(
             [
                 APP_ROOT
-                / "holomotion/src/motion_tracking/link_observation.py",
+                / "holomotion/src/core/representation/link_observation/link_observation.py",
                 APP_ROOT
-                / "holomotion/src/motion_tracking/link_actor_packing.py",
+                / "holomotion/src/core/representation/link_observation/actor_packing.py",
             ]
         )
         record = dict(

@@ -1,0 +1,11 @@
+wm_hidden_dims:
+- 512
+- 512
+- 512
+contact_hidden_dims:
+- 128
+- 128
+contact_prediction_enabled: false
+wm_reference_semantics: true
+wm_prediction_mode: official_gencoord
+wm_collection_dynamics_adaptation: true

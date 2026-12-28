@@ -1,0 +1,5 @@
+# @package _global_
+
+# MJLab asset lookup; no training resource or solver settings.
+mjlab:
+  mesh_dir: null

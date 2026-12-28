@@ -16,30 +16,48 @@
 # implied. See the License for the specific language governing
 # permissions and limitations under the License.
 
-source train.env
-export CUDA_VISIBLE_DEVICES="0"
+set -e
 
-HEADLESS=true
-CONFIG_NAME="eval_isaaclab"
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd -- "$script_dir/../../.." && pwd)"
+cd "$repo_root"
+source "$repo_root/train.env"
 
-CKPT_PATH="${CKPT_PATH:?Set CKPT_PATH to a trained motion-tracking checkpoint}"
+export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
+HEADLESS="${HEADLESS:-true}"
+CKPT_PATH="${1:-${CKPT_PATH:-}}"
+if [[ -z "$CKPT_PATH" ]]; then
+    echo "Usage: $0 CHECKPOINT [CONFIG] [HDF5_DATASET] [NUM_ENVS]" >&2
+    echo "Alternatively set CKPT_PATH, CONFIG_NAME, EVAL_H5_DATASET_PATH and NUM_ENVS." >&2
+    exit 2
+fi
 
-eval_h5_dataset_path="${EVAL_H5_DATASET_PATH:-['data/h5v2_datasets/lafan1']}"
+CONFIG_NAME="${2:-${CONFIG_NAME:-isaaclab}}"
+case "$CONFIG_NAME" in
+    isaaclab|eval_isaaclab)
+        CONFIG_NAME="evaluation/standalone/isaaclab" ;;
+    velocity_tracking|eval_velocity_tracking)
+        CONFIG_NAME="evaluation/standalone/velocity_tracking" ;;
+    evaluation/*)
+        ;;
+    *)
+        CONFIG_NAME="evaluation/$CONFIG_NAME" ;;
+esac
 
-num_envs="${NUM_ENVS:-4}"
+eval_h5_dataset_path="${3:-${EVAL_H5_DATASET_PATH:-['data/h5v2_datasets/lafan1']}}"
+num_envs="${4:-${NUM_ENVS:-4}}"
 
-
-${Train_CONDA_PREFIX}/bin/accelerate launch \
-    holomotion/src/evaluation/eval_motion_tracking_single.py \
-    --config-name=evaluation/${CONFIG_NAME} \
-    headless=${HEADLESS} \
-    num_envs=${num_envs} \
+exec "${Train_CONDA_PREFIX:?train.env must set Train_CONDA_PREFIX}/bin/accelerate" launch \
+    "$repo_root/holomotion/src/evaluation/eval_motion_tracking_checkpoint.py" \
+    --config-name="$CONFIG_NAME" \
+    headless="$HEADLESS" \
+    num_envs="$num_envs" \
     export_policy=true \
     dump_npzs=true \
     calc_per_clip_metrics=true \
     generate_report=true \
-    motion_h5_path=${eval_h5_dataset_path} \
+    motion_h5_path="$eval_h5_dataset_path" \
     +use_kv_cache=true \
     export_only=false \
-    checkpoint=$CKPT_PATH \
+    checkpoint="$CKPT_PATH" \
     project_name="HoloMotionMoTrack"

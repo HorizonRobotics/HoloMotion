@@ -5,8 +5,7 @@ The interactive viewer (``holodeploy run`` with ``HOLODEPLOY_VIEWER=true``) need
 an X11/Wayland display; on a headless GPU box we instead render every control tick
 offscreen (EGL) and encode it with ffmpeg (bundled via imageio-ffmpeg).
 
-Unlike ``scripts/render_sim_video.py`` (which drives the Python reference runtime
-and therefore only the Python controllers), this drives the Rust deployment
+This drives the Rust deployment
 runtime (``holodeploy_rs`` + the Python ``MujocoSim`` HAL), so it works for
 Rust-only controllers such as ``holomotion_link`` / ``holomotion_v2``.
 

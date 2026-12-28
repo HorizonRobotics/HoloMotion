@@ -87,11 +87,11 @@ rust/target/release/holodeploy-rs preflight configs/profiles/sim_holomotion_v2.y
 
 启动必须保留交互 START、`--confirm-real`、固定模型哈希、授权释放控制权前的静态 preflight、其后的完整 DDS preflight、参考就绪检查，以及先 guard 后 policy 的顺序。按 [Orin 本体运行时](controller/holomotion_orchestration.zh-CN.md)操作，不要将单独的二进制示例拼接成真机启动流程。
 
-不得放宽心跳/命令超时、HAL watchdog、急停或激活门控。常规 v2 HOLD 先执行配置中的有界 STAND 准备；故障、急停、damping 保留即时保护路径。见[架构](../claw/architecture/details.md)和 [v2 部署](controller/holomotion_v2_deploy.md)。
+不得放宽心跳/命令超时、HAL watchdog、急停或激活门控。常规 v2 HOLD 先执行配置中的有界 STAND 准备；故障、急停、damping 保留即时保护路径。见 [v2 部署](controller/holomotion_v2_deploy.md)。
 
 ## 状态、录制与验证
 
-运行时 episode 使用 `meta.json`、`ticks_*.npz`、`events.jsonl`（`holodeploy.episode/2`）。实现位于 `hd-io/src/recorder.rs` 与 `python/holodeploy/collection/recorder.py`。HTTP 状态和源/控制器遥测是诊断接口，不能替代现场观察。Orin 上的 `make record` 录制本体状态。
+运行时 episode 使用 `meta.json`、`ticks_*.npz`、`events.jsonl`（`holodeploy.episode/2`）。实现位于 `hd-io/src/recorder.rs` 与 `python/holodeploy/collection/recorder.py`。HTTP 状态和源/控制器遥测是诊断接口，不能替代现场观察。
 
 代码变更应选择对应层的测试。`make rust-test` 运行 workspace 测试与 clippy（clippy 排除 `hd-py`）；`make test` 运行 Python 测试。部分测试要求模型、已构建扩展或平台依赖。验证 Markdown 变更无需构建或启动机器人软件。
 

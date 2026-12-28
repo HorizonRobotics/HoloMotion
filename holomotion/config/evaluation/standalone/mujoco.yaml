@@ -1,0 +1,45 @@
+# @package _global_
+
+defaults:
+- /evaluation/mujoco/common@_here_
+- _self_
+dump_onnx_io_npy: false
+ray_parallel_metrics_postprocess: true
+ray_metrics_postprocess_num_cpus: 24
+metrics_threadpool_max_workers: 24
+max_policy_steps: 0
+policy_action_delay_step: 0
+action_delay_type: episode
+unitree_viewer_dt: 0.0167
+unitree_domain_id: 0
+unitree_interface: lo
+unitree_use_joystick: false
+unitree_joystick_type: xbox
+unitree_print_scene_information: false
+debug_anchor_obs: false
+debug_anchor_obs_interval: 50
+use_isaac_root_alignment: true
+isaac_action_playback: false
+robot_xml_path: ???
+link_eval:
+  mask_mode: all14
+  active_link_names: null
+evaluation_data:
+  backend: npz
+  expected_clips: null
+  require_manifest_fingerprint: false
+  manifest_path: null
+  selection_path: null
+  clip_names: null
+  fk_robot_file_path: null
+  expected_dof_names: null
+  reference_horizon: 5
+evaluation_run:
+  output_dir: null
+  model_label: null
+  phase: default
+  groups: null
+  workers: 1
+  gpus: 1
+  seed: 20260912
+  rollout_tf32: true

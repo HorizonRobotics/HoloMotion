@@ -17,7 +17,7 @@ from holomotion.scripts.training.holomotion_1_5_recipe import (
 from holomotion.src.algo.supermimic.baseline_config import BASELINE_RECIPE_ARGS
 from holomotion.src.algo.supermimic.config import SuperMimicConfig
 from holomotion.src.env.reference_tracking.release_objective import WHOLE_BODY_TRACKING
-from holomotion.src.training.h5_manifest import resolve_dataset_group_masses
+from holomotion.src.data.reference.h5_manifest import resolve_dataset_group_masses
 
 ACTIVE_HOURS = {"generalist": 16, "specialist": 2, "router": 1, "gate": 2}
 STEP_CAPS = {"generalist": 250_000, "specialist": 250_000, "router": 1_000_000, "gate": 1_000_000}

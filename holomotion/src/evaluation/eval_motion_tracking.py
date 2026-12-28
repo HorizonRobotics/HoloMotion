@@ -15,7 +15,6 @@
 # permissions and limitations under the License.
 
 
-import os
 import argparse
 import subprocess
 from pathlib import Path
@@ -56,7 +55,7 @@ def find_checkpoints_to_evaluate(
             / f"isaaclab_eval_output_{checkpoint_stem}_{dataset_suffix}"
         )
 
-        cfg_name = f"evaluation/{config_name}"
+        cfg_name = config_name
         return [(str(checkpoint_file), cfg_name)]
 
     if not root_dir.is_dir():
@@ -103,7 +102,7 @@ def find_checkpoints_to_evaluate(
                 continue
 
             # Construct Hydra config name from the folder name
-            cfg_name = f"evaluation/{config_name}"
+            cfg_name = config_name
             checkpoints_to_evaluate.append((str(checkpoint_file), cfg_name))
 
     checkpoints_to_evaluate.sort(key=lambda x: x[0])
@@ -121,9 +120,11 @@ def main(
     Entry point for batch evaluation.
 
     Args:
-        checkpoint_root_dir: Root directory containing subdirectories for models.
-        target_checkpoints: Optional list of checkpoint stems to evaluate
-        single_eval_script: Path to the shell script to run a single evaluation.
+        checkpoint_dir: Checkpoint file or directory containing model folders.
+        target_checkpoints: Optional checkpoint stems to evaluate.
+        eval_h5_dataset_path: HDF5 evaluation dataset.
+        config_name: Selector resolved by the common shell entry.
+        num_envs: Simulation environment count.
     """
     root_path = Path(checkpoint_dir)
 
@@ -153,15 +154,13 @@ def main(
 
         command = [
             "bash",
-            "holomotion/scripts/evaluation/eval_motion_tracking_single.sh",
+            str(Path(__file__).resolve().parents[2] / "scripts/evaluation/eval_motion_tracking.sh"),
             ckpt_path,
             cfg_name,
             eval_h5_dataset_path,
             num_envs,
         ]
-        subprocess.run(
-            command,
-        )
+        subprocess.run(command, check=True)
 
 
 def parse_args() -> argparse.Namespace:

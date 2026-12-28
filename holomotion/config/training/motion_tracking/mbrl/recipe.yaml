@@ -1,0 +1,10 @@
+environment:
+  config_name: training/motion_tracking/mbrl/task
+  overrides: []
+dataset:
+  $include: ../dataset.yaml
+student:
+  model:
+    architecture: sparse_moe_flow
+collection:
+  unloaded_robot: false

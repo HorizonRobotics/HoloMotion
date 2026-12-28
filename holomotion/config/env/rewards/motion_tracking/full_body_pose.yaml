@@ -1,0 +1,46 @@
+# @package _global_
+
+defaults:
+- /env/rewards/motion_tracking/base
+- _self_
+rewards:
+  is_alive:
+    weight: 1.0
+  root_pos_xy_tracking_exp:
+    weight: 1.0
+    params:
+      std: 0.5
+      ref_prefix: ${rewards._config.reward_prefix}
+  root_pos_rel_z_tracking_exp:
+    weight: 0.5
+    params:
+      std: 0.3
+      ref_prefix: ${rewards._config.reward_prefix}
+env:
+  config:
+    tracking_extensions:
+      rewards:
+        anchor_height_tracking_exp:
+          weight: 0.5
+          params:
+            std: 0.3
+            anchor_body_name: pelvis
+        global_body_rotation_tracking_exp:
+          weight: 1.0
+          params:
+            std: 0.4
+            body_names:
+            - pelvis
+            - left_hip_roll_link
+            - left_knee_link
+            - left_ankle_roll_link
+            - right_hip_roll_link
+            - right_knee_link
+            - right_ankle_roll_link
+            - torso_link
+            - left_shoulder_roll_link
+            - left_elbow_link
+            - left_wrist_yaw_link
+            - right_shoulder_roll_link
+            - right_elbow_link
+            - right_wrist_yaw_link

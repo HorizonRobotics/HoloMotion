@@ -1,8 +1,8 @@
 //! HoloMotion v2.0 link-policy motion tracking (`kind: holomotion_link`).
 //!
 //! Port of the v2.0 deployed motion path: the masked-link actor observation
-//! (`holomotion/src/motion_tracking/link_observation.py`,
-//! `link_actor_packing.py`) and the KV-cache invocation shared with v1.4.1.
+//! (`holomotion/src/core/representation/link_observation/link_observation.py`,
+//! `actor_packing.py`) and the KV-cache invocation shared with v1.4.1.
 //!
 //! Per 50 Hz tick:
 //!

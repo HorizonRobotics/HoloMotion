@@ -29,9 +29,9 @@ def _startup_progress(output, launched, stage, **details):
 
 
 def run(args, *, launched=None, distributed=None):
-    from .config import validate_critic_k2_fma_backend
+    from holomotion.src.algo.supermimic.config import validate_critic_k2_fma_backend
     validate_critic_k2_fma_backend(args, os.environ)
-    from holomotion.src.algo.supermimic.training_clock import TrainingClock
+    from holomotion.src.algo.supermimic.runtime.training_clock import TrainingClock
 
     clock = TrainingClock(launched=launched)
     with ExitStack() as lifecycle, clock.compiler_callbacks(
@@ -57,13 +57,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
     import torch
     import warp as wp
 
-    from holomotion.src.algo.supermimic.reproducibility import (
-        capture_repeatability_state,
-        configure,
-        isolated_rng,
-        iteration_due,
-        keep_training,
-    )
+    from holomotion.src.algo.supermimic.runtime.reproducibility import capture_repeatability_state, configure, isolated_rng, iteration_due, keep_training
 
     environment_domains = None
     if args.benchmark_plants is not None:
@@ -72,33 +66,20 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
     runtime_seed = args.seed if distributed is None else distributed.seed(args.seed)
     reproducibility = configure(args if distributed is None else replace(args, seed=runtime_seed))
 
-    from holomotion.src.algo.supermimic.backends import evaluator_class
-    from holomotion.src.algo.supermimic.buffer import ReplayBuffer
-    from holomotion.src.algo.supermimic.cache_pressure import (
-        PhysicsCachePressure,
-    )
-    from holomotion.src.algo.supermimic.checkpoint import (
-        capture_learning_state,
-        load_model_weights,
-        restore_learning_state,
-        validate_checkpoint,
-    )
-    from holomotion.src.algo.supermimic.diagnostics import dynamics_diagnostics
-    from holomotion.src.algo.supermimic.schedule import (
-        ScheduleConfig,
-        UpdateSchedule,
-    )
+    from holomotion.src.algo.supermimic.runtime.backends import evaluator_class
+    from holomotion.src.algo.supermimic.runtime.buffer import ReplayBuffer
+    from holomotion.src.algo.supermimic.runtime.cache_pressure import PhysicsCachePressure
+    from holomotion.src.algo.supermimic.runtime.checkpoint import capture_learning_state, load_model_weights, restore_learning_state, validate_checkpoint
+    from holomotion.src.algo.supermimic.runtime.diagnostics import dynamics_diagnostics
+    from holomotion.src.algo.supermimic.runtime.schedule import ScheduleConfig, UpdateSchedule
 
     pressure = PhysicsCachePressure(
         torch, args.device, args.release_phase_cache
     )
     evaluator_type = evaluator_class(args)
-    from holomotion.src.algo.supermimic import networks
-    from holomotion.src.algo.supermimic.learner import ReferenceLearner
-    from holomotion.src.algo.supermimic.monitoring import (
-        EpisodeMonitor,
-        TrainingRewardArea,
-    )
+    from holomotion.src.algo.supermimic.models import networks
+    from holomotion.src.algo.supermimic.learner.learner import ReferenceLearner
+    from holomotion.src.algo.supermimic.runtime.monitoring import EpisodeMonitor, TrainingRewardArea
     from holomotion.src.env.reference_tracking.mdp import (
         normalize_xi,
         unflatten_state,
@@ -106,7 +87,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
 
     repository = Path(__file__).resolve().parents[4]
     source_paths = [
-        repository / "holomotion/src/env/unitree_actuator_parameters.py",
+        repository / "holomotion/src/core/robot/unitree_actuator_parameters.py",
         repository / "holomotion/scripts/training/holomotion_1_5_runner.py",
         Path(__file__),
         *sorted((repository / "holomotion/src/algo/supermimic").rglob("*")),
@@ -121,16 +102,22 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
         repository
         / "holomotion/scripts/training/prepare_supermimic_lafan1.py",
         repository / "holomotion/src/utils/artifacts.py",
-        repository / "holomotion/src/modules/network_modules.py",
-        repository / "holomotion/src/training/h5_dataloader.py",
+        repository / "holomotion/src/models/layers/attention.py",
+        repository / "holomotion/src/models/layers/moe_layers.py",
+        repository / "holomotion/src/models/layers/ops/routing.py",
+        repository / "holomotion/src/models/policies/ppo/moe.py",
+        repository / "holomotion/src/data/reference/cache.py",
+        repository / "holomotion/src/data/reference/dataset.py",
+        repository / "holomotion/src/data/reference/types.py",
+        repository / "holomotion/src/data/reference/window_sampling.py",
         *(
-            [repository / "holomotion/src/training/h5_manifest.py",
-             repository / "holomotion/src/training/background_io.py"]
+            [repository / "holomotion/src/data/reference/h5_manifest.py",
+             repository / "holomotion/src/utils/background_io.py"]
             if getattr(args, "reference_storage", "eager") == "async" else []
         ),
-        repository / "holomotion/src/training/reference_fk.py",
+        repository / "holomotion/src/core/kinematics/reference_fk.py",
         *(
-            [repository / "holomotion/src/training/spare_resources.py"]
+            [repository / "holomotion/src/utils/spare_resources.py"]
             if getattr(args, "reference_startup_overlap", None) is not None
             else []
         ),
@@ -138,7 +125,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
     if args.actor_input == "original_moe":
         source_paths += [
             repository
-            / "holomotion/src/motion_tracking/reference_observation.py",
+            / "holomotion/src/core/kinematics/reference_motion.py",
             repository / "holoretarget/schema.py",
         ]
     source_paths = [
@@ -161,7 +148,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
     networks.AMP_DTYPE = torch.bfloat16 if args.amp == "bf16" else None
     launched = time.monotonic() if launched is None else launched
     print("building reference model", flush=True)
-    from holomotion.src.algo.supermimic.backends import backend_class
+    from holomotion.src.algo.supermimic.runtime.backends import backend_class
     from holomotion.src.env.reference_tracking.task import (
         load_task,
         standard_evaluation_mdp,
@@ -174,7 +161,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
     startup = None
     serial_startup = None
     resource_gate = None
-    from holomotion.src.algo.supermimic.progress_report import ProgressReport
+    from holomotion.src.algo.supermimic.runtime.progress_report import ProgressReport
 
     progress_report = ProgressReport(
         args.output, os.environ.get("HOLOMOTION_ASYNC_PROGRESS") == "1"
@@ -207,14 +194,12 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
             raise ValueError(
                 "Async supply currently requires the C8 JAX learner"
             )
-        from holomotion.src.algo.supermimic.async_reference import (
-            AsyncCompactReferences,
-        )
+        from holomotion.src.algo.supermimic.reference.async_reference import AsyncCompactReferences
         from holomotion.src.env.reference_tracking.robot import G1_JOINT_NAMES
-        from holomotion.src.training.h5_dataloader import Hdf5RootDofDataset
+        from holomotion.src.data.reference.dataset import Hdf5RootDofDataset
 
         if args.resume is not None:
-            from .async_checkpoint import validate_learning_closure
+            from holomotion.src.algo.supermimic.reference.async_checkpoint import validate_learning_closure
 
             resumed = torch.load(args.resume, map_location="cpu", weights_only=False, mmap=True)
             resume_reference = validate_learning_closure(resumed)
@@ -226,13 +211,9 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
                 child_execution="None; no serialization or adoption added",
             )
         if getattr(args, "reference_startup_overlap", None) == "on":
-            from holomotion.src.algo.supermimic.reference_capacity import (
-                available_reference_memory,
-            )
-            from holomotion.src.algo.supermimic.startup_reference import (
-                ReferenceStartup,
-            )
-            from holomotion.src.training.spare_resources import (
+            from holomotion.src.algo.supermimic.reference.reference_capacity import available_reference_memory
+            from holomotion.src.algo.supermimic.reference.startup_reference import ReferenceStartup
+            from holomotion.src.utils.spare_resources import (
                 SpareResourceGate,
             )
 
@@ -288,7 +269,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
                 supply.motion.bind_official_fk(model)
             lifecycle.callback(close_reference)
             if resume_reference is not None:
-                from .async_checkpoint import release_reference_payload
+                from holomotion.src.algo.supermimic.reference.async_checkpoint import release_reference_payload
 
                 release_reference_payload(resume_reference)
             if startup is not None:
@@ -325,9 +306,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
     )
     motion.actor_clip_clamp = args.reference_actor_clip_clamp
     if serial_startup is not None:
-        from holomotion.src.algo.supermimic.startup_reference import (
-            precompile_physics,
-        )
+        from holomotion.src.algo.supermimic.reference.startup_reference import precompile_physics
 
         serial_startup["physics_precompile"] = precompile_physics(
             model, args.device, args.num_envs,
@@ -556,10 +535,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
         )
         specification["training_recipe_class"] = "physics_sample_guard_v1"
     if getattr(args, "return_sampler", "legacy") == "official":
-        from holomotion.src.algo.supermimic.official_return_sampler import (
-            OfficialReturnSampler,
-            ReturnSamplerConfig,
-        )
+        from holomotion.src.algo.supermimic.reference.official_return_sampler import OfficialReturnSampler, ReturnSamplerConfig
 
         env.reset_sampler = (
             supply.sampler if supply is not None else OfficialReturnSampler(
@@ -643,7 +619,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
         )
     _startup_progress(args.output, launched, "creating_learner")
     if os.environ.get("HOLOMOTION_XMIMIC_JAX") == "1":
-        from holomotion.src.algo.supermimic.jax_learner import JaxNativeLearner
+        from holomotion.src.algo.supermimic.jax.jax_learner import JaxNativeLearner
 
         learner = JaxNativeLearner(args, motion, mdp, buffer)
         learner.clock = clock
@@ -659,7 +635,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
         distributed.broadcast_models(learner)
         specification['data_parallel'] = distributed.metadata(args)
     if getattr(args, "physics_sanity_v1", False):
-        from .sample_protection import enable_norm_protection
+        from holomotion.src.algo.supermimic.runtime.sample_protection import enable_norm_protection
 
         enable_norm_protection(learner)
     schedule = UpdateSchedule(
@@ -742,21 +718,16 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
     stage3 = getattr(args, "stage3_bank", None) is not None
     stage2_active_ramp = args.stage2_entmax_active_ramp or stage3
     if stage2_active_ramp:
-        from .stage2_entmax import (
-            ACTIVE_DENSE_FRACTION,
-            ACTIVE_HARD_TOP2_FRACTION,
-            active_training_ramp,
-            set_routing_progress,
-        )
+        from holomotion.src.algo.supermimic.models.stage2_entmax import ACTIVE_DENSE_FRACTION, ACTIVE_HARD_TOP2_FRACTION, active_training_ramp, set_routing_progress
 
         if stage3:
-            from .stage3 import DENSE_FRACTION, HARD_FRACTION, active_ramp
+            from holomotion.src.algo.supermimic.models.stage3 import DENSE_FRACTION, HARD_FRACTION, active_ramp
             active_training_ramp = active_ramp
             ACTIVE_DENSE_FRACTION = DENSE_FRACTION
             ACTIVE_HARD_TOP2_FRACTION = HARD_FRACTION
             if args.stage3_residual_gate != "off":
                 from functools import partial
-                from .stage3 import residual_gate_ramp
+                from holomotion.src.algo.supermimic.models.stage3 import residual_gate_ramp
 
                 active_training_ramp = partial(residual_gate_ramp, mode=args.stage3_residual_gate)
                 if args.stage3_residual_gate == "warmstart":
@@ -971,7 +942,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
         temporary.replace(path)
         checkpoint_sha256 = fingerprint(path)
         if supply is not None or getattr(args, "checkpoint_evaluation_hook", None):
-            from .policy_export import export_policy
+            from holomotion.src.algo.supermimic.runtime.policy_export import export_policy
 
             export_policy(path, bundle, args, checkpoint_sha256)
         atomic_json(
@@ -1020,7 +991,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
         )
         resume_reference = None
         if getattr(args, "physics_sanity_v1", False):
-            from .sample_protection import audit_norms
+            from holomotion.src.algo.supermimic.runtime.sample_protection import audit_norms
 
             specification["protected_learning_state"] = dict(
                 repair_class="physics_sample_guard_v1",
@@ -1046,9 +1017,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
     policy_progress = None
     active_snapshots = args.policy_snapshot_active_minutes > 0
     if active_snapshots or args.policy_snapshot_minutes > 0:
-        from holomotion.src.algo.supermimic.policy_progress import (
-            PolicyProgressSnapshots,
-        )
+        from holomotion.src.algo.supermimic.runtime.policy_progress import PolicyProgressSnapshots
 
         policy_progress = PolicyProgressSnapshots(
             args.output,
@@ -1174,7 +1143,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
                 and update_actor_norm
                 and args.normalization_timing == "before_action"
             ):
-                from .sample_protection import snapshot_norm
+                from holomotion.src.algo.supermimic.runtime.sample_protection import snapshot_norm
 
                 actor_norm_before = (
                     snapshot_norm(learner.pi.obs_norm),
@@ -1204,7 +1173,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
                 unflatten_state(transition["s1"]),
             )
             if protected:
-                from .sample_protection import update_valid_norms, restore_norm
+                from holomotion.src.algo.supermimic.runtime.sample_protection import update_valid_norms, restore_norm
 
                 valid = admitted
                 norm_updates = [
@@ -1303,7 +1272,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
             )
         )
         if getattr(args, "optimization_schedule", "baseline") == "blink_lr":
-            from .learning_rate_schedule import blink_learning_rate
+            from holomotion.src.algo.supermimic.learner.learning_rate_schedule import blink_learning_rate
 
             if active_budget:
                 rate = blink_learning_rate(active_training_progress, 1.0, args.lr)
@@ -1511,7 +1480,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
         if checkpoint_due or evaluation_due:
             checkpoint_path = save(f"step_{schedule.vector_steps:07d}")
         if checkpoint_due and getattr(args, "checkpoint_evaluation_hook", None):
-            from holomotion.src.algo.supermimic.checkpoint_evaluation import run_checkpoint_evaluation
+            from holomotion.src.algo.supermimic.runtime.checkpoint_evaluation import run_checkpoint_evaluation
             with clock.phase("evaluation"), isolated_rng(args.device):
                 torch.cuda.synchronize(args.device)
                 hook_started = time.monotonic()
@@ -1592,9 +1561,7 @@ def _run(args, *, launched, clock, lifecycle, distributed=None):
                 if r["vector_steps"] == schedule.vector_steps
             ]
             if getattr(args, "policy_eval_ema_paired", False):
-                from holomotion.src.algo.supermimic.policy_ema import (
-                    paired_evaluation_summary,
-                )
+                from holomotion.src.algo.supermimic.learner.policy_ema import paired_evaluation_summary
 
                 paired_result = paired_evaluation_summary(
                     final_rows, tuple(evaluation_models),
@@ -1692,11 +1659,11 @@ def execute(args, *, distributed=None):
         raise ValueError("Stage 1 data parallelism must be launched through the distributed entry")
     operation = run if distributed is None else partial(run, distributed=distributed)
     if args.physics_backend == "isaac_physx":
-        from holomotion.src.algo.supermimic.runtime import execute_isaac
+        from holomotion.src.algo.supermimic.runtime.runtime import execute_isaac
 
         return execute_isaac(args)
     if getattr(args, "benchmark_plants", None) is not None:
-        from holomotion.scripts.training.supermimic_warp_cache import (
+        from holomotion.src.utils.warp_cache import (
             benchmark_cache_defaults, training_cache,
         )
         with training_cache(defaults=benchmark_cache_defaults(args.device)):
@@ -1705,7 +1672,7 @@ def execute(args, *, distributed=None):
 
 
 def execute_local(args, *, completion=None, operation=run):
-    from .config import validate_critic_k2_fma_backend
+    from holomotion.src.algo.supermimic.config import validate_critic_k2_fma_backend
     validate_critic_k2_fma_backend(args, os.environ)
     launched = time.monotonic()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -1738,7 +1705,7 @@ def execute_local(args, *, completion=None, operation=run):
         )
 
     try:
-        from holomotion.src.algo.supermimic.runtime import physics_runtime
+        from holomotion.src.algo.supermimic.runtime.runtime import physics_runtime
 
         _startup_progress(args.output, launched, "initializing_runtime")
         with physics_runtime(args):

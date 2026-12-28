@@ -16,6 +16,10 @@ because its Newton dependency requires a different Warp version.
 Docker isolates evaluation dependencies; reference training still runs in the
 host Python environment and enforces its physics dependency versions.
 
+For v2.1 Flow or native PPO, select the pinned MJLab environment from
+[environment setup](../../../docs/environment_setup.md#32-native-mjlab-training-v21-flow-or-native-ppo).
+Do not substitute an IsaacLab-only environment when the native SDK is required.
+
 For HoloMotion tracker training and other workflows owned by `train.env`,
 use the procedure below. Verify `sys.executable` before running either workflow.
 
@@ -26,14 +30,14 @@ use the procedure below. Verify `sys.executable` before running either workflow.
 3. Use binaries under `"$Train_CONDA_PREFIX/bin/"`.
 
 ```bash
-cd <holomotion-root>
+cd /path/to/holomotion
 source train.env
-"$Train_CONDA_PREFIX/bin/python" path/to/script.py [args...]
+"$Train_CONDA_PREFIX/bin/python" -m holomotion.src.training.train_pipeline --help
 ```
 
 ```bash
 "$Train_CONDA_PREFIX/bin/python" -m pip list
-"$Train_CONDA_PREFIX/bin/python" -m pip show <package>
+"$Train_CONDA_PREFIX/bin/python" -m pip show torch
 ```
 
 ```bash

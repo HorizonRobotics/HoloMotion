@@ -119,12 +119,9 @@ impl RemoteSource {
             ),
             None => ComboEdges::new(DEFAULT_BINDINGS),
         };
-        Ok(Self::new(
-            name,
-            edges,
-            cfg_bool(cfg, "locomotion", true),
-            LocomotionMapper::from_value(cfg.get("mapper"), LocomotionMapper::default()),
-        ))
+        let mapper = LocomotionMapper::from_value(cfg.get("mapper"), LocomotionMapper::default());
+        anyhow::ensure!(mapper.max_lateral_speed.is_finite() && mapper.max_lateral_speed >= 0.0, "invalid max_lateral_speed");
+        Ok(Self::new(name, edges, cfg_bool(cfg, "locomotion", true), mapper))
     }
 }
 
@@ -180,6 +177,21 @@ mod tests {
         assert_eq!(e.update(&b(&["L2", "R2"])), vec!["estop"]);
         let mut e = ComboEdges::new([("L1", "damp"), ("L1+R1", "estop")]);
         assert_eq!(e.update(&b(&["L1", "R1"])), vec!["estop"]); // combo consumes L1
+    }
+
+    #[test]
+    fn lateral_profile() {
+        let cfg: Value = serde_yaml::from_str(include_str!("../../../../configs/profiles/real_g1_holomotion_v21_operator.yaml")).unwrap();
+        let mut s = RemoteSource::from_value("remote", &cfg["sources"]["remote"]).unwrap();
+        let mut st = RobotState::at_pose(&[0.0; 29]);
+        for (i, x) in [-1.0, 0.0, 1.0].into_iter().enumerate() {
+            st.remote.lx = x;
+            let v = s.poll(Some(&st), i as i64).frame.unwrap().velocity.unwrap();
+            assert_eq!(v, [0.0, (-x * 0.6) as f32 as f64, 0.0]);
+        }
+        assert_eq!(LocomotionMapper::default().velocity(1.0, 1.0, 1.0), [1.5, -0.5, -1.2_f32 as f64]);
+        let invalid: Value = serde_yaml::from_str("mapper: {max_lateral_speed: -0.1}").unwrap();
+        assert!(RemoteSource::from_value("remote", &invalid).is_err());
     }
 
     #[test]

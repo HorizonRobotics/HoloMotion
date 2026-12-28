@@ -1,0 +1,2 @@
+$include: ../../../algo/distillation/common.yaml
+steps: 40000

@@ -15,6 +15,20 @@ Discover the current documentation, environment bootstrap, configuration
 composition, entry points, evaluator, and exporter from the checked-out source.
 For HoloMotion-1.5, use the [three-stage reproduction guide](../../../docs/holomotion_1_5_training.md).
 Use `holomotion-train-interpreter` to run the selected environment.
+For native backends, resolve dependency isolation and distributed launch from source.
+Check resolved terminations, sampling and control masks; recipe names do not prove enablement.
+Name policy families with flow, world-model RL with mbrl, and release-level workflows with v21. Do not distinguish maintained implementations as new or old. Parent directories can supply the family. Keep data-schema versions and checkpoint compatibility identities unchanged.
+
+Preserve the selected recipe and export contract when preparing a reproducible baseline.
+
+For the generative tracker workflow, use the [v2.1 training guide](../../../docs/v2.1/training.md).
+
+Use `python -m holomotion.src.training.train_pipeline` for BC, an independent
+DAgger round, either RL phase, or the complete chain. Its generic configuration
+is owned by the public repository. Keep resource submission outside this entry.
+Pin each independent stage's parent and replay inputs; let a complete chain use
+its own newly produced parents. A command preview is not a runtime acceptance.
+
 
 ## Choose training or fine-tuning
 
@@ -31,7 +45,7 @@ Audit restored replay, actor histories, every normalizer, and recipe attribution
 See [the versioned physics/sample guard](../../../docs/physics_sample_guard.md) for its specific contract.
 Validate the saved recipe, data, optimizer clock, and source closure before restoring state.
 Fingerprint implementation sources as well as launchers.
-For microbatch updates, preserve stochastic samples and population statistics across chunks.
+For microbatch updates, preserve stochastic draws, per-step layouts and population statistics across chunks. Check original stochastic rollouts as well as explicit-noise replay.
 Accumulate weighted gradients before global clipping and the optimizer step.
 Match numerical parity checks to the actual precision contract.
 AMP with FP32 parameters differs from casting all parameters and accumulated gradients to BF16.
@@ -116,6 +130,14 @@ Validate GPU and host-resident gathers, compiled execution, and any local frame-
 
 ## Preflight
 
+Keep the source layers documented in `holomotion/src/README.md`.
+Shared schemas, observations and pure objectives belong below models and algorithms.
+Construct checkpoint actors through models, without creating a PPO learner.
+Resolve archived configuration bindings when reading them, preserving original
+file hashes and task values. Training supplies export callbacks; algorithms
+must not import deployment. Verify these boundaries with the source-layer tests.
+
+
 Resolve the current launcher from documentation and source. Prefer its
 non-submitting dry-run or command-print mode; otherwise inspect it and run the
 smallest local configuration that validates composition and startup. Review
@@ -125,6 +147,16 @@ location before starting a long run.
 Do not edit shared base configs merely to launch one experiment. Prefer a
 dedicated config or explicit overrides supported by the current configuration
 composer.
+
+For shared configuration fragments, use the same composer in full workflows and standalone stages. Preserve omitted-field information until dependency defaults are resolved; filling a raw spec first can turn implicit settings into explicit requests. Compare scalar types, disabled prerequisites and both RL phases when consolidating defaults. Compare resolved values and scalar types; retain ordering where task terms depend on it. Keep receipts and data manifests literal. Verify transitive configuration files in both installed wheels and frozen source bundles. Moving Hydra configuration groups must preserve their runtime packages and defaults; a directory rename does not imply renaming learner fields.
+
+Shared trajectory schemas and data loaders must not depend on neural-network or training-entry packages. Place reusable input checks below the algorithm layer; keep source samplers with reference data. Resolve relative imports and file-relative assets against their new package location when moving modules.
+
+When source directories move, update Git ignore allowlists and verify the committed archive, not only the working filesystem.
+
+For module moves, check both fully qualified and parent-package imports in fresh processes. Inspect the actual checkpoint payload and loader before retaining internal import shims. State dictionaries do not require every former trainer path. Preserve released APIs with real consumers; synthetic legacy pickle lookups alone do not establish a compatibility requirement. Preserve checkpoint class lookup and verify configuration and numerical equivalence separately from filenames. Keep model prediction and state buffers separate from learner objectives, statistics fitting and task assembly. Before deleting apparently unused code, check direct imports, string-dispatched hooks, checkpoint class lookup and test-only callers. Keep synthetic fixture helpers in tests rather than training runners. An nn.Module base alone does not establish model ownership.
+
+Keep public algorithm and policy-interface tests beside their implementation in the public repository. In this multi-package checkout, motion-tracking tests belong in `holomotion/tests/`; boxing and retargeting tests stay in their own packages. The repository-root `tests/` directory is only for shared repository checks. Moving tests under a package must not ship them in runtime wheels or frozen training uploads. Verify both package discovery and source-bundle contents. Split mixed tests so platform admission and private manifests remain outside. Validate public tests without access to the parent checkout; optional upstream benchmark dependencies must not skip unrelated unit tests.
 
 ## Evaluate and export
 
@@ -152,6 +184,17 @@ balanced population without retaining duplicate training clips.
 For sample training, start with representative small data and a compact model.
 Keep the actor configuration consistent across supervised and reinforcement stages.
 Measure runtime and held-out behavior before accepting a capacity reduction.
+CUDA graph preparation must materialize fixed host indices, including computed body index sets, and tensor constants on the target device before capture. Retain their storage, keep dynamic checks effective on each replay, and compare complete accumulated gradients with eager execution.
+For operator profiling of long unrolled updates, start with a bounded subregion.
+Record profiler processing time and host-memory use separately; exclude instrumented
+updates from ordinary throughput comparisons.
+Keep temporary diagnostic logging in a removable reporting hook, disabled by
+normal-run configuration. Preserve essential scalar training telemetry independently.
+Append metrics and throttle growing-history snapshots; do not synchronously rewrite
+all historical diagnostics on every optimizer update. When deferring tensor
+assertions to avoid device synchronization, preserve structural/index guards and
+reject invalid inputs on every rank before backward or optimizer side effects.
+Profile validation separately from optimization. Separate optional physical diagnostics from mandatory model-error gates. Preserve initial/final diagnostic coverage and record sampling or frequency changes.
 Choose architecture and early stopping with validation data.
 Evaluate held-out test groups only after fixing the selected checkpoint.
 Keep test clips and their mirrors outside pretraining and fitted statistics.
@@ -193,6 +236,16 @@ terminates and resets such trials, count them separately, prevent terminal
 bootstrapping and discriminator contamination, and exclude them from behavioral
 acceptance. Do not turn invalid samples into successful hits or zero-cost steps.
 
+When comparing convergence curves, trace the actual baseline accumulator and
+its window: recent completed episodes and recent optimizer updates are different.
+Reuse the existing episode termination/reset semantics and statistics implementation.
+When a task explicitly removes reward terms, apply the same narrowed requirement
+at startup and at later replay/Actor gates. Keep every remaining core reward and
+reference-body requirement strict; validate the post-warmup path before claiming
+that a task variant runs.
+A reference clip or cache realignment is not automatically an episode boundary.
+Verify the resolved reference window, cache cadence and episode timeout separately.
+
 Changes to reset curricula alter collected reward populations.
 Compare complete-clip evaluation under identical initial states.
 Distinguish critic values from a sampler's bin-return estimates.
@@ -215,6 +268,10 @@ Keep full-clip survival and dense reward distinct; a failure on the final planne
    behavior against the training implementation.
 6. Run the currently supported simulation evaluation before real-robot use.
 
+When replacing shared math, preserve caller keyword names, supported batch
+shapes and compiled entry contracts. Compare FP32/FP64 values and input gradients;
+a small float64 forward error alone does not prove training equivalence.
+
 Keep training, evaluation, and deployment observation/action contracts aligned. If exported behavior differs from PyTorch evaluation, localize the first divergent stage before tuning the policy.
 Check cached previous-state fields when defining a current-frame observation.
 Preserve the selected information contract through imitation, RL initialization and export.
@@ -224,11 +281,61 @@ For mixed position/rotation outputs, report export errors in meters and radians.
 Inspect pre-projection errors before attributing amplified FP32 rounding to changed weights.
 Keep explicit physical tolerances, invalid-output checks and frozen-tensor identity checks.
 
+For rollout speed changes, compare the same batch, latent noise, fixed targets
+and Actor gradients before promotion. Intermediate detached value estimates may
+be batched; retain the terminal bootstrap gradient. Scope kinematic-result reuse
+to one rollout, invalidate it on state/geometry mutation, and never replace a
+required gradient path with a no-grad result. Recompute gradient-bearing branches
+independently, including the terminal bootstrap; algebraic sharing can change FP
+accumulation through sensitive long rollouts. Clear reuse state before the next
+batch. For compiler comparisons, pin latent noise independently of global RNG;
+autotuning must not alter later samples. Report cold compilation separately from
+warm execution, and verify values/gradients on the execution hardware. Synchronize
+GPU timings only for a bounded window; measure normal iteration speed separately.
+For optional acceleration, keep candidate rejection distinct from the selected
+path's validation. Probe without optimizer steps or parameter/buffer changes,
+preserve RNG, and intersect eligible paths across ranks. Record failed numerical
+checks; they must not be reported as equivalence passes. A verified fallback can
+keep the planned training budget moving while an optional candidate is rejected.
+When a job restores learning state but recreates physics or replay, report that
+boundary explicitly. Preserve optimizers and frozen model
+normalizers; do not describe it as exact simulator continuation.
+Record explicitly requested objective changes as checkpoint migrations. Discard removed policy regularizers and their model copies rather than restoring them silently.
+
+For CUDA graph capture, recorded kernels have not executed at capture exit.
+Read outputs and validate device guards only after an actual replay, before any
+optimizer step. Retain invalid-input rejection on every replay; never read
+uninitialized capture outputs as correctness evidence.
+For large unrolled captures, verify repeated replays and actual updates; one
+correct replay does not establish stability. If splitting by microbatch, retain
+the original weights and backward accumulation order, and share pools only
+with a fixed matching capture/replay order.
+
+When extracting environment startup, retain the caller's environment assignment
+before lifecycle/readback checks, so existing failure cleanup still closes it.
+Compare configuration and receipt ordering, and recheck package-relative asset
+paths after any file move. Check every name consumed after the extracted block;
+unchanged statements do not prove that returned values were reconnected. Missing
+simulator dependencies do not constitute a successful simulator startup check.
+
 ## Completion
 
 Report the resolved config, datasets, checkpoint lineage, command, topology,
 outputs, evaluation coverage, exported artifact, and unperformed gates. Never
 claim real-robot success from training or simulation evidence.
+
+Keep the robot asset unchanged, transform raw reference root/DOF values before FK,
+and verify future frames, reward/termination consistency and data-worker throughput.
+
+When moving Hydra groups, preserve explicit runtime namespaces and search paths.
+Modern Hydra treats the deprecated _group_ header literally; verify the PPO
+evaluation hook composes under mujoco_eval. Compare complete task profiles when
+shared fragments change ownership.
+
+Treat configuration filenames as complete path tokens when updating references.
+For example, flow.yaml and v21_flow.yaml are distinct filenames. When moving definitions, update tests that load source files or extract functions into synthetic namespaces; those fixtures must follow the current owner and injected imports. Resolved-config
+parity must be paired with standalone-entry and frozen-bundle checks: it cannot
+prove that a caller still opens the intended configuration path.
 
 For differentiable geometry, test identity and near-zero Jacobians and perfect-prediction losses.
 An inactive branch can leak undefined derivatives through a zero loss or mask.

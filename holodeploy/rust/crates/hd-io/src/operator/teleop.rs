@@ -9,7 +9,7 @@ pub use hd_protocol::teleop::{
 use operator_xr::{xr_state::ControllerPair, FrameSnapshot, XrStateFrame};
 use serde::Deserialize;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
-// PICO joint flag bits (as robot-locomanip `operator_holomotion.frame_payload`)
+// PICO joint flag bits (as defined by `operator_holomotion.frame_payload`)
 const POSITION_BITS: u64 = 0xA;
 const ROTATION_BITS: u64 = 0x5;
 

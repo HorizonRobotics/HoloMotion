@@ -21,9 +21,9 @@ export CUDA_VISIBLE_DEVICES=""
 holomotion_npz_root='["data/holomotion_retargeted/AMASS_test"]'
 hdf5_root="data/h5v2_datasets/AMASS_test"
 
-robot_config="unitree/G1/29dof/29dof_training_isaaclab"
+robot_config="unitree/G1/29dof/isaaclab"
 ${Train_CONDA_PREFIX}/bin/python \
-    holomotion/src/motion_retargeting/pack_hdf5_v2.py \
+    holomotion/src/data/retargeting/pack_robot_hdf5.py \
     robot=$robot_config \
     holomotion_npz_root=${holomotion_npz_root} \
     hdf5_root=$hdf5_root

@@ -3,7 +3,7 @@
 HoloRetarget is NOT vendored: it is imported from the environment (installed
 ``holomotion`` distribution, PYTHONPATH) or from ``HOLORETARGET_ROOT`` /
 ``holoretarget_root`` = the directory that contains the ``holoretarget/`` package
-(e.g. ``robot-locomanip/third_party/HoloMotion`` or an rsynced copy on the Thor).
+(e.g. ``/path/to/HoloMotion`` or an rsynced copy on the Thor).
 """
 
 from __future__ import annotations

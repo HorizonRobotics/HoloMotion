@@ -1,0 +1,16 @@
+# @package _global_
+
+algo:
+  config:
+    sampling_strategy: uniform
+    curriculum:
+      p_a_ratio: 0.5
+      ema_alpha_signal: 0.2
+      ema_alpha_rel_improve: 0.2
+      relative_eps: 1.0e-06
+      dump_whole_window_scores_json: false
+      dump_whole_window_scores_every_swaps: 10
+    weighted_bin:
+      bin_regex_patterns: []
+      dump_sampled_keys: false
+      dump_sampled_keys_interval: 1000

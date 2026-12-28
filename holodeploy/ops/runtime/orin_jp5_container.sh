@@ -39,6 +39,9 @@ exec docker run --rm --name "holodeploy-jp5-$ACTION" --runtime runc \
     -e HOLODEPLOY_RT_PRIORITY=0 -e HOLODEPLOY_GUARD_RT_PRIORITY=0 -e HOLODEPLOY_WRITER_RT_PRIORITY=0 \
     -e HOLOMOTION_PROVIDERS=tensorrt -e HOLOMOTION_CLIP=/holodeploy/data/holomotion_clips/stand.npz \
     -e HOLOMOTION_V2_MODEL="${HOLOMOTION_V2_MODEL:-/models/model_10500.onnx}" -e HOLOMOTION_V2_SHA256 \
+    -e HOLOMOTION_V21_MODEL="${HOLOMOTION_V21_MODEL:-/models/holomotion_v21/flow5.onnx}" -e HOLOMOTION_V21_SHA256 \
+    -e HOLOMOTION_V21_EXTERNAL_DATA -e HOLOMOTION_V21_EXTERNAL_DATA_SHA256 \
+    -e HOLODEPLOY_SHADOW_PROFILE -e HOLODEPLOY_CONTROLLER_CONFIG \
     -e LD_LIBRARY_PATH=/workspace/lib/aarch64:/opt/host-gpu:/host-tegra:/host-cuda/lib64 \
     -e HOLODEPLOY_JP5_PYTHON="${HOLODEPLOY_JP5_PYTHON:-/opt/venv/bin/python}" \
     -e HOLODEPLOY_SHADOW_SECONDS="${HOLODEPLOY_SHADOW_SECONDS:-60}" \

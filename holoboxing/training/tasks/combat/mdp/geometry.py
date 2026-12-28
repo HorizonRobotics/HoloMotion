@@ -10,7 +10,7 @@ from holoboxing.evaluation.runtime.representation import (
     rotate as rotate,
 )
 from holoboxing.training.tasks.combat.config.sandbag import POINTS
-from holomotion.src.motion_tracking.link_observation import (
+from holomotion.src.core.representation.link_observation.link_observation import (
     quat_apply_wxyz as quat_apply_wxyz,
     quat_conjugate_wxyz as quat_conjugate_wxyz,
 )

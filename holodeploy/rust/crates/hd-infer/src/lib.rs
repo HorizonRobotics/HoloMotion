@@ -79,10 +79,14 @@ pub fn ort_dylib_path() -> PathBuf {
 
 /// TensorRT engine cache directory (`$HOLODEPLOY_TRT_CACHE`, default `~/.cache/holodeploy/trt`).
 pub fn trt_cache_dir() -> PathBuf {
-    if let Some(p) = std::env::var_os("HOLODEPLOY_TRT_CACHE").filter(|p| !p.is_empty()) {
+    resolve_trt_cache(std::env::var_os("HOLODEPLOY_TRT_CACHE"), std::env::var_os("HOME"))
+}
+
+fn resolve_trt_cache(cache: Option<std::ffi::OsString>, home: Option<std::ffi::OsString>) -> PathBuf {
+    if let Some(p) = cache.filter(|p| !p.is_empty()) {
         return PathBuf::from(p);
     }
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    let home = home.map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     home.join(".cache/holodeploy/trt")
 }
 
@@ -803,9 +807,10 @@ mod tests {
 
     #[test]
     fn trt_cache_env() {
-        std::env::set_var("HOLODEPLOY_TRT_CACHE", "/tmp/hd_trt_x");
-        assert_eq!(trt_cache_dir(), PathBuf::from("/tmp/hd_trt_x"));
-        std::env::remove_var("HOLODEPLOY_TRT_CACHE");
-        assert!(trt_cache_dir().ends_with(".cache/holodeploy/trt"));
+        let custom = std::env::temp_dir().join("trt-cache-test");
+        assert_eq!(resolve_trt_cache(Some(custom.clone().into_os_string()), None), custom);
+        let default = resolve_trt_cache(Some("".into()), Some("user".into()));
+        assert_eq!(default, PathBuf::from("user/.cache/holodeploy/trt"));
+        assert_eq!(resolve_trt_cache(None, None), PathBuf::from("./.cache/holodeploy/trt"));
     }
 }

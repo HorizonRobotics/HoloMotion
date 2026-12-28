@@ -30,3 +30,6 @@ holoboxing/viewer/notices/* -whitespace
 # Keep the compact training-reward documentation figure directly in Git.
 docs/media/supermimic_training_reward_20261024.png -filter -diff -merge -text
 docs/media/supermimic_training_loop_en.png -filter -diff -merge -text
+
+# Keep maintainer-only checks out of source archives.
+/holomotion/internal_tests export-ignore

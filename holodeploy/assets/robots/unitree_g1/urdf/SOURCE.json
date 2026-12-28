@@ -3,7 +3,7 @@
   "commit": "1ab5f1e22adeeef39b3a2171b56f99ccd9c0f149",
   "path": "robots/g1_description/g1_29dof_rev_1_0.urdf",
   "sha256": "7e397611652000262b03fe060096f77418b7df5c53edf2c7d0bda18758ca19db",
-  "scope": "Stock G1 29-DOF body kinematics/geometry. Backpack mass, REVO2 geometry and hand calibration are separate; this is not a measured john assembly model.",
+  "scope": "Stock G1 29-DOF body kinematics/geometry. Backpack mass, REVO2 geometry and hand calibration are separate. Custom hardware modifications are excluded.",
   "files": {
     "g1_29dof_rev_1_0.urdf": "7e397611652000262b03fe060096f77418b7df5c53edf2c7d0bda18758ca19db",
     "LICENSE": "84aac59fd3246e3ddc49d1387644e8fcf43b0def4f0b9fe687f372e90446df2d",

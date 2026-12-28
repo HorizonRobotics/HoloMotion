@@ -5,6 +5,7 @@ import gc
 import hashlib
 import json
 import multiprocessing
+import os
 import tarfile
 import tempfile
 from collections import deque
@@ -18,11 +19,27 @@ DEFAULT_ROBOT = (
 )
 
 
+def local_path(uri: str) -> Path:
+    """Resolve local paths or map storage URIs beneath a configured mount."""
+    scheme, separator, key = uri.partition("://")
+    if not separator:
+        return Path(uri).expanduser()
+    if scheme == "file" and key.startswith("/"):
+        return Path(key)
+    root = os.environ.get("HOLOMOTION_STORAGE_ROOT")
+    if not root or not key or key.startswith("/") or ".." in Path(key).parts:
+        raise ValueError(
+            "Use a local path or set HOLOMOTION_STORAGE_ROOT for storage URIs "
+            "with relative object keys"
+        )
+    return Path(root).expanduser() / key
+
+
 def evaluate_plant(payload, robot, mode):
     import torch
 
-    from holomotion.src.algo.supermimic import networks
-    from holomotion.src.algo.supermimic.transformer import (
+    from holomotion.src.algo.supermimic.models import networks
+    from holomotion.src.algo.supermimic.models.transformer import (
         SharedTransformerPolicy,
     )
     from holomotion.src.env.reference_tracking.task import (
@@ -36,9 +53,6 @@ def evaluate_plant(payload, robot, mode):
     torch.set_num_threads(8)
     networks.AMP_DTYPE = torch.bfloat16
 
-    def bucket(uri):
-        return Path(uri.replace("dmpv2://", "/horizon-bucket/", 1))
-
     def digest(p):
         checksum = hashlib.sha256()
         with p.open("rb") as stream:
@@ -49,7 +63,7 @@ def evaluate_plant(payload, robot, mode):
     def save(name, data):
         (out / name).write_text(json.dumps(data, allow_nan=False))
 
-    manifest = bucket(cfg["source_uri"]) / "manifest.json"
+    manifest = local_path(cfg["source_uri"]) / "manifest.json"
     assert digest(manifest) == cfg["source_manifest_sha256"]
     raw = json.loads(manifest.read_bytes())
     selected_path = payload / "selected-manifest.json"
@@ -72,7 +86,7 @@ def evaluate_plant(payload, robot, mode):
 
     clips = raw["clips"]
     if not clips and (compact := raw.pop("compact_clip_index", None)):
-        from holomotion.src.training.h5_manifest import iter_clips
+        from holomotion.src.data.reference.h5_manifest import iter_clips
 
         if indices is not None:
             chosen = {raw["hdf5_shards"][i]["file"] for i in indices}
@@ -102,7 +116,7 @@ def evaluate_plant(payload, robot, mode):
     )
     raw.pop("motion_keys", None)
     raw.pop("clips", None)
-    pin = bucket(cfg["policy_uri"])
+    pin = local_path(cfg["policy_uri"])
     assert digest(pin) == cfg["policy_sha256"]
     bundle = torch.load(pin, map_location="cpu", weights_only=True)
     actor_config = bundle["actor_config"]
@@ -156,7 +170,7 @@ def evaluate_plant(payload, robot, mode):
         inventory = json.loads(
             (payload / "benchmark_assets_inventory.json").read_bytes()
         )
-        archive = bucket(profile["benchmark_assets_uri"])
+        archive = local_path(profile["benchmark_assets_uri"])
         assert digest(archive) == inventory["archive_sha256"]
         with tarfile.open(archive) as tar:
             for member in tar:
@@ -219,7 +233,8 @@ def evaluate_plant(payload, robot, mode):
                     hist=8,
                     kv_reuse=True,
                     options=dict(
-                        num_fine_experts=cfg["experts"], top_k=actor_config["top_k"]
+                        num_fine_experts=cfg["experts"],
+                        top_k=actor_config["top_k"],
                     ),
                     input_representation="heft_style",
                 )
@@ -228,7 +243,9 @@ def evaluate_plant(payload, robot, mode):
             )
             policy.load_state_dict(bundle["pi"], strict=True)
             if "routed_expert_output_scale" in actor_config:
-                policy.set_routed_expert_output_scale(actor_config["routed_expert_output_scale"])
+                policy.set_routed_expert_output_scale(
+                    actor_config["routed_expert_output_scale"]
+                )
             ev = FullClipEvaluator(
                 plant,
                 motion,
@@ -311,7 +328,10 @@ def evaluate_plant(payload, robot, mode):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Set HOLOMOTION_STORAGE_ROOT to map storage URIs to a local mount. Local paths need no mapping.",
+    )
     parser.add_argument(
         "--payload",
         required=True,

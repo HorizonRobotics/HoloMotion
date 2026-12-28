@@ -303,7 +303,7 @@ def cmd_pack_formal_h5(args: argparse.Namespace) -> int:
 
 
 def cmd_retarget_holoretarget_h5(args: argparse.Namespace) -> int:
-    from holomotion.src.training.data_production.robot_h5 import (
+    from holomotion.src.data.retargeting.production.robot_h5 import (
         retarget_holosmpl_h5_to_robot_h5,
     )
 

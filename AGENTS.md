@@ -33,3 +33,17 @@ Inspect the skill descriptions under `.agents/skills/` and use every skill that 
 - Never run a command that can send actions to a real robot without explicit user confirmation immediately before that action.
 - Distinguish static checks, simulation results, runtime checks, and user-confirmed real-robot results.
 - Preserve unrelated user changes.
+
+## Source architecture
+
+Use the owners described in `holomotion/src/README.md`.
+The main layers are core, data, env, models, algo, training, evaluation and deploy.
+Keep utils small and shared. Do not recreate a motion_tracking or modules umbrella.
+Core definitions and data loading do not depend on execution entrypoints.
+Models do not import environment or learning procedures.
+Algorithms do not import training, evaluation or deployment entries.
+Provide export services from training entries through explicit callbacks.
+Pure tensor rewards and packing stay in core; backend readers stay with env.
+Keep reference sampling with data, including online target sampling.
+When moving code, retain file-relative paths and archived configuration bindings.
+Use `holomotion/tests/test_entrypoints_and_config.py` to verify dependency direction.

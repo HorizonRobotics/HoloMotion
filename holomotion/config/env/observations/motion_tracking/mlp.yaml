@@ -1,0 +1,7 @@
+# @package _global_
+
+defaults:
+- /env/observations/motion_tracking/common
+- _self_
+obs:
+  context_length: 32

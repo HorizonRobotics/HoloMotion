@@ -5,12 +5,8 @@ English | [简体中文](README.zh-CN.md)
 - Source type: public dataset
 - Download: https://drive.google.com/file/d/1tZVqLB7II0whI-Qjz-z-AU3ponSEyAmm/view?usp=sharing
 - Project reference: https://github.com/lijiaman/omomo_release
-- Expected input: SMPL-family `.npz` files generated from the downloaded data
-  by `holomotion/src/data_curation/smplify/smplify_omomo.py`
+- Expected input: SMPL-family `.npz` files exported from the OMOMO release
 - HoloSMPL source key: `omomo`
-
-Set `data_root_folder` and `target_folder` at the bottom of the preparation
-script, then run it before HoloSMPL.
 
 Example:
 

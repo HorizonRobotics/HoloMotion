@@ -1,0 +1,27 @@
+# @package _global_
+
+defaults:
+- /models/assemblies/motion_tracking_link_transformer_moe
+- _self_
+modules:
+  actor:
+    use_future_cross_attn: true
+    future_link_mask_term: unified/actor_link_effective_mask
+  critic:
+    obs_schema:
+      flattened_obs_fut:
+        seq_len: ${obs.n_fut_frames}
+_link_module_future_terms:
+  actor:
+    errors_True:
+    - unified/actor_link_target_pos
+    - unified/actor_link_position_error
+    - unified/actor_link_target_rot6d
+    - unified/actor_link_rotation_error6d
+    - unified/actor_link_effective_mask
+    - unified/actor_link_time_offsets
+    errors_False:
+    - unified/actor_link_target_pos
+    - unified/actor_link_target_rot6d
+    - unified/actor_link_effective_mask
+    - unified/actor_link_time_offsets

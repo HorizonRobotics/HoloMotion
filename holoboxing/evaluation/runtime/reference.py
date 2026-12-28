@@ -7,7 +7,10 @@ import numpy as np
 import torch
 from scipy.spatial.transform import Rotation
 
-from holomotion.src.motion_tracking import link_actor_packing, link_observation
+from holomotion.src.core.representation.link_observation import (
+    actor_packing as link_actor_packing,
+    link_observation,
+)
 
 from .model_contract import INPUT_LINK_NAMES, sha256
 

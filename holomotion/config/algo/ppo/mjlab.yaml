@@ -1,0 +1,19 @@
+# @package _global_
+
+defaults:
+- /algo/ppo/motion_tracking
+- _self_
+algo:
+  config:
+    batch_tensorboard_scalars: true
+    combined_actor_critic_backward: true
+    ddp_find_unused_parameters: false
+    ddp_gradient_as_bucket_view: true
+    minimal_ppo_logging: true
+    native_debug_timing: false
+    num_mini_batches: 12
+    aux_state_pred:
+      keybody_contact_force_threshold_n: 10.0
+    curriculum:
+      dump_whole_window_scores_json: false
+      dump_whole_window_scores_every_swaps: 1

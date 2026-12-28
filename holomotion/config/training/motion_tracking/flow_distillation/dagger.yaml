@@ -1,0 +1,4 @@
+$include: ../../../algo/distillation/common.yaml
+steps: 10000
+new_data_fraction: 0.8
+finetune_use_ema: true

@@ -102,13 +102,13 @@ A quick schema smoke can be run from an existing canonical root:
 ```bash
 "$Train_CONDA_PREFIX/bin/python" -m holosmpl convert-formal-npz \
   --canonical-root <canonical_root> \
-  --output-root /tmp/holosmpl_lafan1_formal_npz \
+  --output-root <formal_npz_output_root> \
   --overwrite \
   --progress-interval 20
 
 "$Train_CONDA_PREFIX/bin/python" -m holosmpl pack-formal-h5 \
-  --formal-npz-root /tmp/holosmpl_lafan1_formal_npz \
-  --output-root /tmp/holosmpl_lafan1_h5 \
+  --formal-npz-root <formal_npz_output_root> \
+  --output-root <formal_h5_output_root> \
   --compression lzf \
   --shard-target-clips 10 \
   --overwrite \

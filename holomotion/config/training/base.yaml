@@ -1,0 +1,34 @@
+# @package _global_
+
+defaults:
+- _self_
+- /data/sampling/motion_tracking/ppo
+- /evaluation/training_hook: mujoco
+project_name: ???
+experiment_name: ???
+num_envs: ???
+headless: ???
+motion_h5_path: ???
+checkpoint: null
+num_processes: ???
+main_process: ???
+process_id: ???
+timestamp: ${now:%Y%m%d_%H%M%S}
+base_dir: logs
+experiment_dir: ${base_dir}/${project_name}/${timestamp}-${experiment_name}
+save_dir: ${experiment_dir}/.hydra
+output_dir: ${experiment_dir}/output
+experiment_save_dir: ???
+algo:
+  config:
+    enable_online_eval: false
+    num_learning_iterations: 10001
+    log_interval: 5
+    save_interval: 500
+    export_policy: true
+    onnx_name_suffix: null
+    eval_interval: null
+    load_optimizer: true
+    headless: ${headless}
+    mixed_precision: null
+    dynamo_backend: inductor

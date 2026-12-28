@@ -142,13 +142,14 @@ fn check_primary_providers(controller_cfg: &Value, real: bool) -> Vec<ProviderCh
         return vec![ProviderCheck { name: "policy".into(), pass: false,
             detail: "SuperMimic requires an explicit provider alias without fallback".into() }];
     }
-    if cfg.str_or("kind", "") == "holomotion_link"
+    let kind = cfg.str_or("kind", "");
+    if matches!(kind, "holomotion_link" | "holomotion_v21_flow")
         && !matches!(cfg.at("providers"), None | Some(Value::Null) | Some(Value::String(_)))
     {
         return vec![ProviderCheck {
             name: "policy".into(),
             pass: false,
-            detail: "invalid (holomotion_link providers must be cpu | cuda | tensorrt)".into(),
+            detail: format!("invalid ({kind} providers must be cpu | cuda | tensorrt)"),
         }];
     }
     match cfg.str_or("kind", "") {
@@ -164,7 +165,7 @@ fn check_primary_providers(controller_cfg: &Value, real: bool) -> Vec<ProviderCh
             }
             out
         }
-        "onnx_tracker" | "holomotion_motion" | "holomotion_link" | "supermimic_mlp" | "supermimic_transformer" | "supermimic_heft" | "holomotion_1_5" => vec![check_session("policy", cfg.at("providers"), allow, real)],
+        "onnx_tracker" | "holomotion_motion" | "holomotion_link" | "holomotion_v21_flow" | "supermimic_mlp" | "supermimic_transformer" | "supermimic_heft" | "holomotion_1_5" => vec![check_session("policy", cfg.at("providers"), allow, real)],
         "hold" => vec![ProviderCheck {
             name: "controller".into(),
             pass: true,

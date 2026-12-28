@@ -1,0 +1,26 @@
+# @package _global_
+
+# Default native MJLab task preset for HoloMotion v2.1 world-model RL.
+# Uses the shared 14-point MJLab task contract with world-frame body-position
+# rewards and a 0.5 m body-position termination threshold.
+defaults:
+- /training/motion_tracking/mjlab_task_base
+- override /env/rewards/motion_tracking/body_position: world
+- _self_
+
+rewards:
+  local_reward_point_body_pos_tracking_exp:
+    weight: 1.0
+
+terminations:
+  global_keybodylink_pos_far:
+    params:
+      threshold: 0.5
+      keybody_names: ${robot.key_bodies}
+
+robot:
+  motion:
+    failure_replay:
+      trigger_termination_terms:
+      - ref_gravity_projection_far
+      - global_keybodylink_pos_far

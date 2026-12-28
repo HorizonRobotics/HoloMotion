@@ -2,7 +2,7 @@
 //!
 //!     holodeploy-retarget-rs --config configs/retarget/holoretarget.yaml
 //!     holodeploy-retarget-rs --warmup-only          # build + self-check, print timing, exit
-//!     holodeploy-retarget-rs --status-file /tmp/holodeploy/retarget.status.json
+//!     holodeploy-retarget-rs --status-file ./retarget.status.json
 //!
 //! Same flags, config, status file and exit codes as the Python `holodeploy-retarget`:
 //! 0 clean stop (SIGTERM / SIGINT / --duration), 3 fatal init error (status "error":

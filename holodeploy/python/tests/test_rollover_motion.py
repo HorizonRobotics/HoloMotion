@@ -11,6 +11,7 @@ import pytest
 def motion_module():
     pytest.importorskip("mujoco")
     pytest.importorskip("onnx")
+    pytest.importorskip("torch")
     path = (
         Path(__file__).resolve().parents[2]
         / "scripts/simulate_holomotion_rollover.py"

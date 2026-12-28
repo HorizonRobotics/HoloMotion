@@ -199,7 +199,7 @@ def test_clock_repair_refuses_noninteractive_execution():
 def test_container_identity_keeps_image_accounts_and_maps_runtime_home():
     m = load(ROOT / 'ops/runtime/orin_jp5_container_identity.py')
     passwd = ('root:x:0:0:root:/root:/bin/bash\n'
-              'old:x:1000:1000::/home/old:/bin/sh\n'
+              'old:x:1000:1000::/example/old:/bin/sh\n'
               'nobody:x:65534:65534::/nonexistent:/usr/sbin/nologin\n')
     group = 'root:x:0:\nvideo:x:44:\ndialout:x:20:\n'
     result = m.account_files(passwd, group, 1000, 1000)
@@ -242,7 +242,7 @@ def test_container_identity_requires_matching_writable_task_home(tmp_path, monke
         m.check_container_identity()
     (tmp_path / 'home').mkdir()
     m.check_container_identity()
-    user.pw_dir = '/home/unitree'
+    user.pw_dir = str(tmp_path / 'other-user')
     with pytest.raises(RuntimeError, match='non-root with home'):
         m.check_container_identity()
 

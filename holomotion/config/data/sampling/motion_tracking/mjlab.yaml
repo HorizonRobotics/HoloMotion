@@ -1,0 +1,12 @@
+# @package _global_
+# Cache fields for the native backend; sampling policies are in strategies.yaml.
+
+robot:
+  motion:
+    weighted_bin:
+      bin_regex_patterns: null
+      within_bin_sampling: null
+      adaptive: null
+    train_handpicked_motion_names: null
+    val_handpicked_motion_names: null
+    dump_sampled_motion_keys: false

@@ -3,9 +3,7 @@ Apply in ~/ws/holomotion with: git apply <this file>
 
 --- a/deployment/runtimes/unitree_v14/remote.sh
 +++ b/deployment/runtimes/unitree_v14/remote.sh
-@@ -6,6 +6,20 @@
- SSH_TARGET="${UNITREE_V14_SSH:-unitree-holomotion}"
- REMOTE_COLLECTION_ROOT="${UNITREE_V14_COLLECTION_ROOT:-/home/unitree/projects/kaihui.wang/holomotion_collection_v14}"
+@@ -8,4 +8,18 @@
  REMOTE_SCRIPT="$REMOTE_COLLECTION_ROOT/deployment/runtimes/unitree_v14/runtime.sh"
 +# CONTROL_BACKEND=holodeploy: the Orin body controller is holodeploy (host processes
 +# holodeploy-guard + holodeploy-rs, synced by its ops/runtime/sync_payload.sh to
@@ -24,7 +22,7 @@ Apply in ~/ws/holomotion with: git apply <this file>
  
  shell_quote() {
    local value="${1-}"
-@@ -137,11 +151,36 @@
+@@ -137,9 +151,34 @@
    "BRAINCO_DISCOVERY_RETRY_INTERVAL_SEC=${BRAINCO_DISCOVERY_RETRY_INTERVAL_SEC:-1.0}"
  )
  
@@ -42,8 +40,6 @@ Apply in ~/ws/holomotion with: git apply <this file>
 +    "HOLOMOTION_CLIP=${HOLOMOTION_CLIP:-}"
 +  )
 +fi
- 
--echo "[unitree-v14] ssh=$SSH_TARGET target=$TARGET owned_container=${UNITREE_V14_CONTAINER_NAME:-holomotion-collect-unitree-v14-kaihui}"
 +runtime_cmd() {  # runtime_cmd <script> <target>
 +  local cmd="env" item
 +  for item in "${remote_env[@]}"; do
@@ -64,6 +60,6 @@ Apply in ~/ws/holomotion with: git apply <this file>
 +      ;;
 +  esac
 +fi
-+
-+echo "[unitree-v14] ssh=$SSH_TARGET target=$TARGET backend=$CONTROL_BACKEND owned_container=${UNITREE_V14_CONTAINER_NAME:-holomotion-collect-unitree-v14-kaihui}"
- exec ssh -o BatchMode=yes -o ConnectTimeout="${UNITREE_SSH_CONNECT_TIMEOUT:-5}" "$SSH_TARGET" "$remote_cmd"
++echo "[unitree-v14] backend=$CONTROL_BACKEND"
+
+End of patch.

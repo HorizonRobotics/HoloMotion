@@ -75,7 +75,7 @@ Rebuild the Python extension after Rust source changes; old extensions cannot va
 
 ```bash
 make rust-py
-HOLODEPLOY_DATA=/tmp/holodeploy-v2-sim .venv/bin/holodeploy run configs/profiles/sim_holomotion_v2.yaml --duration 6
+HOLODEPLOY_DATA=./holodeploy-v2-sim .venv/bin/holodeploy run configs/profiles/sim_holomotion_v2.yaml --duration 6
 ```
 
 `make sim` / `make sim-smoke` default to HoloMotion-2. `make session` accepts only MuJoCo/null HAL and never adds `--confirm-real`. Visual appearance alone does not establish observation parity or hardware acceptance.
@@ -88,7 +88,7 @@ Start Rust retarget first; it exchanges references without actuating a robot:
 
 ```bash
 cargo run --release --manifest-path rust/Cargo.toml -p hd-retarget-sidecar -- \
-  --config configs/retarget/holoretarget.yaml
+  --config configs/retarget/holoretarget_v21.yaml
 ```
 
 In another terminal, preflight and start simulation, then connect the headset to workstation session `holodeploy-v2-sim`:
@@ -133,7 +133,7 @@ make prepare
 
 `prepare` checks binary checksums, container identity, TensorRT, retarget and native read-only preflight. NTP status and prior UTC audit results are diagnostic metadata. The current single-host body runtime and state recording do not require UTC alignment; playback, reference freshness, guard IPC and watchdogs use monotonic time. `make policy-check` retains shadow/no-writer classification and PASSIVE checks using the HoloMotion-2 profile.
 
-**The following actuate the real robot and require on-site confirmation of gantry, control ownership and emergency stop immediately before execution:** `make run` starts body VR; `make record` adds runtime state episodes; `make start` aliases run. All retain interactive START, control handover, guard, watchdog, remote emergency stop and `--confirm-real`. Failed preparation/authorization prevents body startup. `make stop` stops only the owned session. This code work does not establish real-robot validation and executed no robot-motion command.
+**The following actuate the real robot and require on-site confirmation of gantry, control ownership and emergency stop immediately before execution:** `make run` starts body VR; `make start` aliases run. All retain interactive START, control handover, guard, watchdog, remote emergency stop and `--confirm-real`. Failed preparation/authorization prevents body startup. `make stop` stops only the owned session. This code work does not establish real-robot validation and executed no robot-motion command.
 
 Authorized body startup first runs static `preflight --skip-dds`, then permits prepare-control. Complete read-only DDS preflight must still follow, confirming no foreign LowCmd before guard/policy startup. Static preflight does not replace it; `--skip-dds` never waives the full check for real motion. Even a passing static check does not prevent control release from removing factory support; prepare the physical gantry and emergency stop first.
 

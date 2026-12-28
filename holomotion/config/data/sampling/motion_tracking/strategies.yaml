@@ -1,0 +1,37 @@
+# @package _global_
+# Source/window adaptation and same-motion failure replay; input ratios come from the caller.
+
+algo:
+  config:
+    sampling_strategy: source_adaptive
+robot:
+  motion:
+    source_adaptive:
+      enabled: true
+      group_by: source_id
+      lower_multiplier: 0.5
+      upper_multiplier: 2.0
+      uniform_fraction_within_source: 0.2
+      difficulty_ema_alpha: 0.2
+      difficulty_scale_m: 0.5
+      min_difficulty_multiplier: 0.5
+      max_difficulty_multiplier: 2.0
+      min_window_weight: 0.05
+      update_interval_swaps: 10
+      warmup_swaps: 10
+      min_observations: 32
+    failure_replay:
+      enabled: true
+      trigger_termination_terms:
+      - ref_gravity_projection_far
+      replay_probability: 0.5
+      max_retries_per_motion: 2
+      replay_start_mode: next_frame
+      backtrack_seconds: 0.75
+      preserve_mode_mask: true
+      count_against_source_budget: true
+      source_budget_upper_multiplier: 2.0
+      source_budget_window_assignments: 65536
+    source_sampling:
+      probabilities: ???
+    val_hdf5_roots: ${val_hdf5_roots}

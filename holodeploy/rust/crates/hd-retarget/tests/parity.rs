@@ -122,6 +122,41 @@ fn retargeter() -> Retargeter {
     Retargeter::new(&RetargetConfig::default()).unwrap()
 }
 
+#[test]
+fn auto_leg_length_norm_restores_short_operator_standing_height() {
+    let mut raw_r = Retargeter::new(&RetargetConfig {
+        auto_leg_length_norm: false,
+        ..RetargetConfig::default()
+    })
+    .unwrap();
+    let normalized = RetargetConfig {
+        auto_leg_length_norm: true,
+        ..RetargetConfig::default()
+    };
+    let mut norm_r = Retargeter::new(&normalized).unwrap();
+    // Take standard standing scenario frame 0 and scale skeleton down to 0.80x (~74cm pelvis-to-foot)
+    let base = scenarios().into_iter().find(|s| s.name == "stand_wave_squat").unwrap().frames[0].body;
+    let mut short = base;
+    for row in &mut short {
+        row[0] *= 0.80;
+        row[1] *= 0.80;
+        row[2] *= 0.80;
+    }
+    let mut q_raw = [0.0f32; 36];
+    let mut q_norm = [0.0f32; 36];
+    let mut q_std = [0.0f32; 36];
+    let mut std_r = Retargeter::new(&normalized).unwrap();
+    for _ in 0..60 {
+        q_raw = raw_r.retarget(&short);
+        q_norm = norm_r.retarget(&short);
+        q_std = std_r.retarget(&base);
+    }
+    // Raw drops root_z ~12cm and bends knees; normalized matches standard standing height & straight knees!
+    assert!(q_raw[2] < 0.73, "expected raw short root_z < 0.73, got {}", q_raw[2]);
+    assert!((q_norm[2] - q_std[2]).abs() < 1e-3, "norm root_z {} vs std {}", q_norm[2], q_std[2]);
+    assert!((q_norm[10] - q_std[10]).abs() < 1e-2, "norm left knee {} vs std {}", q_norm[10], q_std[10]);
+}
+
 /// Running max of |a - b| with its location.
 #[derive(Default)]
 struct MaxErr {

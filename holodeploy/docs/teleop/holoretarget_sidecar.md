@@ -11,7 +11,7 @@ Operator XR worker PUB :6003 body_poses
   -> operator/zmq_reference consumer -> HoloMotion controller
 ```
 
-Rust implementation: `rust/crates/hd-retarget` and `hd-retarget-sidecar`; architecture: [Rust retargeting](../../claw/architecture/hd_retarget.md). Python implementation: `python/holodeploy/retarget/` (`wire.py`, `sidecar.py`, `backend.py`, `synth.py`, `cli.py`). Shared configuration: `configs/retarget/holoretarget.yaml`. Tools include `scripts/replay_skeleton.py`, `make_skeleton_fixture.py`, `retarget_bench.py` and `retarget_ab.py`.
+Rust implementation: `rust/crates/hd-retarget` and `hd-retarget-sidecar`. Python implementation: `python/holodeploy/retarget/` (`wire.py`, `sidecar.py`, `backend.py`, `synth.py`, `cli.py`). Shared configuration: `configs/retarget/holoretarget.yaml`. Tools include `scripts/replay_skeleton.py`, `make_skeleton_fixture.py`, `retarget_bench.py` and `retarget_ab.py`.
 
 ## Input contract
 

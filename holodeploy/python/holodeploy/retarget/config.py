@@ -45,6 +45,7 @@ class SidecarConfig:
     warp_cache_dir: str = ""         # Warp kernel cache ("" = Warp default ~/.cache/warp)
     warp_device: str = ""            # "" = Warp default (cuda:0)
     holoretarget: dict[str, Any] = field(default_factory=dict)   # HoloRetargetConfig fields
+    rust_auto_leg_length_norm: bool = False  # Rust sidecar only; ignored by the GPU backend
     sanity: SanityConfig = field(default_factory=SanityConfig)
 
     @property
@@ -81,6 +82,8 @@ def config_from_dict(d: dict[str, Any] | None) -> SidecarConfig:
         cfg.holoretarget = {k: _expand(v) for k, v in dict(d.pop("holoretarget") or {}).items()}
     for k, v in d.items():
         setattr(cfg, k, _expand(v))
+    if not isinstance(cfg.rust_auto_leg_length_norm, bool):
+        raise ValueError("rust_auto_leg_length_norm must be a boolean")
     if cfg.rate_hz <= 0 or cfg.stale_timeout_s <= 0:
         raise ValueError("rate_hz and stale_timeout_s must be > 0")
     return cfg

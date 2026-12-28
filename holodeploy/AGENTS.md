@@ -2,8 +2,7 @@
 
 `AGENTS.md` is canonical; `CLAUDE.md` is a symlink to it.
 
-Project knowledge and reusable workflows: [claw/CLAW.md](claw/CLAW.md).
-Read it for architecture, RFC decisions, Agent SOPs, lessons and tasks.
+User documentation and wire contracts: [docs/README.en.md](docs/README.en.md) and [contracts/README.md](contracts/README.md).
 
 ## Safety rules (non-negotiable)
 

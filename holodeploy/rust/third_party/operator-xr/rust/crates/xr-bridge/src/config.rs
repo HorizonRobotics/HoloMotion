@@ -445,7 +445,7 @@ video:
     - name: head
       command:
         - /usr/bin/python3
-        - /opt/operator/camera.py
+        - /example/operator/camera.py
         - --fps
         - "30"
       tcp_port: 12345
@@ -455,7 +455,7 @@ video:
         assert_eq!(feed.rtsp_url, None);
         assert_eq!(
             feed.command,
-            ["/usr/bin/python3", "/opt/operator/camera.py", "--fps", "30"]
+            ["/usr/bin/python3", "/example/operator/camera.py", "--fps", "30"]
         );
     }
 
@@ -507,7 +507,7 @@ pose_port: 1111
 video_port: 2222
 discovery_port: 3333
 discovery_unicast_targets:
-  - 10.79.151.145
+  - 192.0.2.145
 pose_udp_port: 4444
 telemetry_port: 5555
 ";
@@ -518,7 +518,7 @@ telemetry_port: 5555
         assert_eq!(cfg.discovery_port, 3333);
         assert_eq!(
             cfg.discovery_unicast_targets,
-            vec![IpAddr::from([10, 79, 151, 145])]
+            vec![IpAddr::from([192, 0, 2, 145])]
         );
         assert_eq!(cfg.pose_udp_port, 4444);
         assert_eq!(cfg.telemetry_port, 5555);
@@ -543,7 +543,7 @@ bridge:
   video:
     feeds:
       - name: head
-        rtsp_url: "rtsp://10.79.252.23:8554/head"
+        rtsp_url: "rtsp://198.51.100.23:8554/head"
         tcp_port: 12345
         udp_port: 22345
         width: 1920
@@ -568,7 +568,7 @@ bridge:
         assert_eq!(head.name, "head");
         assert_eq!(
             head.rtsp_url.as_deref(),
-            Some("rtsp://10.79.252.23:8554/head")
+            Some("rtsp://198.51.100.23:8554/head")
         );
         assert_eq!(head.tcp_port, 12345);
         assert_eq!(head.udp_port, Some(22345));

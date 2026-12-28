@@ -62,9 +62,7 @@ def load_legacy_actor(checkpoint, source_root):
         or spec["goal_dim"] != 292
     ):
         raise ValueError("Unexpected actor observation or goal dimensions")
-    from holomotion.src.algo.supermimic.transformer import (
-        SharedTransformerPolicy,
-    )
+    from holomotion.src.algo.supermimic.models.transformer import SharedTransformerPolicy
 
     routed = (
         bundle["schedule"]["vector_steps"] >= args["shared_stage_steps"]

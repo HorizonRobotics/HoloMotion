@@ -61,7 +61,7 @@ class MotionLib:
 
         from torch.utils.data import DataLoader
 
-        from holomotion.src.training.h5_dataloader import Hdf5RootDofDataset
+        from holomotion.src.data.reference.dataset import Hdf5RootDofDataset
 
         from .robot import G1_JOINT_NAMES
 
@@ -96,7 +96,7 @@ class MotionLib:
             # This consumer uses only normalized root pose and joint position;
             # downstream MotionLib computes all body targets independently.
             # Preserve the source reader and its root quaternion round trip.
-            from holomotion.src.training.h5_dataloader import torch_utils
+            from holomotion.src.core.math import tensor_math as torch_utils
 
             class _RootOnlyFK:
                 def __call__(self, arrays, fps, prefix="ref_"):

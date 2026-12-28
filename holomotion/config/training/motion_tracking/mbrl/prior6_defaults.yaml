@@ -1,0 +1,23 @@
+$include:
+- ../../../algo/mbrl/common.yaml
+- ../../../models/world_model/default.yaml
+- ../../../models/critics/default.yaml
+- ../../../env/motion_tracking/mbrl_overrides.yaml
+- ../../../data/sampling/motion_tracking/mbrl.yaml
+- runtime.yaml
+schema_version: 1
+seed: 20261101
+expected_world_size: 8
+required_initial_step: 50000
+cycles: 50000
+max_seconds: 1209000
+actor_updates: 50000
+checkpoint_every: 500
+sparse_localization_noise_m: 0.05
+spatial_mode_weights:
+  VR-3: 0.2833333333333333
+  VR-5: 0.3333333333333333
+  WholeBody-14: 0.3333333333333333
+  Pelvis-1: 0.05
+collection_randomization:
+  $include: ../../../env/domain_randomization/flat_reset.yaml

@@ -6,7 +6,7 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Mapping
 
-from holomotion.src.algo.supermimic.schedule import rate
+from holomotion.src.algo.supermimic.runtime.schedule import rate
 
 MUON_SCOPES = ("none", "public", "actor", "world", "critic")
 

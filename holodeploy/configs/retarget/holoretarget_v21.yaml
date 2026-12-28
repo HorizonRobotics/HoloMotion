@@ -1,0 +1,13 @@
+# Shared v2.0/v2.1 Operator XR sidecar. Unlisted settings use sidecar defaults.
+# Keep the Python backend parameters identical to holoretarget.yaml; only Rust
+# uses the v2.1 leg-chain normalization validated on the robot.
+interp_delay_ms: 30
+rust_auto_leg_length_norm: true
+holoretarget:
+  asset_root: ""
+  newton_iterations: 1
+  use_cuda_graph: true
+  max_joint_step: 0.5
+  joint_limit_weight: 8.0
+  ground_calibration_frames: 50
+  ground_calibration_mode: sliding_min

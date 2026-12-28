@@ -1,0 +1,9 @@
+source_id: baseline_amass
+train_manifest: /path/to/data/train/manifest.json
+val_manifest: /path/to/data/val/manifest.json
+source_probabilities:
+  baseline_amass: 1.0
+validation_source_ids:
+- baseline_amass
+sampling_strategy: uniform
+validation_sampling_strategy: uniform

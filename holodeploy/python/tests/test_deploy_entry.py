@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,15 @@ spec = importlib.util.spec_from_file_location('deploy_entry', REPO / 'ops/deploy
 deploy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(deploy)
 
+
+
+def test_legacy_record_rejected_before_setup(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["deploy.py", "record"])
+    monkeypatch.setattr(deploy, "environment", lambda: pytest.fail("unexpected deployment setup"))
+    with pytest.raises(SystemExit) as exc:
+        deploy.main()
+    assert exc.value.code == 2
+    assert "record is currently unsupported" in capsys.readouterr().err
 
 
 def plan_fixture(kind, mode, *, human=True):

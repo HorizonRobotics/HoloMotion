@@ -232,18 +232,97 @@ impl GroundCalibration {
 }
 
 /// Per-frame target generator.
+/// Automatic standing leg-chain length normalizer.
+///
+/// Measures the 4-segment 3D leg bone chain (`pelvis -> hip -> knee -> ankle -> foot`,
+/// averaged across left and right) over the initial `calibration_frames` of a sequence,
+/// takes the median, and locks `scale = clamp(standard_leg_m / measured_m, min_scale, max_scale)`.
+/// Because 3D bone segment lengths are invariant to knee flexion and body lean, this
+/// normalizes operator stature to the standard 1.8m human assumption without washing out
+/// intentional squats.
+#[derive(Clone, Debug)]
+pub struct LegChainNormalizer {
+    frames: usize,
+    standard_leg_m: f64,
+    min_scale: f64,
+    max_scale: f64,
+    samples: Vec<f64>,
+    locked_scale: Option<f64>,
+}
+
+impl LegChainNormalizer {
+    pub fn new(frames: usize, standard_leg_m: f64, min_scale: f64, max_scale: f64) -> Self {
+        LegChainNormalizer {
+            frames,
+            standard_leg_m,
+            min_scale,
+            max_scale,
+            samples: Vec::with_capacity(frames.max(1)),
+            locked_scale: if frames == 0 { Some(1.0) } else { None },
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.samples.clear();
+        self.locked_scale = if self.frames == 0 { Some(1.0) } else { None };
+    }
+
+    pub fn current_scale(&self) -> f64 {
+        self.locked_scale.unwrap_or(1.0)
+    }
+
+    fn measure_leg_chain(pos: &[Vec3; 24]) -> f64 {
+        // SMPL indices: 0=pelvis, 1=L_hip, 4=L_knee, 7=L_ankle, 10=L_foot;
+        //               2=R_hip, 5=R_knee, 8=R_ankle, 11=R_foot
+        let left = (pos[1] - pos[0]).norm()
+            + (pos[4] - pos[1]).norm()
+            + (pos[7] - pos[4]).norm()
+            + (pos[10] - pos[7]).norm();
+        let right = (pos[2] - pos[0]).norm()
+            + (pos[5] - pos[2]).norm()
+            + (pos[8] - pos[5]).norm()
+            + (pos[11] - pos[8]).norm();
+        0.5 * (left + right)
+    }
+
+    pub fn update(&mut self, pos: &[Vec3; 24]) -> f64 {
+        if let Some(s) = self.locked_scale {
+            return s;
+        }
+        let len = Self::measure_leg_chain(pos);
+        // Degenerate synthetic all-zero skeleton or invalid measurement -> keep 1.0
+        if !len.is_finite() || len < 0.35 {
+            return 1.0;
+        }
+        self.samples.push(len);
+        let mut tmp = self.samples.clone();
+        tmp.sort_by(|a, b| a.total_cmp(b));
+        let med = if tmp.len() % 2 == 1 {
+            tmp[tmp.len() / 2]
+        } else {
+            0.5 * (tmp[tmp.len() / 2 - 1] + tmp[tmp.len() / 2])
+        };
+        let scale = (self.standard_leg_m / med).clamp(self.min_scale, self.max_scale);
+        if self.samples.len() >= self.frames {
+            self.locked_scale = Some(scale);
+        }
+        scale
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct TargetGenerator {
     pub table: TargetTable,
     /// Targets that take part in the ground minimum.
     pub ground_mask: Vec<bool>,
     pub ground: GroundCalibration,
+    pub leg_norm: LegChainNormalizer,
     body_pos: [Vec3; 24],
     body_rot: [Quat; 24],
 }
 
 impl TargetGenerator {
-    pub fn new(table: TargetTable, scope_all: bool, ground: GroundCalibration) -> Self {
+    pub fn new(table: TargetTable, scope_all: bool, ground: GroundCalibration, leg_norm: LegChainNormalizer) -> Self {
         let feet: Vec<bool> = table
             .defs
             .iter()
@@ -258,6 +337,7 @@ impl TargetGenerator {
             table,
             ground_mask,
             ground,
+            leg_norm,
             body_pos: [Vec3::ZERO; 24],
             body_rot: [Quat::IDENTITY; 24],
         }
@@ -271,11 +351,13 @@ impl TargetGenerator {
             self.body_rot[j] = (UNITY_TO_RETARGET * raw * SMPL_JOINT_FRAME).normalized();
             self.body_pos[j] = Vec3::new(b[0] as f64, -(b[2] as f64), b[1] as f64);
         }
-        let root = self.body_pos[self.table.root_human_index];
+        let norm_scale = self.leg_norm.update(&self.body_pos);
+        let root = self.body_pos[self.table.root_human_index] * norm_scale;
         let scaled_root = root * self.table.root_scale;
         let mut min_z = f64::INFINITY;
         for (t, d) in self.table.defs.iter().enumerate() {
-            let scaled = (self.body_pos[d.human_index] - root) * d.scale + scaled_root;
+            let body_p = self.body_pos[d.human_index] * norm_scale;
+            let scaled = (body_p - root) * d.scale + scaled_root;
             let u = (self.body_rot[d.human_index] * d.rot_offset).normalized();
             pos[t] = scaled + u.rotate(d.pos_offset);
             rot[t] = u;
@@ -314,5 +396,28 @@ mod tests {
         let mut lift = GroundCalibration::new(3, 0.0, true);
         assert_eq!(lift.update(0.5), 0.0);
         assert_eq!(lift.update(-0.1), 0.1);
+    }
+
+    #[test]
+    fn leg_chain_normalizer_scales_short_and_locks() {
+        let mut n = LegChainNormalizer::new(3, 1.028, 0.75, 1.35);
+        let mut pos = [Vec3::ZERO; 24];
+        // Construct a 0.834m leg chain (pelvis=0.74, hip=0.66, knee=0.35, ankle=0.04, foot=0.0 + 0.114 fwd)
+        for (h, k, a, f) in [(1, 4, 7, 10), (2, 5, 8, 11)] {
+            pos[0] = Vec3::new(0.0, 0.0, 0.74);
+            pos[h] = Vec3::new(0.0, 0.0, 0.66); // 0.08
+            pos[k] = Vec3::new(0.0, 0.0, 0.35); // 0.31
+            pos[a] = Vec3::new(0.0, 0.0, 0.04); // 0.31
+            pos[f] = Vec3::new(0.126, 0.0, 0.0); // ~0.132 -> sum ~0.832
+        }
+        let s0 = n.update(&pos);
+        assert!((s0 - 1.028 / 0.8321778656).abs() < 1e-4, "s0={s0}");
+        let _ = n.update(&pos);
+        let s2 = n.update(&pos);
+        // Frame 4 with different length must stay locked to s2!
+        pos[0] = Vec3::new(0.0, 0.0, 0.90);
+        assert_eq!(n.update(&pos), s2);
+        n.reset();
+        assert_ne!(n.update(&pos), s2);
     }
 }

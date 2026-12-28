@@ -80,8 +80,8 @@ HOLODEPLOY_VIEWER=true HOLODEPLOY_REALTIME=true make sim
 - [Orin 本体运行时](controller/holomotion_orchestration.md)：会话、进程和停止顺序。
 
 工作站 `Makefile.workspace` 与机器人部署目录的 `Makefile.operator-holomotion-g1` 不同。
-`make prepare` 是无动作准备；`make run` / `make record` 是需要现场确认及 START 的真机入口。
-`record` 增加运行时状态 episode；`start` 是 `run` 的别名。
+`make prepare` 是无动作准备；`make run` 是需要现场确认及 START 的真机入口。
+`start` 是 `run` 的别名。
 
 控制权释放本身可能撤掉原厂支撑。只有现场确认吊架/支撑、急停、控制权和匹配的模型与参考，
 并通过相应检查后才能启动。本文更新没有执行任何仿真或真机动作，也不新增验收结论。

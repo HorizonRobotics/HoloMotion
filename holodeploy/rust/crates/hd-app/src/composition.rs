@@ -175,7 +175,7 @@ fn validate(
                     "operator_xr" => {
                         let mode = source.str_or("mode", "sonic");
                         ensure!(matches!((mode, controller_kind),
-                            ("sonic", "sonic") | ("holomotion", "holomotion_motion") | ("holomotion", "holomotion_link")),
+                            ("sonic", "sonic") | ("holomotion", "holomotion_motion") | ("holomotion", "holomotion_link") | ("holomotion", "holomotion_v21_flow")),
                             "source '{name}' operator_xr mode '{mode}' is incompatible with controller '{controller_kind}'; select a command adapter");
                     }
                     "sonic_zmq" => ensure!(controller_kind == "sonic",
@@ -194,7 +194,7 @@ fn validate(
                         "source '{name}' needs a joint-reference controller"),
                     "remote" | "keyboard" if source.bool_or("locomotion", true) => {
                         // HoloMotion walks on the sticks' `velocity` in its stand sub-mode
-                        let stand_walk = matches!(controller_kind, "holomotion_motion" | "holomotion_link" | "supermimic_mlp" | "supermimic_transformer" | "supermimic_heft" | "holomotion_1_5")
+                        let stand_walk = matches!(controller_kind, "holomotion_motion" | "holomotion_link" | "holomotion_v21_flow" | "supermimic_mlp" | "supermimic_transformer" | "supermimic_heft" | "holomotion_1_5")
                             && cfg.at("controller.stand_walk").is_some_and(|w| !w.is_null() && w.bool_or("enabled", true));
                         ensure!(controller_kind == "sonic" || stand_walk || joystick.is_some(),
                             "source '{name}' emits SONIC locomotion; disable locomotion for event-only use or select an adapter");

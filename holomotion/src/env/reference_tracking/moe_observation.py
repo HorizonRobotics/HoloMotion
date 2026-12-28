@@ -19,7 +19,7 @@ FUTURE_DIM = 47
 
 def prepare_reference(motion):
     """Cache original actor derivatives without changing task data."""
-    from holomotion.src.motion_tracking.reference_observation import (
+    from holomotion.src.core.kinematics.reference_motion import (
         derive_reference_kinematics_torch,
     )
 

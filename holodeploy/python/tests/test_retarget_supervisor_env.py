@@ -10,11 +10,19 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 
 
+RUNTIME = Path(os.environ.get("HOLODEPLOY_TEST_BIN_DIR", ROOT / "rust/target/release")) / "holodeploy-rs"
+if not RUNTIME.exists():
+    RUNTIME = ROOT / "bin/holodeploy-rs"
+pytestmark = pytest.mark.skipif(
+    not RUNTIME.is_file(), reason="Build holodeploy-rs to resolve the deployment plan"
+)
+
+
 def probe(tmp_path, env_text):
     env_file = tmp_path / 'child.env'
     env_file.write_text(env_text)
     env = {k: v for k, v in os.environ.items() if not k.startswith(('HOLODEPLOY_', 'UNITREE_'))}
-    env.update(HOLODEPLOY_ROOT=str(ROOT), HOLODEPLOY_ENV_FILE='/dev/null',
+    env.update(HOLODEPLOY_RS=str(RUNTIME), HOLODEPLOY_ROOT=str(ROOT), HOLODEPLOY_ENV_FILE='/dev/null',
                HOLODEPLOY_STATE_DIR=str(tmp_path / 'state'), HOLODEPLOY_LOG_DIR=str(tmp_path / 'logs'),
                HOLODEPLOY_RETARGET_PY=sys.executable, HOLODEPLOY_RETARGET_ENV_FILE=str(env_file),
                HOLODEPLOY_RETARGET_ARGS='--fake-backend --fake-warmup-s 0.5',

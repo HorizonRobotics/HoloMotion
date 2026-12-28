@@ -62,6 +62,6 @@ Both commands default to `sim_holomotion_v2.yaml`. This profile automatically pe
 - [HoloMotion-2 body deployment](controller/holomotion_v2_deploy.en.md): preflight, model/FK, state transitions and acceptance boundaries.
 - [Orin body runtime](controller/holomotion_orchestration.md): sessions, processes and stopping order.
 
-The workstation's `Makefile.workspace` and robot deployment directory's `Makefile.operator-holomotion-g1` provide different entrypoints. `make prepare` performs no-action preparation; `make run` / `make record` are real-robot entrypoints requiring on-site confirmation and START. `record` adds runtime state episodes; `start` aliases `run`.
+The workstation's `Makefile.workspace` and robot deployment directory's `Makefile.operator-holomotion-g1` provide different entrypoints. `make prepare` performs no-action preparation; `make run` is a real-robot entrypoint requiring on-site confirmation and START. `start` aliases `run`.
 
 Releasing control can remove the factory controller's active support. Start only after on-site confirmation of the gantry/support, emergency stop, control ownership, matching model and reference, and successful applicable checks. This documentation update runs no simulation or robot motion and adds no acceptance claim.

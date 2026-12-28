@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release preconditions (claw/sop/05-release.md, L0 part 1); `make release-check` then runs lint/tests.
+"""Release preconditions; `make release-check` then runs lint/tests.
 
 Checks: no uncommitted tracked changes; pyproject / Cargo workspace / Cargo.lock versions agree; a v* tag on HEAD
 matches that version; CHANGELOG has the version section; claw/notes-before-release holds only
@@ -50,9 +50,11 @@ def check() -> list[str]:
     if not re.search(rf"^## \[{re.escape(version)}\]", (ROOT / "CHANGELOG.md").read_text(), re.M):
         errors.append(f"CHANGELOG.md has no '## [{version}]' section")
 
-    notes = sorted(p.name for p in (ROOT / "claw/notes-before-release").iterdir() if p.name != "README.md")
-    if notes:
-        errors.append(f"claw/notes-before-release not cleared: {', '.join(notes)}")
+    notes_dir = ROOT / "claw/notes-before-release"
+    if notes_dir.is_dir():
+        notes = sorted(p.name for p in notes_dir.iterdir() if p.name != "README.md")
+        if notes:
+            errors.append(f"claw/notes-before-release not cleared: {', '.join(notes)}")
 
     listed: dict[str, int] = {}
     for name, n in CONTRACT.findall((ROOT / "contracts/README.md").read_text()):

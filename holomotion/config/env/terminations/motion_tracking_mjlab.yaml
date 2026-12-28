@@ -1,0 +1,12 @@
+# @package _global_
+
+defaults:
+- /env/terminations/motion_tracking
+- _self_
+terminations:
+  anchor_ref_z_far:
+    params:
+      threshold: 0.25
+  joint_vel_out_of_manual_limit:
+    params:
+      max_velocity: 1000.0

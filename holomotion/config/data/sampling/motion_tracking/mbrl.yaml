@@ -1,0 +1,9 @@
+actor_anchor_sampling: initial_state
+failure_guidance:
+  enabled: true
+  probability: 0.3
+  bin_frames: 50
+sparse_target_profile_probabilities:
+- 0.2
+- 0.6
+- 0.2

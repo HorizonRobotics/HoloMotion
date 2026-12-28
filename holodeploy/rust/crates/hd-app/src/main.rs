@@ -91,6 +91,12 @@ enum Cmd {
         #[arg(long)]
         print_sha: bool,
     },
+    /// exercise joystick walking and replay with no HAL or robot transport
+    #[cfg(feature = "holomotion")]
+    WalkCheck {
+        #[command(flatten)]
+        p: ProfileArgs,
+    },
     /// list recorded episodes
     Episodes {
         #[arg(default_value = "~/holodeploy_data/episodes")]
@@ -119,6 +125,8 @@ fn main() -> ExitCode {
             robot,
             print_sha,
         } => cmd_model_check(&config, &robot, print_sha),
+        #[cfg(feature = "holomotion")]
+        Cmd::WalkCheck { p } => profile(&p).and_then(|cfg| hd_app::walk_check::run(&cfg).map(|()| 0)),
         Cmd::Episodes { root, limit } => cmd_episodes(&root, limit),
     };
     let code = match r {
@@ -371,7 +379,7 @@ fn cmd_model_check(config: &str, robot_path: &str, print_sha: bool) -> Result<u8
     // HoloMotion (v1.4.1 motion + v2.0 link) needs a reference window before it
     // can be activated: a standing one.
     #[cfg(feature = "holomotion")]
-    let frame = if matches!(info.kind.as_str(), "holomotion_motion" | "holomotion_link") {
+    let frame = if matches!(info.kind.as_str(), "holomotion_motion" | "holomotion_link" | "holomotion_v21_flow") {
         hd_controllers::holomotion::static_window_frame(&q, 0.79, 1.0 / info.control_hz)
     } else {
         CommandFrame::default()

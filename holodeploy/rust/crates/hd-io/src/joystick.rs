@@ -11,6 +11,7 @@ use crate::util::cfg_f64;
 pub struct LocomotionMapper {
     pub dt: f64,
     pub max_speed: f64,
+    pub max_lateral_speed: f64,
     pub yaw_rate: f64,
     pub deadzone: f64,
     pub slow_walk_below: f64,
@@ -27,20 +28,22 @@ impl Default for LocomotionMapper {
 
 impl LocomotionMapper {
     pub fn new(dt: f64, max_speed: f64, yaw_rate: f64, deadzone: f64, slow_walk_below: f64) -> Self {
-        Self { dt, max_speed, yaw_rate, deadzone, slow_walk_below, yaw: 0.0, mode_override: None, height: -1.0 }
+        Self { dt, max_speed, max_lateral_speed: 0.5, yaw_rate, deadzone, slow_walk_below, yaw: 0.0, mode_override: None, height: -1.0 }
     }
 
-    /// From a `mapper:` mapping (keys `dt, max_speed, yaw_rate, deadzone, slow_walk_below`),
+    /// From a `mapper:` mapping (keys `dt, max_speed, max_lateral_speed, yaw_rate, deadzone, slow_walk_below`),
     /// starting from `base` defaults.
     pub fn from_value(cfg: Option<&Value>, base: LocomotionMapper) -> Self {
         let Some(c) = cfg.filter(|c| c.is_mapping()) else { return base };
-        Self::new(
+        let mut mapper = Self::new(
             cfg_f64(c, "dt", base.dt),
             cfg_f64(c, "max_speed", base.max_speed),
             cfg_f64(c, "yaw_rate", base.yaw_rate),
             cfg_f64(c, "deadzone", base.deadzone),
             cfg_f64(c, "slow_walk_below", base.slow_walk_below),
-        )
+        );
+        mapper.max_lateral_speed = cfg_f64(c, "max_lateral_speed", base.max_lateral_speed);
+        mapper
     }
 
     pub fn reset(&mut self) {
@@ -84,7 +87,7 @@ impl LocomotionMapper {
     pub fn velocity(&self, forward: f64, lateral: f64, turn: f64) -> [f64; 3] {
         [
             (self.dz(forward) * self.max_speed) as f32 as f64,
-            (-self.dz(lateral) * 0.5) as f32 as f64,
+            (-self.dz(lateral) * self.max_lateral_speed) as f32 as f64,
             (-self.dz(turn) * self.yaw_rate) as f32 as f64,
         ]
     }

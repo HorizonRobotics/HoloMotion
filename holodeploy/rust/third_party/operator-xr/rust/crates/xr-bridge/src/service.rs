@@ -305,7 +305,7 @@ name: "head-camera"
 video:
   feeds:
     - name: head
-      rtsp_url: "rtsp://10.79.252.23:8554/head"
+      rtsp_url: "rtsp://198.51.100.23:8554/head"
       tcp_port: 12345
       udp_port: 22345
       width: 1920

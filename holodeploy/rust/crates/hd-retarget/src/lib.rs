@@ -37,7 +37,7 @@ pub use ik::{LmParams, SolveStats};
 use kinematics::KinematicModel;
 use math::{Quat, Vec3};
 use pack::Projector;
-use targets::{GroundCalibration, TargetGenerator, TargetTable};
+use targets::{GroundCalibration, LegChainNormalizer, TargetGenerator, TargetTable};
 
 pub const QPOS_DIM: usize = 36;
 pub const DOF_DIM: usize = 29;
@@ -115,6 +115,16 @@ pub struct RetargetConfig {
     pub ground_height: f64,
     /// Python profiling switch (ignored).
     pub profile_timing: bool,
+    /// Auto-normalize human skeleton 3D positions by initial standing leg-chain length.
+    pub auto_leg_length_norm: bool,
+    /// Number of initial frames per sequence to measure median 3D leg-chain length before locking.
+    pub leg_norm_calibration_frames: u32,
+    /// Standard human 3D leg-chain length (pelvis->hip->knee->ankle->foot, m) for 1.8m assumption.
+    pub standard_leg_chain_m: f64,
+    /// Safety clamp lower bound on leg normalization scale.
+    pub leg_norm_min_scale: f64,
+    /// Safety clamp upper bound on leg normalization scale.
+    pub leg_norm_max_scale: f64,
 }
 
 impl Default for RetargetConfig {
@@ -136,6 +146,11 @@ impl Default for RetargetConfig {
             ground_lift_only: false,
             ground_height: 0.0,
             profile_timing: false,
+            auto_leg_length_norm: false,
+            leg_norm_calibration_frames: 30,
+            standard_leg_chain_m: 1.028,
+            leg_norm_min_scale: 0.75,
+            leg_norm_max_scale: 1.35,
         }
     }
 }
@@ -191,6 +206,17 @@ impl RetargetConfig {
         ensure!(
             self.ground_height.is_finite(),
             "ground_height must be finite"
+        );
+        ensure!(
+            self.standard_leg_chain_m.is_finite() && self.standard_leg_chain_m > 0.0,
+            "standard_leg_chain_m must be finite and > 0"
+        );
+        ensure!(
+            self.leg_norm_min_scale.is_finite()
+                && self.leg_norm_max_scale.is_finite()
+                && self.leg_norm_min_scale > 0.0
+                && self.leg_norm_min_scale <= self.leg_norm_max_scale,
+            "leg_norm_min_scale..=leg_norm_max_scale must be finite and > 0"
         );
         Ok(())
     }
@@ -306,7 +332,18 @@ impl Retargeter {
             cfg.ground_height,
             cfg.ground_lift_only,
         );
-        let targets = TargetGenerator::new(table, cfg.ground_target_scope == "all", ground);
+        let leg_frames = if cfg.auto_leg_length_norm {
+            cfg.leg_norm_calibration_frames as usize
+        } else {
+            0
+        };
+        let leg_norm = LegChainNormalizer::new(
+            leg_frames,
+            cfg.standard_leg_chain_m,
+            cfg.leg_norm_min_scale,
+            cfg.leg_norm_max_scale,
+        );
+        let targets = TargetGenerator::new(table, cfg.ground_target_scope == "all", ground, leg_norm);
         let solver = IkSolver::new(&model, pos, rot, cfg.joint_limit_weight);
         let projector = Projector::new(
             &model.limit_lower[6..],
@@ -361,9 +398,15 @@ impl Retargeter {
     pub fn reset(&mut self) {
         self.q.copy_from_slice(&self.model.q0);
         self.targets.ground.reset();
+        self.targets.leg_norm.reset();
         self.projector.reset();
         self.ground_offset = 0.0;
         self.stats = SolveStats::default();
+    }
+
+    /// Current locked/active leg-chain normalization scale.
+    pub fn leg_norm_scale(&self) -> f64 {
+        self.targets.leg_norm.current_scale()
     }
 
     /// Retarget one skeleton sample. Inputs are not validated (callers reject non-finite

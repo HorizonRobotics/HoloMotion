@@ -1,7 +1,12 @@
 """Current-state FK and compiled-runtime routing without policy weights."""
 
 from types import SimpleNamespace
+import importlib.util
 import unittest
+
+for dependency in ('warp', 'mujoco'):
+    if importlib.util.find_spec(dependency) is None:
+        raise unittest.SkipTest(f"Install {dependency} to run this evaluation test")
 
 import mujoco
 import numpy as np

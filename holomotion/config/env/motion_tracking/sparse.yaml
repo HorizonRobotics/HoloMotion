@@ -1,0 +1,32 @@
+# @package _global_
+
+defaults:
+- /env/motion_tracking/base
+- _self_
+env:
+  config:
+    commands:
+      ref_motion:
+        params:
+          link_observation: ${link_observation}
+    seed: 20260912
+    tracking_extensions:
+      enabled: true
+      command_name: ref_motion
+      command_noise:
+        enabled: true
+        distribution: uniform
+        features:
+          target_pos:
+          - -0.05
+          - 0.05
+          position_error:
+          - -0.05
+          - 0.05
+          target_rot6d:
+          - -0.05
+          - 0.05
+          rotation_error6d:
+          - -0.05
+          - 0.05
+  _target_: holomotion.src.env.isaaclab.mode_masked.ModeMaskedMotionTrackingEnv

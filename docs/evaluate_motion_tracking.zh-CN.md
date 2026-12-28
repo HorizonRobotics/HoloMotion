@@ -62,7 +62,7 @@ NPZ 必须包含[文件规范](holomotion_motion_file_spec.zh-CN.md#npz--键和�
 ```bash
 source train.env
 "$Train_CONDA_PREFIX/bin/python" -m holomotion.src.evaluation.eval_mujoco_sim2sim \
-  --config-name=evaluation/eval_mujoco_sim2sim \
+  --config-name=evaluation/standalone/mujoco \
   ckpt_onnx_path=/path/to/run/exported/model_500.onnx \
   robot_xml_path=assets/robots/unitree/G1/29dof/scene_29dof.xml \
   evaluation_data.backend=hdf5_v2 \

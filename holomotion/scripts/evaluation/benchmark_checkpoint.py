@@ -101,7 +101,7 @@ def load_policy(path, expected_sha=None):
 
 def build_compact_actor(weights, config, device):
     """Build the compact tracking actor from a verified policy export."""
-    from holomotion.src.algo.supermimic.transformer import SharedTransformerPolicy
+    from holomotion.src.algo.supermimic.models.transformer import SharedTransformerPolicy
 
     policy = (
         SharedTransformerPolicy(
@@ -116,7 +116,7 @@ def build_compact_actor(weights, config, device):
         .eval()
     )
     if config.get("learned_residual_gate", False):
-        from holomotion.src.algo.supermimic.stage3 import add_residual_gate
+        from holomotion.src.algo.supermimic.models.stage3 import add_residual_gate
 
         if config["num_fine_experts"] != 1024 or config["top_k"] != 2:
             raise ValueError("Evaluation requires the final hard Top-2 residual gate")

@@ -115,15 +115,15 @@ The image `holodeploy:orin-jp5-release` is the runtime container (Python 3.10 + 
 ```bash
 sudo apt-get install -y qemu-user-static binfmt-support
 bash images/build.sh orin-jp5 release        # produces holodeploy:orin-jp5-release (arm64)
-docker save holodeploy:orin-jp5-release | gzip > /tmp/holodeploy.tar.gz
-scp /tmp/holodeploy.tar.gz unitree@<ORIN_IP>:/tmp/
-ssh unitree@<ORIN_IP> 'docker load < /tmp/holodeploy.tar.gz'
+docker save holodeploy:orin-jp5-release | gzip > "$HOME/holodeploy.tar.gz"
+scp "$HOME/holodeploy.tar.gz" unitree@<ORIN_IP>:
+ssh unitree@<ORIN_IP> 'docker load < "$HOME/holodeploy.tar.gz"'
 ```
 
 **Option B (no sudo, build offline on the robot)**
 
 1. Pull the arm64 base image on the workstation: `docker pull --platform linux/arm64 ubuntu:22.04`,
-   `docker save ubuntu:22.04 | gzip > /tmp/ubuntu-arm64.tar.gz`, transfer it, then `docker load` on the robot.
+   `docker save ubuntu:22.04 | gzip > "$HOME/ubuntu-arm64.tar.gz"`, transfer it, then `docker load` on the robot.
 2. Transfer `images/Dockerfile`, `images/jp5-requirements.txt`, and `python/` to the robot.
 3. On the robot, build natively: `docker build --target orin-jp5 -t holodeploy:orin-jp5-release .`
    (apt/pip need internet; if the robot has none, run a temporary HTTP forward proxy on the workstation).
@@ -168,7 +168,7 @@ REMOTE
 
 > `HOLOMOTION_V2_MODEL=/models/model_10500.onnx` must use the container path `/models/...`.
 > Without it, the relative path `models/...` resolves through the payload's `models` symlink to
-> the host path `/home/unitree/ws/holodeploy/models/...`, and preflight reports
+> the host path `~/ws/holodeploy/models/...`, and preflight reports
 > `missing model_10500.onnx`.
 
 ---
@@ -224,8 +224,7 @@ Put the clip npz under `~/ws/holodeploy/data/holomotion_clips/`, then follow the
 | Symptom | Cause / fix |
 |---|---|
 | `terminate called ... getpwuid error uid:1000` | The container lacks an NSS identity overlay; run `python3 ops/runtime/orin_jp5_container_identity.py --base ~/ws/holodeploy --image <image>` before starting, and mount `site/container-identity/{passwd,group}` onto `/etc/{passwd,group}` |
-| `[FAIL] model policy: missing /home/unitree/ws/holodeploy/models/model_10500.onnx` | `HOLOMOTION_V2_MODEL` is not the container path `/models/...`; see step 7 |
-| `make record` fails with `missing holodeploy-collect` | Legacy logic maps `HOLODEPLOY_UNIFIED_MODE=record` to "collector required"; the body deployment sets that mode to `run` (see `ops/orin_jp5_session.py`) and keeps `recording.enabled` for runtime episodes |
+| `[FAIL] model policy: missing ~/ws/holodeploy/models/model_10500.onnx` | `HOLOMOTION_V2_MODEL` is not the container path `/models/...`; see step 7 |
 | `cargo: transfer too slow` / stuck on crates.io | Configure the cargo mirror (step 3.4) or use a proxy |
 | Workstation arm64 image build fails with `exec format error` | Missing qemu; install `qemu-user-static` (Option A) or build offline on the robot (Option B) |
 

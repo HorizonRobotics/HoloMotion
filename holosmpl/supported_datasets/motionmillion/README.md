@@ -9,15 +9,7 @@ English | [简体中文](README.zh-CN.md)
   272-dimensional `.npy` motions
 - HoloSMPL source key: `motionmillion`
 
-Convert the downloaded motions first:
-
-```bash
-python holomotion/src/data_curation/smplify/smplify_motionmillion.py \
-  --src_folder /path/to/motion_272rpr \
-  --tgt_folder /path/to/MotionMillion/smplx
-```
-
-Then run HoloSMPL:
+Convert the downloaded 272-dimensional `.npy` motions to canonical Z-up SMPL-family `.npz` files using the upstream MotionMillion tools, then run HoloSMPL:
 
 ```bash
 python -m holosmpl convert \

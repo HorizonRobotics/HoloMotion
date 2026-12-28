@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified native deployment. Uses only Python's standard library until recording prep."""
+"""Inspect or stop a legacy deployment."""
 from __future__ import annotations
 
 import argparse
@@ -262,7 +262,7 @@ def build(args, env):
             shutil.copy2(ROOT / 'ops/env/robot.env.example', site)
             print('Created ops/env/robot.env; fill this machine’s hardware/model paths once.')
         print('Built and installed: ' + ', '.join(BINS))
-        print('Next: make run [POLICY=<name>] or make record [POLICY=<name>]; --profile accepts explicit compositions')
+        print('Next: make run [POLICY=<name>]; --profile accepts explicit compositions')
 
 
 def python(env):
@@ -419,7 +419,8 @@ def check_record(policy, state, env, profile, plan):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['sync', 'build', 'run', 'record', 'status', 'stop', '_receive-identity'])
+    parser.add_argument('command', metavar='{status,stop}',
+                        choices=['sync', 'build', 'run', 'record', 'status', 'stop', '_receive-identity'])
     parser.add_argument('--ip', default=os.environ.get('IP', ''))
     parser.add_argument('--user', default=os.environ.get('ROBOT_USER', 'unitree'))
     parser.add_argument('--directory', default=os.environ.get('ROBOT_DIR', 'ws/holodeploy'))
@@ -428,8 +429,11 @@ def main():
                         help='explicit composition profile; POLICY only names the session directory')
     parser.add_argument('--jobs', type=int, default=int(os.environ.get('JOBS', '4')))
     args = parser.parse_args()
+    if args.command == 'record':
+        parser.error("record is currently unsupported in the open-source deploy.py entrypoint. "
+                     "No deployment was started.")
     if args.command not in ('status', 'stop'):
-        raise RuntimeError('The legacy Thor build/sync/run/record entrypoint was removed. '
+        raise RuntimeError('The legacy Thor build/sync/run entrypoint was removed. '
                            'Use make rust-build or the Orin JP5 payload/session entrypoints.')
     if args.command == '_receive-identity':
         receive_identity()

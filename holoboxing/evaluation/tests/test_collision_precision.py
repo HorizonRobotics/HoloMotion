@@ -1,6 +1,11 @@
 """Thin-face projection regression on CPU and available CUDA devices."""
 
+import importlib.util
 import unittest
+
+for dependency in ('warp', 'mujoco_warp'):
+    if importlib.util.find_spec(dependency) is None:
+        raise unittest.SkipTest(f"Install {dependency} to run this evaluation test")
 
 import numpy as np
 import warp as wp

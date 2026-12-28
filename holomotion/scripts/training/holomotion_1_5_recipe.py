@@ -24,7 +24,7 @@ from holomotion.src.env.reference_tracking.release_objective import (
     WHOLE_BODY_TRACKING,
     canonical_tracking_recipe,
 )
-from holomotion.src.training.h5_manifest import resolve_dataset_group_masses
+from holomotion.src.data.reference.h5_manifest import resolve_dataset_group_masses
 
 SIX_LIBRARY_NAMES = (
     "teleoperation_v14",
@@ -322,7 +322,7 @@ def run(config, catalog, print_config, runtime_defaults=None):
         with warp_cache, torch_training_cache(config.device, benchmark=bool(config.benchmark_plants)):
             execute(config)
     else:
-        from holomotion.src.algo.supermimic.distributed_stage1 import stage1_rank
+        from holomotion.src.algo.supermimic.runtime.distributed_stage1 import stage1_rank
 
         with stage1_rank(config) as (rank_config, group):
             with torch_training_cache(rank_config.device, benchmark=True):

@@ -1,0 +1,8 @@
+# @package _global_
+
+defaults:
+- /robot/unitree/G1/29dof/isaaclab
+- _self_
+robot:
+  asset:
+    urdf_file: assets/robots/${robot.humanoid_type}/g1_29dof_rev_1_0_s100.urdf

@@ -31,16 +31,14 @@ for the other. Both use the current body-only session implementation for Orin.
 | Command in the robot deployment base | Scope |
 | --- | --- |
 | `make prepare` | Preparation, retarget check, read-only preflight and runtime dependency checks; no body actuation |
-| `make prepare MODE=record` | Preparation for state-recording mode; still no body actuation |
 | `make policy-check` | Controlled shadow/no-writer policy check with its PASSIVE gate |
 | `make retarget-check` | Reference-side check; does not start body control |
 | `make status` / `make version` | Inspect the owned session / deployed identity |
 | `make run` | **Real-robot body VR**, requires on-site confirmation and interactive START |
-| `make record` | **Real-robot body VR plus runtime state episodes**, with the same authorization |
 | `make start` | Compatibility alias for `make run` |
 | `make stop` | Stop the owned session after the operator makes the robot safe |
 
-`run` and `record` are alternatives, not stacks to run concurrently. The current entrypoint starts only the services required for body control.
+The current entrypoint starts only the services required for body control.
 
 ## Profile construction
 
@@ -50,8 +48,7 @@ for the other. Both use the current body-only session implementation for Orin.
 policy period is 20 ms and the output contains 29 joint targets.
 
 The session explicitly disables external hand/collection services and video
-feeds. In record mode it enables `recording.enabled` and
-`runtime.auto_record_on_activate`; it does not enable the old collection graph.
+feeds.
 Do not reintroduce old environment overrides to make removed services start.
 
 The live path is Operator XR body input → HoloRetarget → 50 Hz `reference_qpos`
@@ -85,7 +82,7 @@ The current body deployment keeps the XR receiver, retarget sidecar, policy and 
 `holodeploy-guard` owns the robot FSM and the HAL writer. `holodeploy-rs` sends
 policy outputs through the guard IPC, not directly to hardware. Model failure,
 IPC/heartbeat failure, stale commands and the hardware-facing watchdog remain
-separate protection paths. See [runtime architecture](../../claw/architecture/details.md).
+separate protection paths.
 
 For an ordinary v2 HOLD request, the configured bounded STAND preparation runs
 before the guard takes over. STAND still uses policy inference; Guard HOLD does

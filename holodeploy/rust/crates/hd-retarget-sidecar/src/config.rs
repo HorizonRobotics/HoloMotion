@@ -135,6 +135,8 @@ struct RawConfig {
     #[allow(dead_code)]
     warp_device: Option<String>,
     holoretarget: Option<RetargetConfig>,
+    // Rust sidecar opt-in; kept outside the shared Python HoloRetargetConfig keys.
+    rust_auto_leg_length_norm: Option<bool>,
     sanity: Option<Sanity>,
 }
 
@@ -247,6 +249,9 @@ impl SidecarConfig {
             h.asset_root = expand(&h.asset_root);
             c.holoretarget = h;
         }
+        if let Some(enabled) = raw.rust_auto_leg_length_norm {
+            c.holoretarget.auto_leg_length_norm = enabled;
+        }
         if let Some(s) = raw.sanity {
             c.sanity = s;
         }
@@ -283,6 +288,18 @@ mod tests {
     fn repo_config_is_the_default() {
         let p = hd_core::config::repo_root().join("configs/retarget/holoretarget.yaml");
         assert_eq!(SidecarConfig::load(&p).unwrap(), SidecarConfig::default());
+    }
+
+    #[test]
+    fn v21_config_only_enables_leg_normalization() {
+        let dir = hd_core::config::repo_root().join("configs/retarget");
+        let mut common = SidecarConfig::load(&dir.join("holoretarget.yaml")).unwrap();
+        assert!(!common.holoretarget.auto_leg_length_norm);
+        common.holoretarget.auto_leg_length_norm = true;
+        assert_eq!(
+            SidecarConfig::load(&dir.join("holoretarget_v21.yaml")).unwrap(),
+            common
+        );
     }
 
     #[test]

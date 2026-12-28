@@ -14,7 +14,7 @@ import torch
 import warp as wp
 from mujoco_warp._src.types import ContactType
 
-from holomotion.src.evaluation.reference_tracking.canonical_gpu.driver import (
+from holomotion.src.env.reference_tracking.canonical_gpu.driver import (
     CanonicalDriver,
 )
 from holomotion.src.env.reference_tracking.warp_backend import (

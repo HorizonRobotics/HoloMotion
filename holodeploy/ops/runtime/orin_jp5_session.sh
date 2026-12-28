@@ -130,6 +130,7 @@ exec docker run --rm "${tty[@]}" --name "$name" --label holodeploy.owner=orin-jp
   -e HOLODEPLOY_RETARGET_PY=/opt/venv/bin/python \
   -e HOLODEPLOY_RETARGET_ENV_FILE=/workspace/ops/runtime/orin_jp5_retarget.env \
   -e HOLOMOTION_V2_MODEL="${HOLOMOTION_V2_MODEL:-/models/model_10500.onnx}" \
+  -e HOLOMOTION_V21_MODEL="${HOLOMOTION_V21_MODEL:-/models/holomotion_v21/flow5.onnx}" \
   -e HOLODEPLOY_JOYSTICK_MODEL="${HOLODEPLOY_JOYSTICK_MODEL:-/models/supermimic_final/transformer/policy.onnx}" \
   -e HOLODEPLOY_JOYSTICK_MANIFEST="${HOLODEPLOY_JOYSTICK_MANIFEST:-/models/supermimic_final/transformer/manifest.json}" \
   -e LD_LIBRARY_PATH=/workspace/lib/aarch64:/opt/host-gpu:/host-tegra:/host-cuda/lib64:/host-egl \

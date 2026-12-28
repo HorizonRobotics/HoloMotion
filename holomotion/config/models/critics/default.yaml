@@ -1,0 +1,8 @@
+critic_hidden_dims:
+- 2048
+- 2048
+- 2048
+- 2048
+critic_input_normalization: native_ema
+critic_normalizer_minimum_scale: 0.001
+critic_backend: native_ppo

@@ -473,7 +473,7 @@ class CompactReferencePool(CompactMotionLib):
                 observation_scope="Same existing asynchronous coverage readback; not a new per-step host synchronization")
                 for i, name in enumerate(self.dataset_group_names)]
         if final:
-            from holomotion.src.algo.supermimic.reference_source import (
+            from holomotion.src.env.reference_tracking.reference_source import (
                 sampled_coverage_from_bitmap,
             )
 

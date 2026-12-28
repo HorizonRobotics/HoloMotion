@@ -1,0 +1,25 @@
+# @package _global_
+
+# Shared MJLab whole-body 14-point motion-tracking task contract.
+# Both PPO Teacher and world-model RL inherit from this preset independently.
+defaults:
+- /training/motion_tracking/ppo/mjlab
+- /env/simulation: mjlab
+- /robot/unitree/G1/29dof/mjlab_teacher_assets
+- override /algo/ppo: mjlab
+- override /env/commands/motion_tracking: whole_body_14
+- override /env/observations: motion_tracking/link_with_future_mask
+- override /models: assemblies/motion_tracking_link_cross_attention
+- override /env/rewards: motion_tracking/mjlab
+- override /env/terminations: motion_tracking_mjlab
+- override /data/sampling/motion_tracking: mjlab
+- override /evaluation/training_hook: null
+- _self_
+
+motion_h5_path: null
+experiment_save_dir: null
+env:
+  config:
+    ckpt_dir: ${experiment_dir}
+    eval_log_dir: ${experiment_dir}/eval
+    save_rendering_dir: ${experiment_dir}/rendering

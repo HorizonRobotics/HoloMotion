@@ -588,8 +588,8 @@ mod tests {
     #[test]
     fn shell_values_cannot_execute_profile_text() {
         assert_eq!(
-            shell_quote("x'$(touch /tmp/bad)"),
-            "'x'\"'\"'$(touch /tmp/bad)'"
+            shell_quote("x'$(touch unexpected-file)"),
+            "'x'\"'\"'$(touch unexpected-file)'"
         );
     }
     #[test]

@@ -71,7 +71,7 @@ class _RootOnlyFK:
     """Same reader quaternion round trip as MotionLib's root-only path."""
 
     def __call__(self, arrays, fps, prefix="ref_"):
-        from holomotion.src.training.h5_dataloader import torch_utils
+        from holomotion.src.core.math import tensor_math as torch_utils
 
         q = torch_utils.xyzw_to_wxyz(arrays[prefix + "root_rot"])
         q = torch_utils.wxyz_to_xyzw(
@@ -270,7 +270,7 @@ class CompactMotionLib(MotionLib):
         from torch.utils.data import DataLoader
 
         from holomotion.src.env.reference_tracking.robot import G1_JOINT_NAMES
-        from holomotion.src.training.h5_dataloader import Hdf5RootDofDataset
+        from holomotion.src.data.reference.dataset import Hdf5RootDofDataset
 
         if residency not in ("gpu", "host"):
             raise ValueError("Compact residency must be gpu or host")

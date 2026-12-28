@@ -1,0 +1,8 @@
+# @package _global_
+
+# MJLab environment implementation; retain the sparse command contract.
+defaults:
+- /env/motion_tracking/sparse
+- _self_
+env:
+  _target_: holomotion.src.env.mjlab.motion_tracking.MjlabTrackingEnv

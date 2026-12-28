@@ -1,0 +1,17 @@
+$include:
+- ../rewards/motion_tracking/mbrl_overrides.yaml
+- ../terminations/motion_tracking_mbrl_overrides.yaml
+- ../domain_randomization/mbrl_contact_material_overrides.yaml
+physics_profile: native_collection_dr_flat_adapted_v2
+control_point_source: actor_contract
+masked_point_tracking: false
+masked_world_position_termination: false
+mask_anchor_terminations: false
+observation_noise_source: saved_native
+training_task_overrides:
+  body_name_replacements:
+    left_ankle_pitch_link: left_ankle_roll_link
+    right_ankle_pitch_link: right_ankle_roll_link
+  failure_next_frame: false
+  reference_mirror:
+    $include: ../../data/augmentation/reference_mirror.yaml

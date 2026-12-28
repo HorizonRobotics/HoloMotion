@@ -297,7 +297,7 @@ def test_parent_death_holds_by_default(tmp_path):
 def test_body_dry_run_never_publishes_lowcmd(tmp_path):
     docker = tmp_path / "docker"
     # HoloMotion camera containers run beside us and are not conflicts
-    docker.write_text("#!/bin/sh\necho holomotion-collect-unitree-v14-kaihui-camera-head\n")
+    docker.write_text("#!/bin/sh\necho holomotion-collect-unitree-v14-example-camera-head\n")
     docker.chmod(0o755)
     r = run_ns(tmp_path, f"""
         $RT body-dry-run > out.log 2>&1 &
@@ -323,7 +323,7 @@ def test_body_dry_run_never_publishes_lowcmd(tmp_path):
 @needs_ns
 def test_body_refuses_conflicts(tmp_path):
     docker = tmp_path / "docker"
-    docker.write_text("#!/bin/sh\necho holomotion-collect-unitree-v14-kaihui\n")
+    docker.write_text("#!/bin/sh\necho holomotion-collect-unitree-v14-example\n")
     docker.chmod(0o755)
     broken = tmp_path / "docker-broken"
     broken.write_text("#!/bin/sh\necho 'permission denied' >&2\nexit 1\n")
@@ -340,7 +340,7 @@ def test_body_refuses_conflicts(tmp_path):
     """, **REAL_GATES)
     out = r.stdout
     assert "RC_PROC=3" in out and "policy_node_29dof" in out
-    assert "RC_CONT=3" in out and "container holomotion-collect-unitree-v14-kaihui" in out
+    assert "RC_CONT=3" in out and "container holomotion-collect-unitree-v14-example" in out
     assert "RC_DOCKER=5" in out
     assert "LEFT: 0" in out
 
@@ -731,7 +731,7 @@ import json, os, signal, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 port = int(os.environ.get("HD_COLLECT_PORT", "18080"))
-root = os.environ.get("HD_COLLECT_ROOT", "/data/holobrain")
+root = os.environ.get("HD_COLLECT_ROOT") or os.path.expanduser("~/holodeploy_data/collect")
 if sys.argv[1] == "check-config":
     # `check-config <cfg> [--set ..] --json` (holodeploy.collect.config/1 subset the runtime reads)
     assert "--json" in sys.argv and os.path.isfile(sys.argv[2]), sys.argv

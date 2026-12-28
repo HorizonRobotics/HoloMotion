@@ -1,0 +1,20 @@
+# @package _global_
+
+# MJLab physical contact, solver and simulation execution settings.
+mjlab:
+  foot_friction_priority: 1
+  velocity_convention: isaaclab_com
+  initialization_velocity_guard:
+    enabled: true
+  native_capacity:
+    nconmax: 64
+    njmax: 576
+  native_dependency_expected_horizon_edges: 48
+  merge_full_forward:
+    enabled: true
+  mujoco_solver:
+    iterations: 10
+    ls_iterations: 20
+  initial_data_template:
+    enabled: true
+  contact_match_warning_only: true

@@ -1,0 +1,48 @@
+$include: flat_common.yaml
+reset_perturbation:
+  enabled: true
+  params:
+    root_pose_perturb_range:
+      x:
+      - -0.05
+      - 0.05
+      y:
+      - -0.05
+      - 0.05
+      z:
+      - -0.01
+      - 0.01
+      roll:
+      - -0.1
+      - 0.1
+      pitch:
+      - -0.1
+      - 0.1
+      yaw:
+      - -0.2
+      - 0.2
+    root_vel_perturb_range:
+      x:
+      - -0.5
+      - 0.5
+      y:
+      - -0.5
+      - 0.5
+      z:
+      - -0.2
+      - 0.2
+      roll:
+      - -0.5
+      - 0.5
+      pitch:
+      - -0.5
+      - 0.5
+      yaw:
+      - -0.2
+      - 0.2
+    dof_pos_perturb_range:
+    - -0.1
+    - 0.1
+    dof_vel_perturb_range:
+    - 0.0
+    - 0.0

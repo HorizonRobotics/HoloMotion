@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Live A/B of the retarget sidecars under the real runtime on a workstation, isolated in
 # user + pid + net namespaces (null HAL test profile: nothing is actuated, ports do not
-# collide with a running system). claw/architecture/hd_retarget.md "A/B experiment", stage E0.
+# collide with a running system).
 #
 #   scripts/retarget_ab_ns.sh <primary rust|python> <shadow rust|python> <out dir> [retarget_ab.py live args]
 #

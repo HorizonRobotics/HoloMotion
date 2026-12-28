@@ -1,4 +1,6 @@
-## Train the Motion Tracking Model
+# HoloMotion v2.0 PPO Training
+
+This page covers **HoloMotion v2.0 IsaacLab PPO** training (motion tracking and velocity tracking). For **HoloMotion v2.1 Prior6** and **native MJLab PPO Teacher** training, use the [HoloMotion v2.1 training guide](v2.1/training.md).
 
 English | [简体中文](train_motion_tracking.zh-CN.md)
 
@@ -25,8 +27,8 @@ class B,C,D,E normal
 
 ### 1. Train HoloMotion-2 from scratch
 
-Use the single HoloMotion-2 recipe:
-`holomotion/config/training/motion_tracking/motion_tracking_v2_0_0.yaml`.
+Use the single v2.0 PPO recipe:
+`holomotion/config/training/motion_tracking/ppo/isaaclab.yaml`.
 It composes the shared PPO, robot, observation, reward, terrain, and network
 groups; these reusable groups are not separate experimental recipes.
 
@@ -47,16 +49,16 @@ training masks remain experimental.
 
 #### 1.1 Configure your training data
 
-Replace `train_hdf5_roots` with your robot root/DOF HDF5 datasets. Set
+Provide `train_hdf5_roots` with your robot root/DOF HDF5 datasets. The public
+recipe leaves the list empty rather than assuming a data directory. Set
 `val_hdf5_roots` separately if you have held-out training validation data;
 by default it uses the training roots. Training validation is separate from
 independent model evaluation. See the
 [HDF5 format and source metadata](holomotion_motion_file_spec.md#compact-rootdof-hdf5).
 
 The default adaptive sampler requires a `metadata.source_id` on every eligible
-clip and a complete `robot.motion.source_sampling.probabilities` mapping. The
-example HDF5 path is not a full training dataset and is not guaranteed to contain
-source labels. The probabilities field is deliberately required (`???`): fill
+clip and a complete `robot.motion.source_sampling.probabilities` mapping.
+The probabilities field is deliberately required (`???`): fill
 it with the source IDs actually present in your data before launching training.
 Internal data, storage addresses, and experiment names are not included in this
 public recipe.
@@ -87,22 +89,22 @@ every clip has already appeared in a batch.
 After configuring data, run this command from the repository root:
 
 ```shell
-bash holomotion/scripts/training/train_motion_tracking.sh
+bash holomotion/scripts/training/train_ppo_isaaclab.sh
 ```
 
-The script defaults to `motion_tracking_v2_0_0`. It preserves the recipe's
+The script defaults to `training/motion_tracking/ppo/isaaclab`. It preserves the recipe's
 environment count unless `NUM_ENVS` is explicitly set. CUDA devices select
 the local Accelerate topology; use your distributed launcher for multi-node
 training. Optional environment and Hydra overrides remain available:
 
 ```shell
 CUDA_VISIBLE_DEVICES=0,1 NUM_ENVS=4096 \
-  bash holomotion/scripts/training/train_motion_tracking.sh \
+  bash holomotion/scripts/training/train_ppo_isaaclab.sh \
   experiment_name=my_training_run base_dir=logs
 
 # Print the command without starting training.
 HOLOMOTION_TRAIN_DRY_RUN=1 \
-  bash holomotion/scripts/training/train_motion_tracking.sh
+  bash holomotion/scripts/training/train_ppo_isaaclab.sh
 ```
 
 The recipe saves every 500 iterations. Iterations are zero-indexed, so
@@ -110,8 +112,9 @@ The recipe saves every 500 iterations. Iterations are zero-indexed, so
 Large diagnostic motion-key and whole-window-score dumps are off by default;
 source/replay metrics and sampling checkpoint state remain enabled.
 
-For historical training recipes, check out the corresponding release tag;
-this guide covers the current HoloMotion-2 training recipe.
+This section describes the v2.0 PPO training recipe. For v2.1 (Prior6 + Flow) use the
+[HoloMotion v2.1 training guide](v2.1/training.md); for HoloMotion-1.5 use the
+[three-stage training guide](holomotion_1_5_training.md).
 
 Isaac Lab may download assets from NVIDIA's cloud storage. If scene creation
 stalls, inspect asset-download connectivity before changing the training recipe.
@@ -137,7 +140,7 @@ observation schema must match because weights are loaded strictly.
 To resume the same training setup:
 
 ```bash
-bash holomotion/scripts/training/train_motion_tracking.sh \
+bash holomotion/scripts/training/train_ppo_isaaclab.sh \
   checkpoint=/path/to/run/model_500.pt \
   ++algo.config.checkpoint_load_mode=resume
 ```
@@ -147,7 +150,7 @@ matching source-adaptive sampling state. When adapting to a new dataset,
 configure its roots and source probabilities, then select fine-tuning:
 
 ```bash
-bash holomotion/scripts/training/train_motion_tracking.sh \
+bash holomotion/scripts/training/train_ppo_isaaclab.sh \
   checkpoint=/path/to/run/model_500.pt \
   ++algo.config.checkpoint_load_mode=finetune \
   experiment_name=my_finetune
@@ -161,11 +164,11 @@ Evaluate the resulting exported bundle with the
 
 ### Training Tips
 
-#### How to use less GPU ?
+#### Reduce GPU memory use
 
 Training requires significant GPU memory. Reduce `NUM_ENVS` if GPU memory is limited. This reduces both rollout and PPO memory consumption, but may make policy optimization less stable.
 
-#### How to start multiple training session ?
+#### Run concurrent training sessions
 
 Set `CUDA_VISIBLE_DEVICES` for each session. For simultaneous distributed jobs,
 choose a distinct nonzero Accelerate port. The shell wrapper forwards trailing
@@ -175,18 +178,19 @@ arguments to Hydra, so pass launcher options by calling Accelerate directly:
 source train.env
 CUDA_VISIBLE_DEVICES=0,1 "$Train_CONDA_PREFIX/bin/accelerate" launch \
   --multi_gpu --main_process_port=29501 \
-  holomotion/src/training/train.py \
-  --config-name=training/motion_tracking/motion_tracking_v2_0_0 \
+  holomotion/src/training/train_ppo_isaaclab.py \
+  --config-name=training/motion_tracking/ppo/isaaclab \
   headless=true experiment_name=my_training_run
 ```
 
-#### How to set the save/log intervals ?
+#### Set save and logging intervals
 
 You may want to have more or less frequent logging and model dumping intervals. You can alter these intervals by adding the following options:
 
 - `algo.config.save_interval=X` : The checkpoint will be saved every `X` learning iterations.
 - `algo.config.log_interval=Y`: The logging information will be displayed every `Y` learning iterations.
 
-#### Where is the checkpoint dumped ?
+#### Locate checkpoints
 
 By default, checkpoints are written to `logs/<project_name>/<timestamp>-<experiment_name>/`. Change `base_dir`, `project_name`, or `experiment_name` to customize this path.
+

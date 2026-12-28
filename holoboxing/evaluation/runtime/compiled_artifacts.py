@@ -59,8 +59,8 @@ def manifest():
         "holoboxing/evaluation/runtime/representation.py",
         "holoboxing/evaluation/runtime/reference.py",
         "holoboxing/evaluation/runtime/observation_export.py",
-        "holomotion/src/motion_tracking/link_observation.py",
-        "holomotion/src/motion_tracking/link_actor_packing.py",
+        "holomotion/src/core/representation/link_observation/link_observation.py",
+        "holomotion/src/core/representation/link_observation/actor_packing.py",
     }
     if not required_sources.issubset(record.get("sources", {})):
         raise ValueError(

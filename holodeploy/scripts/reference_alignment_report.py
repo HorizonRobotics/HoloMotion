@@ -8,11 +8,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-from holodeploy.collection.mcap_episode import read_episode  # noqa: E402
-from holodeploy.collection.reference_rate import (  # noqa: E402
-    control_tick_alignment,
-    reference_provenance,
-)
 
 
 def main():
@@ -23,6 +18,13 @@ def main():
     ap.add_argument('--n-fut-frames', type=int, default=10, help='configured reference future horizon; default 10')
     ap.add_argument('--delay-tolerance-ms', type=float, default=5.0)
     args = ap.parse_args()
+    try:
+        from holodeploy.collection.mcap_episode import read_episode
+        from holodeploy.collection.reference_rate import control_tick_alignment, reference_provenance
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"holodeploy.collection.mcap_episode", "holodeploy.collection.reference_rate"}:
+            raise
+        ap.error(f"MCAP alignment requires {exc.name}, which is unavailable in this build.")
     ep = read_episode(args.mcap)
     result = {'source': str(args.mcap), 'reference_source': reference_provenance(ep, 'tick50'),
               'tick_alignment': control_tick_alignment(ep)}

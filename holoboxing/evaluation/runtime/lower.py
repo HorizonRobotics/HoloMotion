@@ -34,7 +34,7 @@ def configure_bundle(directory):
         if compiled_artifacts.available():
             layout = compiled_artifacts.schema()["layout"]
         else:
-            from holomotion.src.motion_tracking.link_actor_packing import (
+            from holomotion.src.core.representation.link_observation.actor_packing import (
                 link_actor_layout,
             )
 
@@ -155,7 +155,7 @@ class LinkPolicy:
         if self.maximum_context_length != 32:
             raise ValueError("The frozen V2 context must support 32 steps")
         self.actor_observation_source = (
-            "holomotion.src.motion_tracking.link_observation"
+            "holomotion.src.core.representation.link_observation.link_observation"
         )
         self.last_action = np.zeros(29, dtype=np.float32)
         self.reset()
@@ -182,10 +182,10 @@ class LinkPolicy:
     ):
         import torch
 
-        from holomotion.src.motion_tracking.link_actor_packing import (
+        from holomotion.src.core.representation.link_observation.actor_packing import (
             pack_link_actor_observation,
         )
-        from holomotion.src.motion_tracking.link_observation import (
+        from holomotion.src.core.representation.link_observation.link_observation import (
             LinkObservationInput,
             build_link_observation,
             quat_apply_wxyz,

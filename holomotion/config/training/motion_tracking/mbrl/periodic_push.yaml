@@ -1,0 +1,8 @@
+required_initial_step: 10000
+collection_randomization:
+  $include: ../../../env/domain_randomization/flat_push.yaml
+sparse_localization_noise_m: 0.01
+spatial_mode_weights: null
+source_checkpoint: /path/to/parent/model.pt
+source_checkpoint_bytes: null
+source_checkpoint_sha256: null

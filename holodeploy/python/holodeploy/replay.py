@@ -142,7 +142,12 @@ def load(path: str | Path, from_s: float | None = None,
          to_s: float | None = None) -> tuple[Clip, EpisodeInfo]:
     """Load the reference segment of an episode MCAP. Default segment: the ACTIVE span of
     ``/robot/state`` (else everything); times are s since the first message."""
-    from holodeploy.collection.mcap_io import read_mcap
+    try:
+        from holodeploy.collection.mcap_io import read_mcap
+    except ModuleNotFoundError as exc:
+        if exc.name != "holodeploy.collection.mcap_io":
+            raise
+        raise RuntimeError("MCAP replay requires holodeploy.collection.mcap_io, unavailable in this build.") from exc
 
     path = Path(path).expanduser()
     mc = read_mcap(path)

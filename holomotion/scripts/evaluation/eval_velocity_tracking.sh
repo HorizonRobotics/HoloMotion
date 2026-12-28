@@ -14,21 +14,22 @@
 # implied. See the License for the specific language governing
 # permissions and limitations under the License.
 
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+cd "$REPO_ROOT"
 source train.env
-export CUDA_VISIBLE_DEVICES="0"
-
-config_name="eval_velocity_tracking"
-
-num_envs=1
-
-ckpt_path="logs/HoloMotionVelocityTracking/xxxxx-train_g1_29dof_velocity_tracking/model_xxx.pt"
-
-${Train_CONDA_PREFIX}/bin/python \
-    holomotion/src/evaluation/eval_velocity_tracking.py \
-    --config-name=evaluation/${config_name} \
-    project_name="HoloMotionVelocityTracking" \
-    num_envs=${num_envs} \
-    headless=false \
-    experiment_name=${config_name} \
-    checkpoint=${ckpt_path} \
-    +env.config.commands.base_velocity.params.resampling_time_range=[3,5]
+export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
+checkpoint="${1:-${CKPT_PATH:-}}"
+if [[ -z "$checkpoint" ]]; then
+    echo "Usage: $0 CHECKPOINT [Hydra overrides...] (or set CKPT_PATH)" >&2
+    exit 2
+fi
+if [[ $# -gt 0 ]]; then shift; fi
+config_name="${CONFIG_NAME:-evaluation/standalone/velocity_tracking}"
+case "$config_name" in
+    evaluation/*) ;;
+    velocity_tracking|eval_velocity_tracking) config_name="evaluation/standalone/velocity_tracking" ;;
+    *) config_name="evaluation/$config_name" ;;
+esac
+exec "${Train_CONDA_PREFIX}/bin/python"     holomotion/src/evaluation/eval_velocity_tracking.py     "--config-name=$config_name"     "project_name=HoloMotionVelocityTracking"     "num_envs=${NUM_ENVS:-1}"     "headless=${HEADLESS:-false}"     "experiment_name=velocity_tracking"     "checkpoint=$checkpoint"     '+env.config.commands.base_velocity.params.resampling_time_range=[3,5]'     "$@"

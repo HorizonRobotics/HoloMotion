@@ -1,0 +1,15 @@
+# REAL ROBOT. Unitree G1 (no backpack), HoloMotion v2.1 Flow-BFM policy driven LIVE by an
+# Operator XR headset through the HoloRetarget sidecar.
+defaults:
+  - profiles/real_g1_holomotion_v21_clip.yaml
+  - profiles/operator_holomotion_v2.yaml
+sources:
+  operator:
+    mapper: {max_speed: 0.6, max_lateral_speed: 0.6, yaw_rate: 1.5}
+  remote:
+    mapper: {max_lateral_speed: 0.6}
+    bindings:
+      A: stand
+    locomotion: true
+recording:
+  task: ${HOLODEPLOY_TASK:-holomotion_v21_vr_teleop}

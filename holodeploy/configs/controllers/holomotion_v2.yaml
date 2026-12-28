@@ -1,6 +1,6 @@
 # HoloMotion v2.0 link-policy motion tracking (14-link pos + rot6d observation).
 # Observation / KV-cache / RoPE contract mirrors the v2.0 training schema
-# (`holomotion/src/motion_tracking/link_observation.py`, `link_actor_packing.py`).
+# (`holomotion/src/core/representation/link_observation/link_observation.py`, `actor_packing.py`).
 # 2.0 ONNX is uploaded to models/model_10500.onnx; `make models` links it in.
 # sha256 is pinned below (sha256sum of models/model_10500.onnx); override with
 # HOLOMOTION_V2_SHA256 if you re-export the ONNX.

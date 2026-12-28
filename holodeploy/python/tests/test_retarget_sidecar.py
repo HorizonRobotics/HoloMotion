@@ -1,7 +1,7 @@
 """HoloRetarget sidecar (python/holodeploy/retarget): wire format, tick/state logic, e2e over ZMQ.
 
 GPU tests (real HoloRetarget) run only where `holoretarget` + Warp CUDA import, e.g.
-    HOLORETARGET_ROOT=../robot-locomanip/third_party/HoloMotion .venv-retarget/bin/python -m pytest python/tests/test_retarget_sidecar.py
+    HOLORETARGET_ROOT=/path/to/HoloMotion .venv-retarget/bin/python -m pytest python/tests/test_retarget_sidecar.py
 and skip in the repo .venv.
 """
 

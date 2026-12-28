@@ -1,7 +1,7 @@
 # @package _global_
 
 env:
-  _target_: holomotion.src.env.velocity_tracking.VelocityTrackingEnv
+  _target_: holomotion.src.env.isaaclab.velocity_tracking.VelocityTrackingEnv
   _recursive_: False
   config:
     experiment_name: ${experiment_name}

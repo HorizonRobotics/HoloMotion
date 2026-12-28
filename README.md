@@ -10,7 +10,7 @@ English | [简体中文](README.zh-CN.md)
 
 # Latest News
 
-- [2026.12.1] The [**HoloMotion-2** technical report](https://arxiv.org/pdf/2611.41643) describes **v2.1**, which unifies single-point, multi-point, and full-body control in one policy, with the SuperMimic-based training code being prepared for release.
+- [2026.12.25] The [**HoloMotion-2** technical report](https://arxiv.org/pdf/2611.41643) describes **v2.1** (Prior6 + Flow), which unifies single-point, multi-point, and full-body control in one policy. Follow the [`docs/v2.1/` guides](docs/v2.1/training.md) for environment setup, BC/DAgger/World-Model RL training, HumanTracker evaluation, and Flow5 ONNX inference.
 
 - [2026.11.30] **[HoloMotion-1.5](https://arxiv.org/abs/2611.39976)** pairs SuperMimic-inspired updates with a new three-stage recipe to train a 0.4B sparse MoE Transformer for humanoid motion tracking on **10,000+ hours of motion data** in **under 100 GPU-hours**.
 
@@ -30,7 +30,7 @@ English | [简体中文](README.zh-CN.md)
 | Version | Target Capability | Status | Focus |
 | --- | --- | --- | --- |
 | **HoloMotion-1** | Any Pose | ✅ Released | Scale motion tracking with large pretrained models, fast inference, and generalization to unseen motions and real robots. |
-| **HoloMotion-2** | Any Command | 🚀 Preview | Unify sparse-to-whole-body commands in one policy, with an SMPL interface for cross-modal extensions. |
+| **HoloMotion-2** | Any Command | ✅ Released | Unify sparse-to-whole-body commands in one policy, with an SMPL interface for cross-modal extensions. |
 | **v3** | Any Embodiment | 🧭 Planned | Generalize motion and command following across humanoids with different morphologies and actuation. |
 | **v4** | Any Terrain | 🧭 Planned | Adapt whole-body control to uneven and dynamic terrain, maintaining balance and coordinated motion in complex environments. |
 
@@ -50,14 +50,15 @@ HoloMotion-1 uses a reference-conditioned MoE Transformer to track diverse human
 
 ### HoloMotion-2
 
-- **One policy, multiple command modes:** Pelvis-1 and Keypoint-5 (pelvis, wrists, and ankles) use the same model with selectable control-point masks.
+- **One policy, multiple command modes:** Pelvis-1, Keypoint-3 (pelvis and wrists), Keypoint-5 (pelvis, wrists, and ankles), and WholeBody-14 (14-link whole-body) use the same model with selectable control-point masks.
 - **Cross-modal extensibility through SMPL:** The shared SMPL interface is designed to simplify integration of external text-to-motion and music-to-motion models; these adapters are not yet included.
 - **Live teleoperation:** Initial 1-point and 5-point PICO VR trials have been completed on G1.
 - **HoloBoxing:** A high-level boxing policy sends five-point targets to a frozen HoloMotion-2 controller for whole-body execution. [Competition and local evaluation guide](holoboxing/README.md)
 
-The HoloMotion-2 technical report describes v2.1. We are preparing the v2.1 code for release.
+The HoloMotion-2 technical report describes **v2.1** (Prior6 + Flow). Both the v2.1 training/evaluation workflow and the released v2.0 PPO bundle are documented below:
 
-[v2.0 pretrained checkpoint](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [Training](docs/train_motion_tracking.md) · [Evaluation](docs/evaluate_motion_tracking.md) · [Deployment](holodeploy/docs/controller/holomotion_v2_deploy.en.md)
+- **v2.1 (Prior6 + Flow, MJLab):** [Pretrained checkpoint](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.1.0) · [Environment](docs/v2.1/environment.md) · [Data](docs/v2.1/data.md) · [Training (BC / DAgger / RL)](docs/v2.1/training.md) · [Evaluation & Flow5 ONNX](docs/v2.1/evaluation.md) · [Deployment](docs/v2.1/deployment.md)
+- **v2.0 (PPO, IsaacLab):** [Pretrained checkpoint](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [Training](docs/train_motion_tracking.md) · [Evaluation](docs/evaluate_motion_tracking.md) · [HoloDeploy](holodeploy/docs/controller/holomotion_v2_deploy.en.md)
 
 <p align="center">
   <img src="assets/media/holomotion-2-framework.png" alt="HoloMotion-2 framework with dense-to-sparse flow distillation and differentiable world-model policy optimization" width="100%">

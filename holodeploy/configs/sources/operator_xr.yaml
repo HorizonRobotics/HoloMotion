@@ -29,7 +29,7 @@ teleop_stream:
 # own thread, never from the control loop.
 blueprint:
   enabled: true
-  collection: auto                  # auto | on (make record) | off (make run); ops/deploy.py sets it
+  collection: auto                  # auto | on | off
   collect_url: http://127.0.0.1:${HD_COLLECT_PORT:-18080}   # local holodeploy-collect (tasks_file catalog)
   publish_hz: 2.0                   # timer / rate refresh; mode, phase, prompts publish at once
   rate_low_hz: 45                   # measured policy step rate below this paints the bar red

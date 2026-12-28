@@ -44,7 +44,9 @@ from holoboxing.training.tasks.combat.mdp.observations import (
     ActorObservationNoise,
 )
 from holoboxing.training.tasks.combat.mdp.rewards import reset_punch_state
-from holomotion.src.motion_tracking.link_observation import quat_multiply_wxyz
+from holomotion.src.core.representation.link_observation.link_observation import (
+    quat_multiply_wxyz,
+)
 
 NOMINAL = [
     -0.312,

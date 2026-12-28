@@ -87,6 +87,6 @@ prepare: ## Orin non-actuating preparation
 	bash ops/runtime/orin_jp5_session.sh prepare
 run: ## REAL ROBOT Orin body VR (interactive START required)
 	bash ops/runtime/orin_jp5_session.sh run
-record: ## REAL ROBOT Orin body VR + state episodes (no camera collector)
+record:
 	bash ops/runtime/orin_jp5_session.sh record
 start: run

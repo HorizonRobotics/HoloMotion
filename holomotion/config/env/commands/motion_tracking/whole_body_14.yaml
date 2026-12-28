@@ -1,0 +1,31 @@
+# @package _global_
+
+defaults:
+- /env/commands/motion_tracking/link_reference
+- _self_
+link_observation:
+  mask:
+    min_active_links: 14
+    max_active_links: 14
+    full_probability: 1.0
+    strategy: modes
+    mode_candidates:
+      WholeBody-14:
+      - pelvis
+      - left_hip_roll_link
+      - left_knee_link
+      - left_ankle_roll_link
+      - right_hip_roll_link
+      - right_knee_link
+      - right_ankle_roll_link
+      - torso_link
+      - left_shoulder_roll_link
+      - left_elbow_link
+      - left_wrist_yaw_link
+      - right_shoulder_roll_link
+      - right_elbow_link
+      - right_wrist_yaw_link
+    mode_weights: null
+    report_every_resamples: 1000
+    clip_mode_labels: null
+  command_noise: ${env.config.tracking_extensions.command_noise}

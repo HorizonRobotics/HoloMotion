@@ -21,7 +21,7 @@ If you need to build the app from source, follow the [Operator build and install
 
 The SDK package is `operator-xr` 1.0.0, imported as `operator_xr`. The pinned source commit is `7a932917b0b6ffb249c337e4b7f9ff6d7f33ebd2`. It includes the Blueprint `menu_select` primitive (merge `ce90c64`). The recorded headset APK is v1.0.1; the upstream VERSION remains 1.0.0 and has no v1.0.1 tag. The source pin identifies the consumed SDK independently of those version labels.
 
-Relative to the prior pin `b971ba224a44a7beb58b0e425254f8c0425186b7`, changes were limited to `teleop-protocol/src/blueprint.rs` and generated `blueprint_spec.rs` (spec sha256 prefix `5df3bac1`). The other 38 runtime files, XR state/input/session code and command mapping were unchanged. `SOURCE.json` preserves previous-pin review provenance. Rust, Python and C/C++ share the upstream core; this integration consumes its Rust API: `XrSession`, `BridgeConfig`, `FrameSnapshot`, `InputEvent` and `SessionStats`.
+Local tests use documentation IP addresses. See `SOURCE.json` for the modified files and packaged checksums. This integration uses the Rust API `XrSession`, `BridgeConfig`, `FrameSnapshot`, `InputEvent` and `SessionStats`.
 
 Review evidence and remaining device gaps are in Operator validation. Documentation and delivery metadata cannot replace the SDK source pin.
 
@@ -61,7 +61,7 @@ Use [Orin body runtime](../controller/holomotion_orchestration.md) and [v2 deplo
 | Remote `select` or `L2+R2` | Emergency stop |
 | Index triggers | Analog values retained in the skeleton stream |
 
-Current no-backpack profiles provide [shared joystick walking](../controller/joystick_replay.md): R1 selects walking. In v2 operator mode, remote A requests STAND; headset left-stick click returns to fresh tracking after stopping. Offline clip mode uses A to activate playback. Headset A/B collection gestures and hand analog fields remain compatibility interfaces; the current body-only session does not start a separate collection service or hand driver. Runtime state episodes use `make record`.
+Current no-backpack profiles provide [shared joystick walking](../controller/joystick_replay.md): R1 selects walking. In v2 operator mode, remote A requests STAND; headset left-stick click returns to fresh tracking after stopping. Offline clip mode uses A to activate playback. Headset A/B collection gestures and hand analog fields remain compatibility interfaces; the current body-only session does not start a separate collection service or hand driver.
 
 All digital controls must be neutral after connection, input loss or a protective transition. Complete SDK input groups preserve short clicks and give ESTOP priority. Left-click mode changes occur on release so that a dual-stick chord can cancel them; even a short chord cancels a pending single click. A valid emergency stop remains available during body-tracking loss.
 
@@ -85,7 +85,7 @@ Disconnect, stale/frozen or invalid tracking, queue loss, or changed SDK/connect
 
 Contract: [holodeploy.operator_blueprint/1](../../contracts/operator_blueprint.md). Implementation: `rust/crates/hd-io/src/operator/ui/`. Configuration: `sources.operator.blueprint` in [Operator source](../../configs/sources/operator_xr.yaml).
 
-The retained UI displays robot state, mode, policy rate and refusal alerts. It has no runtime handle and cannot emit standup/activate/hold/damp/estop. Existing gestures, remote controls, guard and HTTP permissions retain motion ownership. The current Orin body profile uses `collection: off`; its right lamp shows `No rec`, and no collection outcome prompt or Task menu is offered. `make record` records runtime state independently of that historical collection UI.
+The retained UI displays robot state, mode, policy rate and refusal alerts. It has no runtime handle and cannot emit standup/activate/hold/damp/estop. Existing gestures, remote controls, guard and HTTP permissions retain motion ownership. The current Orin body profile uses `collection: off`; its right lamp shows `No rec`, and no collection outcome prompt or Task menu is offered.
 
 | Element | Behavior/data |
 | --- | --- |

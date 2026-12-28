@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """A/B experiment: Python HoloRetarget sidecar (GPU) vs `holodeploy-retarget-rs` (Rust, CPU).
 
-Two modes (claw/architecture/hd_retarget.md "A/B experiment"):
+Two modes:
 
 replay  Deterministic, offline. Recorded PICO skeleton frames (hd-collect MCAP
         `/teleop/body_poses`, or an npz with `body_poses` [N,24,7]) go frame by frame
@@ -11,8 +11,8 @@ replay  Deterministic, offline. Recorded PICO skeleton frames (hd-collect MCAP
         self-consistency baseline (the IK is chaotic on hard input, see docs).
         Needs CUDA + warp + newton (e.g. .venv-retarget) and the release binary:
 
-          .venv-retarget/bin/python scripts/retarget_ab.py replay --mcap EPISODE.mcap \\
-              --holoretarget-root ~/hd_deps/holoretarget --out /tmp/retarget_ab
+          .venv-retarget/bin/python scripts/retarget_ab.py replay --npz frames.npz \\
+              --holoretarget-root ~/hd_deps/holoretarget --out ./retarget_ab
 
 live    Shadow, online, passive. While the system runs with one implementation (primary,
         PUB on 6002, e.g. HOLODEPLOY_RETARGET_IMPL=python), start the other one as a shadow on
@@ -21,7 +21,7 @@ live    Shadow, online, passive. While the system runs with one implementation (
         shadow only binds its own port. Needs pyzmq + numpy:
 
           .venv/bin/python scripts/retarget_ab.py live --shadow-impl rust --duration 120 \\
-              --out /tmp/retarget_ab_live
+              --out ./retarget_ab_live
 
         `--shadow-impl python` (with --retarget-py) is the other arm (primary = rust).
         Run the same command with the primary's own implementation as shadow for the
@@ -40,6 +40,7 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -429,10 +430,10 @@ def main(argv=None) -> int:
         p.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
         p.add_argument("--rust-bin", default=str(DEFAULT_RUST_BIN))
         p.add_argument("--holoretarget-root", default=os.environ.get("HOLORETARGET_ROOT", ""))
-        p.add_argument("--out", default="/tmp/retarget_ab")
+        p.add_argument("--out", help="Output directory (default: a fresh temporary directory)")
     rp = sub.choices["replay"]
     src = rp.add_mutually_exclusive_group(required=True)
-    src.add_argument("--mcap", help="hd-collect episode with /teleop/body_poses")
+    src.add_argument("--mcap", help="requires the optional MCAP episode reader")
     src.add_argument("--npz", help="npz with body_poses [N,24,7] (+ reset [N], rate_hz)")
     rp.add_argument("--max-frames", type=int, default=0)
     rp.add_argument("--stale-timeout-s", type=float, default=0.2, help="gap that starts a new sequence (MCAP)")
@@ -450,6 +451,14 @@ def main(argv=None) -> int:
     lp.add_argument("--ready-timeout-s", type=float, default=150.0)
     lp.add_argument("--no-start-shadow", action="store_true", help="the shadow is already running")
     args = ap.parse_args(argv)
+    if args.mode == "replay" and args.mcap:
+        from importlib.util import find_spec
+
+        if find_spec("holodeploy.collection.mcap_episode") is None:
+            ap.error("MCAP replay is unavailable in this build. Use --npz with body_poses [N,24,7].")
+    if args.out is None:
+        args.out = tempfile.mkdtemp(prefix="holodeploy-retarget-ab-")
+        log(f"Output directory: {args.out}")
     return cmd_replay(args) if args.mode == "replay" else cmd_live(args)
 
 

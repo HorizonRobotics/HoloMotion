@@ -17,7 +17,7 @@ import numpy as np
 import torch
 
 if TYPE_CHECKING:
-    from holomotion.src.motion_tracking.link_fk import SharedLinkFK
+    from holomotion.src.core.kinematics.link_fk import SharedLinkFK
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT.parent
@@ -29,8 +29,8 @@ OBS_DEST = ROOT / "rust/crates/hd-controllers/src/holomotion_link_golden.json"
 
 
 def export_chains(asset: Path, joint_names: list[str]) -> list[dict]:
-    from holomotion.src.motion_tracking.link_observation import DEFAULT_COMMAND_LINK_NAMES
-    from holomotion.src.training.reference_fk import URDFParser
+    from holomotion.src.core.representation.link_observation.link_observation import DEFAULT_COMMAND_LINK_NAMES
+    from holomotion.src.core.kinematics.reference_fk import URDFParser
 
     names, parents, pos, quat, body_joints, _, axes, dofs, _, _ = URDFParser(str(asset)).parse()
     if len(joint_names) != len(dofs) or set(joint_names) != set(dofs):
@@ -71,7 +71,7 @@ def observation_case(
     moving: bool,
     permuted: bool,
 ) -> dict:
-    from holomotion.src.motion_tracking.link_observation import (
+    from holomotion.src.core.representation.link_observation.link_observation import (
         LinkObservationInput,
         build_link_observation,
         quat_apply_wxyz,
@@ -167,8 +167,8 @@ def observation_case(
 def main() -> None:
     from holodeploy.robots.spec import load_robot
 
-    from holomotion.src.motion_tracking.link_fk import SharedLinkFK
-    from holomotion.src.motion_tracking.link_observation import DEFAULT_COMMAND_LINK_NAMES
+    from holomotion.src.core.kinematics.link_fk import SharedLinkFK
+    from holomotion.src.core.representation.link_observation.link_observation import DEFAULT_COMMAND_LINK_NAMES
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--asset", type=Path, default=ASSET)

@@ -1,0 +1,37 @@
+expected_world_size: 8
+device: cuda
+seed: 0
+batch_size: 2048
+workers: 2
+cpu_threads: 1
+statistics_windows: 4096
+learning_rate: 2.0e-05
+weight_decay: 0.01
+gradient_clip: 1.0
+ema_decay: 0.999
+bf16: false
+stride: 2
+save_every: 5000
+log_every: 25
+validation_every: 2500
+validation_windows: 512
+integration_windows: 64
+validation_batch_size: 8
+solver_steps: 5
+prediction_horizon: 5
+mode_weights:
+  VR-3: 1.0
+  VR-5: 1.0
+  WholeBody-14: 1.0
+checkpoint_obs_embed: true
+expert_gemm_backend: cublas_fp32
+reuse_flow_router_encoding: true
+validation_source_probabilities: null
+validation_sampling_strategy: uniform_window
+condition_profile_probabilities:
+- 0.2
+- 0.6
+- 0.2
+validation_prior_diagnostics: true
+required_sparse_localization_noise_m: 0.01
+attest_final_checkpoint: true

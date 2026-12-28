@@ -1,0 +1,14 @@
+# @package _global_
+
+defaults:
+- /env/rewards/motion_tracking/full_body_pose
+- _self_
+rewards:
+  global_keybodylink_lin_vel_tracking_l2_exp:
+    params:
+      keybody_names: ${link_observation.link_names}
+      mask_by_command: false
+  global_keybodylink_ang_vel_tracking_l2_exp:
+    params:
+      keybody_names: ${link_observation.link_names}
+      mask_by_command: false

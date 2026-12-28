@@ -10,7 +10,7 @@
 
 # 最新动态
 
-- [2026.12.1] [**HoloMotion-2** 技术报告](https://arxiv.org/pdf/2611.41643) 对应 **v2.1**，以同一策略统一单点、多点和全身控制，基于 SuperMimic 的训练代码正在整理。
+- [2026.12.25] [**HoloMotion-2** 技术报告](https://arxiv.org/pdf/2611.41643) 对应 **v2.1**（Prior6 + Flow），以同一策略统一单点、多点和全身控制；环境配置、BC/DAgger/世界模型 RL 训练、HumanTracker 评测与 Flow5 ONNX 推理参见 [`docs/v2.1/` 指南](docs/v2.1/training.md)。
 
 - [2026.11.30] **[HoloMotion-1.5](https://arxiv.org/abs/2611.39976)** 借鉴 SuperMimic 的训练技术，以新的三阶段方法，用 **不到 100 GPU 小时**在 **10,000+ 小时动作数据**上训练 **4 亿参数**的稀疏 MoE Transformer 人形动作跟踪器。
 
@@ -30,7 +30,7 @@
 | 版本 | 目标能力 | 状态 | 重点 |
 | --- | --- | --- | --- |
 | **HoloMotion-1** | Any Pose | ✅ 已发布 | 用大规模预训练模型、高速推理和泛化能力，将动作跟踪扩展到未见动作与真机。 |
-| **HoloMotion-2** | Any Command | 🚀 预览 | 在同一策略中统一稀疏到全身指令，并通过 SMPL 接口支持跨模态扩展。 |
+| **HoloMotion-2** | Any Command | ✅ 已发布 | 在同一策略中统一稀疏到全身指令，并通过 SMPL 接口支持跨模态扩展。 |
 | **v3** | Any Embodiment | 🧭 规划中 | 将动作与指令跟随推广到不同形态和驱动方式的人形机器人。 |
 | **v4** | Any Terrain | 🧭 规划中 | 适应不平坦及动态地形，在复杂环境中保持平衡和协调全身动作。 |
 
@@ -50,14 +50,15 @@ HoloMotion-1 使用以参考动作为条件的 MoE Transformer，在人形机器
 
 ### HoloMotion-2
 
-- **一个策略，多种指令模式：**Pelvis-1 与 Keypoint-5（骨盆、双腕、双踝）共用模型，通过控制点掩码选择模式。
+- **一个策略，多种指令模式：**Pelvis-1、Keypoint-3（骨盆、双腕）、Keypoint-5（骨盆、双腕、双踝）与 WholeBody-14（14-link 全身）共用模型，通过控制点掩码选择模式。
 - **通过 SMPL 扩展跨模态能力：**共享 SMPL 接口面向外部文本生成动作、音乐生成动作模型集成；仓库目前尚未包含这些适配器。
 - **实时遥操：**已在 G1 上完成初步单点与五点 PICO VR 试验。
 - **HoloBoxing：**高层拳击策略向冻结的 HoloMotion-2 控制器发送五点指令，由底层完成全身动作。[赛事与本地评测指南](holoboxing/README.zh-CN.md)
 
-HoloMotion-2 技术报告对应 v2.1，相关代码正在整理。
+HoloMotion-2 技术报告对应 **v2.1**（Prior6 + Flow）。v2.1 训练与评测流程及已发布的 v2.0 PPO 模型入口如下：
 
-[v2.0 预训练权重](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [训练](docs/train_motion_tracking.zh-CN.md) · [评测](docs/evaluate_motion_tracking.zh-CN.md) · [部署](holodeploy/docs/controller/holomotion_v2_deploy.md)
+- **v2.1（Prior6 + Flow，MJLab）：**[预训练权重](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.1.0) · [环境](docs/v2.1/environment.md) · [数据](docs/v2.1/data.md) · [训练（BC / DAgger / RL）](docs/v2.1/training.md) · [评测与 Flow5 ONNX](docs/v2.1/evaluation.md) · [部署](docs/v2.1/deployment.md)
+- **v2.0（PPO，IsaacLab）：**[预训练权重](https://huggingface.co/HorizonRobotics/HoloMotion_models/tree/main/HoloMotion_motion_tracking_model_v2.0.0) · [训练](docs/train_motion_tracking.zh-CN.md) · [评测](docs/evaluate_motion_tracking.zh-CN.md) · [HoloDeploy 部署](holodeploy/docs/controller/holomotion_v2_deploy.md)
 
 <p align="center">
   <img src="assets/media/holomotion-2-framework.png" alt="HoloMotion-2 框架，包含从稠密到稀疏的流蒸馏与可微世界模型策略优化" width="100%">

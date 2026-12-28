@@ -109,7 +109,7 @@ HTTP_PORT="${HOLODEPLOY_HTTP_PORT:-18081}"
 # HoloRetarget sidecar (docs/teleop/holoretarget_sidecar.md "Process management"): auto = when the
 # profile has `retarget.enabled: true` or an operator_xr source with `mode: holomotion`
 RETARGET_MODE="${HOLODEPLOY_RETARGET:-auto}"   # auto | on | off
-RETARGET_IMPL="${HOLODEPLOY_RETARGET_IMPL:-python}"  # python (GPU sidecar, .venv-retarget) | rust (holodeploy-retarget-rs, CPU; claw/architecture/hd_retarget.md)
+RETARGET_IMPL="${HOLODEPLOY_RETARGET_IMPL:-python}"  # python (GPU sidecar, .venv-retarget) | rust (holodeploy-retarget-rs, CPU)
 RETARGET_PY="${HOLODEPLOY_RETARGET_PY:-$HOLODEPLOY_ROOT/.venv-retarget/bin/python}"
 RETARGET_BIN="${HOLODEPLOY_RETARGET_BIN:-$BIN_DIR/holodeploy-retarget-rs}"
 RETARGET_ENV_FILE="${HOLODEPLOY_RETARGET_ENV_FILE:-}"  # sourced only inside the sidecar child
@@ -482,7 +482,7 @@ supervise_retarget() {  # main loop: restart a crashed sidecar with backoff, giv
 
 # ------------------------------------------------------------------ brain gateway
 # HOLODEPLOY_BRAIN=<name> (brain mode, configs/brains/deploy/orin_jp5.yaml): `holodeploy brain $HOLODEPLOY_BRAIN_CONFIG` (that
-# entry's gateway, set by ops/orin_jp5_session.py; e.g. HoloBrain: head camera + robot / hand streams -> Thor
+# entry's gateway, set by the Orin session; e.g. HoloBrain: head camera + robot / hand streams -> Thor
 # brain-serve -> 50 Hz reference stream :6005) as a supervised child, started after the policy (it reads the robot
 # stream) and stopped before it. It never commands the robot itself: the controller follows its output only while
 # ACTIVE, and the gateway plays the model only while the robot is ACTIVE (engage: on_active).

@@ -1,3 +1,4 @@
+from holomotion.src.utils.import_targets import load_saved_config
 # Project HoloMotion
 #
 # Copyright (c) 2024-2026 Horizon Robotics. All Rights Reserved.
@@ -23,7 +24,7 @@ from loguru import logger
 from omegaconf import OmegaConf
 
 from holomotion.src.utils.config import compile_config
-from holomotion.src.utils.onnx_export import export_policy_to_onnx
+from holomotion.src.deploy.export.ppo import export_policy_to_onnx
 
 
 def load_training_config(
@@ -52,7 +53,7 @@ def load_training_config(
 
     logger.info(f"Loading training config from {config_path}")
     with open(config_path) as file:
-        train_config = OmegaConf.load(file)
+        train_config = load_saved_config(file)
 
     # Apply eval_overrides from training config if they exist
     if train_config.get("eval_overrides") is not None:
@@ -81,7 +82,7 @@ def load_training_config(
 
 @hydra.main(
     config_path="../../config",
-    config_name="evaluation/eval_isaaclab",
+    config_name="evaluation/standalone/velocity_tracking",
     version_base=None,
 )
 def main(config: OmegaConf):

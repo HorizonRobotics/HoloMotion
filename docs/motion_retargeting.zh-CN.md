@@ -92,13 +92,13 @@ HoloSMPL 存储规范化人体动作。训练数据生产流程调用 HoloRetarg
 ```bash
 "$Train_CONDA_PREFIX/bin/python" -m holosmpl convert-formal-npz \
   --canonical-root <canonical_root> \
-  --output-root /tmp/holosmpl_lafan1_formal_npz \
+  --output-root ./holosmpl_lafan1_formal_npz \
   --overwrite \
   --progress-interval 20
 
 "$Train_CONDA_PREFIX/bin/python" -m holosmpl pack-formal-h5 \
-  --formal-npz-root /tmp/holosmpl_lafan1_formal_npz \
-  --output-root /tmp/holosmpl_lafan1_h5 \
+  --formal-npz-root ./holosmpl_lafan1_formal_npz \
+  --output-root ./holosmpl_lafan1_h5 \
   --compression lzf \
   --shard-target-clips 10 \
   --overwrite \

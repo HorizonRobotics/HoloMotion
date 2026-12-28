@@ -66,8 +66,8 @@ pub(super) struct OperatorState {
 impl OperatorState {
     pub fn new(name: &str, cfg: OperatorConfig) -> Result<Self> {
         let mapper = LocomotionMapper::from_value(Some(&cfg.mapper), LocomotionMapper::default());
-        ensure!([mapper.dt, mapper.max_speed, mapper.yaw_rate, mapper.deadzone].iter().all(|v| v.is_finite())
-                && mapper.dt > 0.0 && mapper.max_speed >= 0.0 && mapper.yaw_rate >= 0.0
+        ensure!([mapper.dt, mapper.max_speed, mapper.max_lateral_speed, mapper.yaw_rate, mapper.deadzone].iter().all(|v| v.is_finite())
+                && mapper.dt > 0.0 && mapper.max_speed >= 0.0 && mapper.max_lateral_speed >= 0.0 && mapper.yaw_rate >= 0.0
                 && (0.0..1.0).contains(&mapper.deadzone), "invalid locomotion mapper");
         let cfg_mode_holo = cfg.mode == "holomotion";
         let holo_cfg = cfg.holomotion.clone();

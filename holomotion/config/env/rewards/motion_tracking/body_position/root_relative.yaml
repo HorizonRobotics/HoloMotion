@@ -1,0 +1,12 @@
+# @package _global_
+
+defaults:
+- _self_
+- /env/rewards/motion_tracking/common
+rewards:
+  root_rel_keybodylink_pos_tracking_l2_exp:
+    weight: 1.0
+    params:
+      keybody_names: ${robot.key_bodies}
+      std: 0.3
+      ref_prefix: ${rewards._config.reward_prefix}

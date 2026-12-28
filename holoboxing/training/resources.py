@@ -31,7 +31,9 @@ def neutral_reference(robot_file, joint_names, joint_position):
 
     from holoboxing.training.tasks.combat.config.sandbag import POINTS
     from holoboxing.training.tasks.combat.mdp.geometry import encode_output
-    from holomotion.src.motion_tracking.link_fk import SharedLinkFK
+    from holomotion.src.core.kinematics.link_fk import (
+        SharedLinkFK,
+    )
     from holoboxing.data.robot import robot_file as extracted_robot
 
     with extracted_robot(robot_file) as xml:

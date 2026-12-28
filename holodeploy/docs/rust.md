@@ -116,8 +116,7 @@ a real-robot launch from individual binary examples.
 Do not weaken heartbeat/command timeouts, the HAL watchdog, emergency stop or
 activation gates. A normal v2 HOLD uses the configured bounded STAND preparation;
 faults, emergency stop and damping retain their immediate protection paths.
-See [architecture](../claw/architecture/details.md) and
-[v2 deployment](controller/holomotion_v2_deploy.en.md).
+See [v2 deployment](controller/holomotion_v2_deploy.en.md).
 
 ## Status, recording and validation
 
@@ -125,7 +124,6 @@ Runtime episodes use `meta.json`, `ticks_*.npz` and `events.jsonl`
 (`holodeploy.episode/2`). The implementations are `hd-io/src/recorder.rs` and
 `python/holodeploy/collection/recorder.py`. HTTP status and source/controller
 telemetry are diagnostic interfaces, not a replacement for physical observation.
-`make record` on Orin records body state.
 
 For a code change, choose tests matching the affected layer. `make rust-test`
 runs workspace tests and clippy (clippy excludes `hd-py`); `make test` runs Python

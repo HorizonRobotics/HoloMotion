@@ -79,10 +79,8 @@ def training_modules():
 
 
 def load_actor(checkpoint: Path, kind: str, specification: dict):
-    from holomotion.src.algo.supermimic.networks import Policy
-    from holomotion.src.algo.supermimic.transformer import (
-        SharedTransformerPolicy,
-    )
+    from holomotion.src.algo.supermimic.models.networks import Policy
+    from holomotion.src.algo.supermimic.models.transformer import SharedTransformerPolicy
     from numpy.core.multiarray import _reconstruct
 
     expected = "mlp" if kind == "mlp" else "shared_transformer"

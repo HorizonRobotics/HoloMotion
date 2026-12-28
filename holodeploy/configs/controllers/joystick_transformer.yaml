@@ -9,7 +9,6 @@ stand_blend_s: 1.0
 stand_height: 0.793
 intra_op_threads: 2
 require_pinned_sha256: true
-providers: ${HOLOMOTION_PROVIDERS:-cpu}
 allow_cpu_fallback: false
 stand_walk:
   library: assets/gaits/holomotion_stand_walk.yaml

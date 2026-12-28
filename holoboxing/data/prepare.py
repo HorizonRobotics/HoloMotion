@@ -122,7 +122,7 @@ def assign_splits(
 
 
 def export_robot_h5(records, output, *, assets, splits, _partition=None):
-    from holomotion.src.training.data_production.robot_h5 import (
+    from holomotion.src.data.retargeting.production.robot_h5 import (
         RobotH5ShardWriter,
     )
 
@@ -264,7 +264,7 @@ def verify_dataset(output, *, assets, _preparing=False):
     import h5py
     import torch
 
-    from holomotion.src.training.h5_dataloader import Hdf5RootDofDataset
+    from holomotion.src.data.reference.dataset import Hdf5RootDofDataset
 
     from .contract import CompetitionAssets, same_data_assets
     from .dataset import PreparedDataset

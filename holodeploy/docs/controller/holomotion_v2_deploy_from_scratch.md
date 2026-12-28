@@ -111,15 +111,15 @@ binaries.sha256         # 二进制校验清单
 ```bash
 sudo apt-get install -y qemu-user-static binfmt-support
 bash images/build.sh orin-jp5 release        # 产出 holodeploy:orin-jp5-release (arm64)
-docker save holodeploy:orin-jp5-release | gzip > /tmp/holodeploy.tar.gz
-scp /tmp/holodeploy.tar.gz unitree@<ORIN_IP>:/tmp/
-ssh unitree@<ORIN_IP> 'docker load < /tmp/holodeploy.tar.gz'
+docker save holodeploy:orin-jp5-release | gzip > "$HOME/holodeploy.tar.gz"
+scp "$HOME/holodeploy.tar.gz" unitree@<ORIN_IP>:
+ssh unitree@<ORIN_IP> 'docker load < "$HOME/holodeploy.tar.gz"'
 ```
 
 **方案 B（无 sudo，在机器人上离线构建）**
 
 1. 工作台拉 arm64 基础镜像：`docker pull --platform linux/arm64 ubuntu:22.04`，
-   `docker save ubuntu:22.04 | gzip > /tmp/ubuntu-arm64.tar.gz`，传到机器人 `docker load`。
+   `docker save ubuntu:22.04 | gzip > "$HOME/ubuntu-arm64.tar.gz"`，传到机器人 `docker load`。
 2. 把 `images/Dockerfile`、`images/jp5-requirements.txt`、`python/` 传到机器人。
 3. 在机器人上原生 `docker build --target orin-jp5 -t holodeploy:orin-jp5-release .`
    （apt/pip 需要外网；机器人没外网时可让工作台临时做 HTTP 转发代理）。
@@ -164,7 +164,7 @@ REMOTE
 
 > `HOLOMOTION_V2_MODEL=/models/model_10500.onnx` 必须显式写容器路径 `/models/...`。
 > 不写的话，容器内相对路径 `models/...` 会经 payload 里的 `models` 软链解析成宿主机路径
-> `/home/unitree/ws/holodeploy/models/...`，预检会报 `missing model_10500.onnx`。
+> `~/ws/holodeploy/models/...`，预检会报 `missing model_10500.onnx`。
 
 ---
 
@@ -217,8 +217,7 @@ make run        # 终端输入 START 授权；--confirm-real 门控
 | 现象 | 原因 / 处理 |
 |---|---|
 | `terminate called ... getpwuid error uid:1000` | 容器缺少 NSS 身份 overlay；启动容器前跑 `python3 ops/runtime/orin_jp5_container_identity.py --base ~/ws/holodeploy --image <镜像>` 并挂载 `site/container-identity/{passwd,group}` 到 `/etc/{passwd,group}` |
-| `[FAIL] model policy: missing /home/unitree/ws/holodeploy/models/model_10500.onnx` | `HOLOMOTION_V2_MODEL` 没写容器路径 `/models/...`；见第 7 步 |
-| `make record` 报 `missing holodeploy-collect` | 旧逻辑 `HOLODEPLOY_UNIFIED_MODE=record` 会强制"采集器必需"；本体部署把该模式统一设为 `run`（见 `ops/orin_jp5_session.py`），只保留 `recording.enabled` 录运行时 episode |
+| `[FAIL] model policy: missing ~/ws/holodeploy/models/model_10500.onnx` | `HOLOMOTION_V2_MODEL` 没写容器路径 `/models/...`；见第 7 步 |
 | `cargo: transfer too slow` / 卡 crates.io | 配 cargo 镜像（第 3.4 步）或走代理 |
 | 工作台构建 arm64 镜像报 `exec format error` | 缺 qemu；装 `qemu-user-static`（方案 A）或改机器人离线构建（方案 B） |
 

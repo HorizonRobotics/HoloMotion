@@ -475,7 +475,7 @@ mod tests {
                 "not a URL",
             ),
             (
-                json!({"local_tasks": [{"kind": "upload", "endpoint_ref": "10.0.0.2:9000"}]}),
+                json!({"local_tasks": [{"kind": "upload", "endpoint_ref": "192.0.2.2:9000"}]}),
                 "not a URL",
             ),
             (

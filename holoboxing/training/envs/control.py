@@ -14,16 +14,18 @@ from holoboxing.training.tasks.combat.mdp.geometry import (
     quat_apply_wxyz,
     quat_conjugate_wxyz,
 )
-from holomotion.src.motion_tracking.link_actor_packing import (
+from holomotion.src.core.representation.link_observation.actor_packing import (
     link_actor_layout,
     pack_link_actor_observation,
 )
-from holomotion.src.motion_tracking.link_fk import SharedLinkFK
-from holomotion.src.motion_tracking.link_observation import (
+from holomotion.src.core.kinematics.link_fk import (
+    SharedLinkFK,
+)
+from holomotion.src.core.representation.link_observation.link_observation import (
     LinkObservationInput,
     build_link_observation,
 )
-from holomotion.src.utils.torch_utils import quat_from_matrix
+from holomotion.src.core.math.tensor_math import quat_from_matrix
 
 
 def _values_by_joint_name(

@@ -12,13 +12,13 @@ Also exports newton's kinematic model so the Rust MJCF reader can be checked aga
 Needs CUDA + warp-lang 1.12 + newton 1.0 (Python >= 3.10) and a HoloRetarget checkout
 whose assets match `assets/retarget/holoretarget/` (sha256-checked), e.g.
 
-    ~/ws/loco-manip/hd-v2/.venv-retarget/bin/python scripts/holoretarget_golden.py \
-        --holoretarget-root ~/ws/loco-manip/humanoid_locomotion/holomotion
+    .venv-retarget/bin/python scripts/holoretarget_golden.py \
+        --holoretarget-root /path/to/HoloMotion
 
 Scenarios (input: python/tests/fixtures/retarget/stand_wave_squat_72hz.npz):
   stand_wave_squat  every 2nd frame (36 Hz, 270 frames): A-pose, wave, squat, turn
   stress            90 frames with 3 cm position / 0.15 quaternion noise and drift
-                    (adversarial: only stage-wise parity is meaningful, see claw/architecture/hd_retarget.md)
+                    (adversarial: only stage-wise parity is meaningful)
   reset             60 frames, reset_sequence(), 40 frames from elsewhere in the clip
   repeat            the same pose 30 times (rerun_on_repeat behaviour)
 `meta.self_noise` records how far the GPU implementation drifts from itself when the

@@ -2,9 +2,12 @@
 
 English | [简体中文](evaluate_motion_tracking.zh-CN.md)
 
-For HoloMotion-1.5 training, benchmark evaluation and deployment, see the [reproduction guide](holomotion_1_5_training.md).
+This guide covers **HoloMotion-2 v2.0 PPO checkpoints only**. For **HoloMotion-2 v2.1 (Prior6 + Flow)**
+evaluation and ONNX inference, use the dedicated [v2.1 Evaluation Guide](v2.1/evaluation.md).
+For **HoloMotion-1.5** training, benchmark evaluation and deployment, see the [reproduction guide](holomotion_1_5_training.md).
+Do not substitute a v2.1 Flow export for the v2.0 PPO bundle shown below.
 
-HoloMotion-2 provides MuJoCo simulation and quantitative evaluation on
+HoloMotion-2 (v2.0) provides MuJoCo simulation and quantitative evaluation on
 user-provided motion data. The current release does not include the fixed
 evaluation dataset used for our benchmark results. The HoloMotion-2 evaluation dataset
 may be released in the future. The evaluator is not tied to a particular
@@ -97,7 +100,7 @@ Use the same MuJoCo entry with the compact root/DOF backend:
 ```bash
 source train.env
 "$Train_CONDA_PREFIX/bin/python" -m holomotion.src.evaluation.eval_mujoco_sim2sim \
-  --config-name=evaluation/eval_mujoco_sim2sim \
+  --config-name=evaluation/standalone/mujoco \
   ckpt_onnx_path=/path/to/run/exported/model_500.onnx \
   robot_xml_path=assets/robots/unitree/G1/29dof/scene_29dof.xml \
   evaluation_data.backend=hdf5_v2 \
@@ -238,6 +241,21 @@ CKPT_PATH=/path/to/run/model_500.pt \
 EVAL_H5_DATASET_PATH="['/path/to/my_dataset']" \
   bash holomotion/scripts/evaluation/eval_motion_tracking.sh
 ```
+
+The same entry also accepts positional arguments:
+
+    bash holomotion/scripts/evaluation/eval_motion_tracking.sh /path/to/model.pt isaaclab /path/to/hdf5 4
+
+The standard selector resolves to evaluation/standalone/isaaclab. A fully
+qualified evaluation/... selector is passed through for private configurations.
+A failed checkpoint exits with a nonzero status and stops the batch driver.
+The caller's CUDA_VISIBLE_DEVICES is preserved.
+
+For NPZ batch evaluation, set `HOLOMOTION_JOB_LOG_DIR` to an existing,
+writable directory when a platform also needs a copy of the summary tables.
+If unset, the evaluator keeps its normal outputs without an additional copy.
+The platform adapter owns that directory; the public evaluator does not assume
+a platform-specific mount.
 
 For an existing folder of NPZ rollout results:
 

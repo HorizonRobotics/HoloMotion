@@ -4,7 +4,7 @@ import torch
 from torch.nn import functional as F
 
 from holoboxing.training.tasks.combat.mdp.geometry import decode_output
-from holomotion.src.utils.torch_utils import quat_from_matrix
+from holomotion.src.core.math.tensor_math import quat_from_matrix
 
 
 class WorldStandingReference:

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import torch
 
-from holomotion.src.algo.supermimic.reproducibility import numerical_digest
+from holomotion.src.algo.supermimic.runtime.reproducibility import numerical_digest
 
 
 LEARNING_FIELDS = (

@@ -22,10 +22,10 @@ holo_tgt_dir="output_holomotion_npz_dir"
 
 pipeline="['filename_as_motionkey','legacy_to_ref_keys','tagging']"
 
-robot_config="holomotion/config/robot/unitree/G1/29dof/29dof_training_isaaclab.yaml"
+robot_config="holomotion/config/robot/unitree/G1/29dof/isaaclab.yaml"
 
 ${Train_CONDA_PREFIX}/bin/python \
-    holomotion/src/motion_retargeting/holomotion_preprocess.py \
+    holomotion/src/data/retargeting/preprocess_robot_motion.py \
     padding.robot_config_path=${robot_config} \
     io.src_root=${holo_src_dir} \
     io.out_root=${holo_tgt_dir} \

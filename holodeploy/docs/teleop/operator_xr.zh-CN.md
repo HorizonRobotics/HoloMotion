@@ -21,7 +21,7 @@ adb install ./Operator-v0.1.3-pico.apk
 
 SDK 包名为 `operator-xr` 1.0.0，导入名 `operator_xr`。固定源码提交为 `7a932917b0b6ffb249c337e4b7f9ff6d7f33ebd2`，包含 Blueprint `menu_select` primitive（合并 `ce90c64`）。记录的头显 APK 为 v1.0.1；上游 VERSION 仍为 1.0.0，且没有 v1.0.1 tag。源码 pin 独立于版本标签确定实际 SDK。
 
-相比前一 pin `b971ba224a44a7beb58b0e425254f8c0425186b7`，变化只涉及 `teleop-protocol/src/blueprint.rs` 和生成的 `blueprint_spec.rs`（spec sha256 前缀 `5df3bac1`）。其余 38 个运行时文件、XR 状态/输入/会话代码和命令映射保持一致。`SOURCE.json` 保留前一 pin 的审查来源。Rust、Python、C/C++ 共用上游核心；本接入使用 Rust API：`XrSession`、`BridgeConfig`、`FrameSnapshot`、`InputEvent`、`SessionStats`。
+本地测试使用文档示例 IP 地址。修改文件列表和打包文件校验值见 `SOURCE.json`。本集成使用的 Rust 接口包括 `XrSession`、`BridgeConfig`、`FrameSnapshot`、`InputEvent` 和 `SessionStats`。
 
 审查证据及尚未完成的设备验证见 Operator 验证。文档和交付元数据不能替代实际 SDK 源码 pin。
 
@@ -61,7 +61,7 @@ make rust-py
 | 遥控器 `select` 或 `L2+R2` | 急停 |
 | 食指扳机 | 模拟量保留在骨架流中 |
 
-当前无背包入口支持[公共摇杆行走](../controller/joystick_replay.zh-CN.md)：R1 选择行走。v2 遥操模式下，遥控器 A 请求 STAND。松杆站稳后，头显左摇杆单击返回新鲜跟踪。离线动作模式用 A 激活播放。头显 A/B 采集手势和手部模拟字段保留为兼容接口；当前仅本体会话不启动独立采集服务或手部驱动。运行时状态 episode 由 `make record` 录制。
+当前无背包入口支持[公共摇杆行走](../controller/joystick_replay.zh-CN.md)：R1 选择行走。v2 遥操模式下，遥控器 A 请求 STAND。松杆站稳后，头显左摇杆单击返回新鲜跟踪。离线动作模式用 A 激活播放。头显 A/B 采集手势和手部模拟字段保留为兼容接口；当前仅本体会话不启动独立采集服务或手部驱动。
 
 连接、输入丢失或保护性切换后，所有数字按钮必须先回到中立。完整 SDK 输入组保留短按，ESTOP 优先。左摇杆模式切换发生在释放时，使双摇杆组合能取消单击；即使很短的双击组合也会取消待执行单击。身体追踪丢失时有效急停仍可用。
 
@@ -85,7 +85,7 @@ Linux monotonic 时间不计 suspend。通过带区间界限的 CLOCK_BOOTTIME �
 
 契约：[holodeploy.operator_blueprint/1](../../contracts/operator_blueprint.md)。实现：`rust/crates/hd-io/src/operator/ui/`。配置： [Operator source](../../configs/sources/operator_xr.yaml)中的 `sources.operator.blueprint`。
 
-保留 UI 显示机器人状态、模式、策略帧率和拒绝告警。它没有 runtime handle，不能发送 standup/activate/hold/damp/estop。动作控制权继续由既有手势、遥控器、guard 和 HTTP 权限管理。当前 Orin 本体 profile 使用 `collection: off`：右灯显示 `No rec`，不显示采集 outcome 提示或 Task 菜单。`make record` 的运行时状态录制独立于历史采集 UI。
+保留 UI 显示机器人状态、模式、策略帧率和拒绝告警。它没有 runtime handle，不能发送 standup/activate/hold/damp/estop。动作控制权继续由既有手势、遥控器、guard 和 HTTP 权限管理。当前 Orin 本体 profile 使用 `collection: off`：右灯显示 `No rec`，不显示采集 outcome 提示或 Task 菜单。
 
 | 元素 | 行为/数据 |
 | --- | --- |

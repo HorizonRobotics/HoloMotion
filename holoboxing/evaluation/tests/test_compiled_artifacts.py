@@ -49,8 +49,8 @@ class CompiledArtifactsTest(unittest.TestCase):
             "holoboxing/evaluation/runtime/representation.py",
             "holoboxing/evaluation/runtime/reference.py",
             "holoboxing/evaluation/runtime/observation_export.py",
-            "holomotion/src/motion_tracking/link_observation.py",
-            "holomotion/src/motion_tracking/link_actor_packing.py",
+            "holomotion/src/core/representation/link_observation/link_observation.py",
+            "holomotion/src/core/representation/link_observation/actor_packing.py",
         )
         record = dict(
             schema_version=1,
@@ -70,6 +70,24 @@ class CompiledArtifactsTest(unittest.TestCase):
     def test_verified_snapshot_is_accepted(self):
         record = self.bundle()
         self.assertEqual(compiled.manifest(), record)
+
+    def test_image_includes_required_observation_sources(self):
+        from holoboxing.evaluation.scripts import build_image
+
+        record = self.bundle()
+        for name in build_image.OBSERVATION_SOURCES:
+            self.assertTrue((build_image.ROOT / name).is_file(), name)
+        for name in record["sources"]:
+            if name.startswith("holomotion/"):
+                self.assertIn(name, build_image.OBSERVATION_SOURCES)
+
+    def test_missing_observation_source_is_rejected(self):
+        record = self.bundle()
+        name = next(n for n in record["sources"] if n.endswith("/actor_packing.py"))
+        del record["sources"][name]
+        self.write_manifest(record)
+        with self.assertRaisesRegex(ValueError, "provenance is incomplete"):
+            compiled.manifest()
 
     def test_partial_bundle_does_not_select_source_backend(self):
         self.assertTrue(compiled.available())

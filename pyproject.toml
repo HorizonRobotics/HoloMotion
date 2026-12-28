@@ -24,12 +24,8 @@ Repository = "https://github.com/HorizonRobotics/HoloMotion"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["holomotion*", "holoretarget*", "holosmpl*", "holoboxing*"]
+exclude = ["*.tests", "*.tests.*", "*.internal_tests", "*.internal_tests.*"]
 
-
-[tool.setuptools.package-data]
-"holomotion.src.evaluation.reference_tracking.canonical_gpu" = ["*.json"]
-"holomotion.src.algo.supermimic" = ["LICENSE.vibed", "upstream.json"]
-"holomotion.src.env.reference_tracking" = ["LICENSE.vibed"]
 
 
 [tool.ruff]
@@ -172,3 +168,16 @@ skip-magic-trailing-comma = false
 line-ending = "auto"
 
 docstring-code-format = true
+
+[tool.setuptools]
+license-files = ["LICENSE", "NOTICE", "LICENSE.pytorch3d"]
+
+[tool.setuptools.package-data]
+"holomotion" = ["config/**/*.yaml", "config/**/*.json"]
+"holomotion.src.env.reference_tracking.canonical_gpu" = ["*.json"]
+"holomotion.src.algo.supermimic" = ["**/LICENSE.*", "**/*.json", "**/*.md", "LICENSE.*", "*.json", "*.md"]
+"holomotion.src.env.reference_tracking" = ["LICENSE.*"]
+
+[tool.pytest.ini_options]
+testpaths = ["holomotion/tests", "holoboxing/tests", "holoboxing/evaluation/tests", "holoretarget/tests", "tests"]
+pythonpath = ["."]

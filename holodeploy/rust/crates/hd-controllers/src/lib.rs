@@ -4,6 +4,7 @@
 //! * [`OnnxTrackerController`] (`kind: onnx_tracker`) - generic single-network ONNX policy
 //! * [`HoloMotionController`] (`kind: holomotion_motion`) - HoloMotion v1.4.1 motion tracking
 //! * [`HoloMotionLinkController`] (`kind: holomotion_link`) - HoloMotion v2.0 link motion tracking
+//! * [`HoloMotionV21FlowController`] (`kind: holomotion_v21_flow`) - HoloMotion v2.1 Flow-BFM motion tracking
 //!
 //! [`create_controller`] dispatches on the `kind` key of the controller config.
 
@@ -23,6 +24,8 @@ pub mod session;
 pub mod holomotion;
 #[cfg(feature = "holomotion")]
 pub mod holomotion_link;
+#[cfg(feature = "holomotion")]
+pub mod holomotion_v21_flow;
 #[cfg(any(feature = "holomotion", feature = "onnx"))]
 pub mod rope_rollover;
 #[cfg(feature = "onnx")]
@@ -35,11 +38,24 @@ pub use hold::HoldController;
 pub use holomotion::HoloMotionController;
 #[cfg(feature = "holomotion")]
 pub use holomotion_link::HoloMotionLinkController;
+#[cfg(feature = "holomotion")]
+pub use holomotion_v21_flow::HoloMotionV21FlowController;
 #[cfg(feature = "onnx")]
 pub use onnx_tracker::OnnxTrackerController;
 
 /// Controller kinds known to [`create_controller`].
-pub const CONTROLLER_KINDS: [&str; 9] = ["onnx_tracker", "hold", "holomotion_motion", "holomotion_link", "supermimic_mlp", "supermimic_transformer", "supermimic_heft", "holomotion_1_5", "supermimic_session"];
+pub const CONTROLLER_KINDS: [&str; 10] = [
+    "onnx_tracker",
+    "hold",
+    "holomotion_motion",
+    "holomotion_link",
+    "holomotion_v21_flow",
+    "supermimic_mlp",
+    "supermimic_transformer",
+    "supermimic_heft",
+    "holomotion_1_5",
+    "supermimic_session",
+];
 
 /// Build a controller from the `controller:` section of a profile.
 pub fn create_controller(robot: &RobotSpec, cfg: &Value) -> Result<Box<dyn Controller>> {
@@ -53,7 +69,9 @@ pub fn create_controller(robot: &RobotSpec, cfg: &Value) -> Result<Box<dyn Contr
             let blend_s = walking.f64_or("transition_s", 1.0);
             let walking = create_single_controller(robot, &walking)?;
             let mut controller = joystick::JoystickController::new(primary, walking, blend_s)?;
-            if session { controller.require_neutral_rearm(); }
+            if session {
+                controller.require_neutral_rearm();
+            }
             Ok(Box::new(controller))
         }
         None => Ok(primary),
@@ -74,9 +92,14 @@ fn create_single_controller(robot: &RobotSpec, cfg: &Value) -> Result<Box<dyn Co
         #[cfg(feature = "onnx")]
         "supermimic_session" => Box::new(session::PolicyBank::new(robot, cfg)?),
         #[cfg(not(feature = "onnx"))]
-        "supermimic_session" => bail!("controller supermimic_session requires the hd-controllers onnx feature"),
+        "supermimic_session" => {
+            bail!("controller supermimic_session requires the hd-controllers onnx feature")
+        }
         #[cfg(feature = "onnx")]
-        "supermimic_mlp" | "supermimic_transformer" | "supermimic_heft" | "holomotion_1_5" => Box::new(supermimic::SuperMimicController::new(robot, cfg)?),
+        "supermimic_mlp"
+        | "supermimic_transformer"
+        | "supermimic_heft"
+        | "holomotion_1_5" => Box::new(supermimic::SuperMimicController::new(robot, cfg)?),
         #[cfg(feature = "holomotion")]
         "holomotion_motion" => Box::new(HoloMotionController::new(robot, cfg)?),
         #[cfg(not(feature = "holomotion"))]
@@ -88,6 +111,12 @@ fn create_single_controller(robot: &RobotSpec, cfg: &Value) -> Result<Box<dyn Co
         #[cfg(not(feature = "holomotion"))]
         "holomotion_link" => {
             bail!("controller holomotion_link requires the hd-controllers holomotion feature")
+        }
+        #[cfg(feature = "holomotion")]
+        "holomotion_v21_flow" => Box::new(HoloMotionV21FlowController::new(robot, cfg)?),
+        #[cfg(not(feature = "holomotion"))]
+        "holomotion_v21_flow" => {
+            bail!("controller holomotion_v21_flow requires the hd-controllers holomotion feature")
         }
         other => bail!(
             "unknown controller '{other}' (known: {})",
@@ -179,6 +208,7 @@ mod tests {
         for (kind, available) in [
             ("onnx_tracker", cfg!(feature = "onnx")),
             ("holomotion_motion", cfg!(feature = "holomotion")),
+            ("holomotion_v21_flow", cfg!(feature = "holomotion")),
         ] {
             if !available {
                 let model_cfg = serde_yaml::from_str(&format!("kind: {kind}")).unwrap();
@@ -226,6 +256,7 @@ mod tests {
             "controllers/holomotion_v141.yaml",
             "controllers/holomotion_v141_backpack.yaml",
             "controllers/holomotion_v2.yaml",
+            "controllers/holomotion_v21.yaml",
         ] {
             let cfg = hd_core::config::load_profile(f, &[]).unwrap();
             let c = create_controller(&robot, &cfg).unwrap_or_else(|e| panic!("{f}: {e:#}"));

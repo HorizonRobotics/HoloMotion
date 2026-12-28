@@ -1,0 +1,60 @@
+events:
+  rigid_body_com:
+    mode: startup
+    params:
+      body_names: torso_link
+      com_range:
+        x:
+        - -0.075
+        - 0.075
+        y:
+        - -0.1
+        - 0.1
+        z:
+        - -0.1
+        - 0.1
+  default_dof_pos_bias:
+    mode: startup
+    params:
+      joint_names:
+      - .*
+      pos_distribution_params:
+      - -0.01
+      - 0.01
+      operation: add
+      distribution: uniform
+  randomize_actuator_gains:
+    mode: startup
+    params:
+      asset_name: robot
+      body_names: .*
+      stiffness_distribution_params:
+      - 0.9
+      - 1.1
+      damping_distribution_params:
+      - 0.9
+      - 1.1
+      operation: scale
+      distribution: uniform
+action_delay:
+  enabled: true
+  min_delay: 0
+  max_delay: 2
+terrain:
+  terrain_type: plane
+  prim_path: /World/ground
+  static_friction: 1.0
+  dynamic_friction: 1.0
+  restitution: 0.0
+  friction_combine_mode: multiply
+  restitution_combine_mode: multiply
+  debug_vis: false
+  random_spawn: false
+  visual_material:
+    type: color
+    diffuse_color:
+    - 0.25
+    - 0.25
+    - 0.25
+    metallic: 0.0
+    roughness: 0.5

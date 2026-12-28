@@ -1,0 +1,17 @@
+$include:
+- ../../../algo/mbrl/common.yaml
+- ../../../models/world_model/default.yaml
+- ../../../models/critics/default.yaml
+- ../../../env/motion_tracking/mbrl_overrides.yaml
+- ../../../data/sampling/motion_tracking/mbrl.yaml
+- runtime.yaml
+schema_version: 1
+expected_world_size: 8
+seed: 20261101
+cycles: 50000
+max_seconds: 1209000
+actor_updates: 50000
+checkpoint_every: 500
+critic_source_checkpoint: /path/to/ppo_critic/model.safetensors
+critic_source_checkpoint_bytes: null
+critic_source_checkpoint_sha256: null

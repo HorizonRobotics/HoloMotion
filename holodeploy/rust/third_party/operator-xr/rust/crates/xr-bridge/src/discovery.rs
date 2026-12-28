@@ -217,10 +217,10 @@ mod tests {
     fn computes_ipv4_subnet_broadcast() {
         assert_eq!(
             ipv4_broadcast(
-                Ipv4Addr::new(10, 79, 145, 75),
+                Ipv4Addr::new(198, 18, 1, 75),
                 Ipv4Addr::new(255, 255, 240, 0)
             ),
-            Ipv4Addr::new(10, 79, 159, 255)
+            Ipv4Addr::new(198, 18, 15, 255)
         );
     }
 
@@ -228,12 +228,12 @@ mod tests {
     fn includes_configured_unicast_discovery_targets() {
         let config = BridgeConfig {
             discovery_port: 63900,
-            discovery_unicast_targets: vec![IpAddr::V4(Ipv4Addr::new(10, 79, 151, 145))],
+            discovery_unicast_targets: vec![IpAddr::V4(Ipv4Addr::new(192, 0, 2, 145))],
             ..BridgeConfig::default()
         };
 
         let targets = udp_discovery_targets(&config);
 
-        assert!(targets.contains(&"10.79.151.145:63900".parse().unwrap()));
+        assert!(targets.contains(&"192.0.2.145:63900".parse().unwrap()));
     }
 }

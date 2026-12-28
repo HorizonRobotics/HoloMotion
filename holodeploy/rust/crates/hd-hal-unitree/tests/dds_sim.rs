@@ -5,8 +5,8 @@
 //! ```bash
 //! # 1. start the simulator (publishes rt/lowstate on lo, domain 0, elastic band on,
 //! #    does not fill the lowstate CRC):
-//! cd /home/duino/ws/GR00T-WholeBodyControl && setsid timeout 90 .venv_sim/bin/python \
-//!     gear_sonic/scripts/run_sim_loop.py --interface sim --no-enable-onscreen > /tmp/hdsim.log 2>&1 &
+//! cd "$GROOT_WHOLE_BODY_CONTROL_ROOT" && setsid timeout 90 .venv_sim/bin/python \
+//!     gear_sonic/scripts/run_sim_loop.py --interface sim --no-enable-onscreen > "$HOME/hdsim.log" 2>&1 &
 //! sleep 15
 //! # 2. run the test
 //! cd rust && cargo test -p hd-hal-unitree --release --test dds_sim -- --ignored --nocapture

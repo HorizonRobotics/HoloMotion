@@ -1,0 +1,19 @@
+training_task_overrides:
+  rigid_body_material:
+    mode: startup
+    params:
+      body_names: .*
+      static_friction_range:
+      - 0.3
+      - 1.6
+      dynamic_friction_range:
+      - 0.3
+      - 1.2
+      restitution_range:
+      - 0.0
+      - 0.5
+      num_buckets: 64
+      shared_friction_body_names:
+      - left_ankle_roll_link
+      - right_ankle_roll_link
+  foot_friction_priority: 1

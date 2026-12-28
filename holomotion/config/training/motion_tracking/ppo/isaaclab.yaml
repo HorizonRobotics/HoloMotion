@@ -1,0 +1,37 @@
+# @package _global_
+
+defaults:
+- /training: base
+- /algo/ppo: motion_tracking
+- /robot: unitree/G1/29dof/isaaclab
+- /env: motion_tracking/sparse
+- /env/commands/motion_tracking: sparse_control
+- /env/observations: motion_tracking/link
+- /models: assemblies/motion_tracking_link_transformer_moe
+- /env/rewards: motion_tracking/full_body_pose
+- /env/terminations: motion_tracking
+- /env/domain_randomization: medium
+- /env/terrain: isaaclab_rough
+- /data/sampling/motion_tracking/strategies
+- _self_
+project_name: HoloMotionV2Link
+train_hdf5_roots: []
+mujoco_eval:
+  enabled: false
+  robot_xml_path: assets/robots/unitree/G1/29dof/scene_29dof.xml
+  dump_npzs: true
+  calc_per_clip_metrics: true
+  generate_report: true
+  ray_actors_per_gpu: 16
+  ray_multi_ckpt_mode: split
+  ckpt_onnx_names: null
+checkpoint: null
+num_envs: 8192
+headless: true
+val_hdf5_roots: ${train_hdf5_roots}
+algo:
+  config:
+    save_interval: 500
+    num_learning_iterations: 18001
+    log_interval: 1
+    load_optimizer: false

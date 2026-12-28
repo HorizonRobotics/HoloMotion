@@ -9,8 +9,8 @@ $(error no ops/makefiles in $(HOLODEPLOY_HOME)/current: sync a payload with ops/
 endif
 HOLODEPLOY_HELP := \
   'make prepare | policy-check | retarget-check | status | version' \
-  'make run: body VR; make record: body VR + runtime state episodes (no hands/cameras/MCAP collector)' \
-  'Both require interactive START and preflight; prepare MODE=run|record (default run)' \
+  'make run: body VR' \
+  'Run requires interactive START and preflight' \
   'make start: compatibility alias for make run' \
   'make stop: only the owned session; put the robot into a safe state first'
 include $(MK)/common.mk $(MK)/orin-jp5.mk

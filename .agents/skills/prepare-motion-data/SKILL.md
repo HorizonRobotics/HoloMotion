@@ -27,7 +27,7 @@ Keep raw user data outside Git. Do not commit motion datasets, generated HDF5/NP
 Discover task-specific adapters in the selected project's documentation before
 forcing data through the generic human-motion pipeline. Already-retargeted robot
 motion should preserve its named joint/root contract and use the target
-evaluator's kinematics. See the [boxing data workflow](../../../holoboxing/README.md#initialize-the-policy-from-reference-motions)
+evaluator's kinematics. See the [boxing data workflow](../../../holoboxing/README.md#prepare-reference-motions)
 for its supported sources and current commands.
 
 Before claiming source coverage or reporting selection totals, verify the full
@@ -54,7 +54,7 @@ For a registered source, prefer the end-to-end entry point:
 python -m holosmpl convert \
   --source <source_name> \
   --input-root <raw_root> \
-  --output-root <output_root>
+  --output-root /path/to/output
 ```
 
 Use the source-specific README for required options. Start with a small representative subset before converting a complete dataset.

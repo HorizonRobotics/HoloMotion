@@ -1,0 +1,7 @@
+# @package _global_
+# Cache fields for the Isaac Lab backend; sampling policies are in strategies.yaml.
+
+robot:
+  motion:
+    weighted_bin: ${algo.config.weighted_bin}
+    dump_sampled_motion_keys: false
